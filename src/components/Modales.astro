@@ -71,6 +71,15 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     <div class="exito" hidden tabindex="-1">
       <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
       <p>{modales.inscripcion.exito}</p>
+      <div class="pase" data-pase hidden>
+        <div class="pase__qr" data-pase-qr aria-hidden="true"></div>
+        <div class="pase__dato">
+          <p class="pase__et">Tu código de check-in</p>
+          <p class="pase__cod d" data-pase-cod></p>
+          <p class="pase__nota">Muestra el QR al llegar. Si no tienes tu celular, solo di tu código.</p>
+          <a class="btn btn--p pase__baja" data-pase-baja download>Guardar QR</a>
+        </div>
+      </div>
       <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
   </div>
@@ -205,6 +214,22 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   edadInput?.addEventListener('input', revisarEdad);
   edadInput?.closest('form')?.addEventListener('reset', () => setTimeout(revisarEdad));
 
+  // ---------- Pase de check-in: código en orden (C1, C2…) + QR ----------
+  async function mostrarPase(exito: HTMLElement, codigo: string) {
+    const pase = exito.querySelector<HTMLElement>('[data-pase]');
+    if (!pase) return;
+    const { default: qrcode } = await import('qrcode-generator'); // solo se descarga al inscribirse
+    const qr = qrcode(0, 'M'); // el QR contiene solo el código, p. ej. "C12"
+    qr.addData(codigo);
+    qr.make();
+    pase.querySelector('[data-pase-qr]')!.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    pase.querySelector('[data-pase-cod]')!.textContent = codigo;
+    const baja = pase.querySelector<HTMLAnchorElement>('[data-pase-baja]')!;
+    baja.href = qr.createDataURL(10, 4);
+    baja.download = `hatun-joven-${codigo}.gif`;
+    pase.hidden = false;
+  }
+
   // ---------- Envío a Firestore (RF-08) ----------
   document.querySelectorAll<HTMLFormElement>('.modal .form').forEach((f) => {
     camposDe(f).forEach((c) => {
@@ -237,9 +262,12 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
 
       boton.disabled = true; boton.textContent = 'Enviando…';
       try {
+        const pase = exito.querySelector<HTMLElement>('[data-pase]');
+        if (pase) pase.hidden = true;
         if (!v('web')) { // honeypot vacío = persona real (RNF-09)
-          const { guardar } = await import('../lib/firebase'); // Firebase se descarga solo al enviar
-          await guardar(coleccion, datos);
+          const fb = await import('../lib/firebase'); // Firebase se descarga solo al enviar
+          if (coleccion === 'inscripciones') mostrarPase(exito, await fb.inscribir(datos));
+          else await fb.guardar(coleccion, datos);
         }
         f.hidden = true; exito.hidden = false; exito.focus();
         f.reset();
@@ -316,6 +344,23 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   .modal .exito:focus { outline: none; }
   .modal .exito__t { font-size: clamp(2rem, 3.4vw, 2.75rem); color: var(--magenta); }
   .modal .exito p { font-size: 1.15rem; line-height: 1.5; max-width: 44ch; }
+
+  .modal .pase {
+    display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: center; width: 100%;
+    padding: 1.1rem; border: 3px dashed var(--indigo); border-radius: 0.9rem; background: var(--marfil);
+  }
+  .modal .pase[hidden] { display: none; }
+  .modal .pase__qr { width: 9.5rem; aspect-ratio: 1; background: #fff; border-radius: 0.4rem; line-height: 0; }
+  .modal .pase__qr svg { width: 100%; height: 100%; }
+  .modal .pase__dato { display: grid; gap: 0.35rem; justify-items: start; }
+  .modal .exito .pase__et { font-size: 0.95rem; font-weight: 700; }
+  .modal .exito .pase__cod { font-size: clamp(3rem, 8vw, 4.25rem); line-height: 1; color: var(--magenta); letter-spacing: 0.04em; }
+  .modal .exito .pase__nota { font-size: 0.98rem; }
+  .modal .pase__baja { margin-top: 0.4rem; }
+  @media (max-width: 560px) {
+    .modal .pase { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .modal .pase__dato { justify-items: center; }
+  }
 
   @media (max-width: 560px) {
     .modal { width: 100%; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0; }

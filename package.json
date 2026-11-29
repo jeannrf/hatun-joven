@@ -15,7 +15,9 @@
     "@fontsource/luckiest-guy": "^5.3.0",
     "astro": "^5.18.2",
     "firebase": "^13.2.0",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
+    "qrcode-generator": "^2.0.4",
     "simple-icons": "^16.37.0"
   },
   "devDependencies": {

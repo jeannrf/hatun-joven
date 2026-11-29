@@ -1,0 +1,215 @@
+---
+// Check-in del día del evento (solo staff). No está en el menú ni en el sitemap.
+// El staff entra con la cuenta del equipo, escanea el QR del pase o escribe el código
+// que le dicta el participante (C12KM) y la asistencia queda confirmada en asistencia/C12.
+import '../styles/global.css';
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#2A1BB4" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>Check-in · Hatun Joven</title>
+  </head>
+  <body>
+    <main class="ck">
+      <header class="ck__hd">
+        <img src="/favicon.png" alt="" width="40" height="40" />
+        <h1 class="d">Check-in</h1>
+        <button class="ck__salir" type="button" data-salir hidden>Salir</button>
+      </header>
+
+      <p class="ck__carga" data-carga>Cargando…</p>
+
+      <!-- 1. Entrar -->
+      <form class="ck__tarjeta ck__login" data-login hidden novalidate>
+        <h2>Entrar como staff</h2>
+        <label>Correo <input name="correo" type="email" autocomplete="username" required /></label>
+        <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required /></label>
+        <button class="btn btn--p" type="submit">Entrar</button>
+        <p class="ck__err" data-login-err role="alert"></p>
+      </form>
+
+      <!-- 2. Registrar asistencia -->
+      <section class="ck__panel" data-panel hidden>
+        <div class="ck__tarjeta ck__cam">
+          <div class="ck__video" data-video-wrap hidden>
+            <video data-video playsinline muted></video>
+            <div class="ck__mira" aria-hidden="true"></div>
+          </div>
+          <button class="btn btn--p" type="button" data-camara>Escanear QR</button>
+          <p class="ck__err" data-cam-err role="alert"></p>
+        </div>
+
+        <form class="ck__tarjeta ck__manual" data-manual novalidate>
+          <label for="ck-cod">¿No tiene su celular? Escribe su código</label>
+          <div class="ck__fila">
+            <input id="ck-cod" name="codigo" placeholder="C12KM" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button class="btn btn--s" type="submit">Confirmar</button>
+          </div>
+        </form>
+
+        <div class="ck__res" data-res role="status" aria-live="assertive" hidden></div>
+
+        <ol class="ck__ult" data-ultimos aria-label="Últimos registros"></ol>
+      </section>
+    </main>
+
+    <script>
+      import { leerCodigo, type ResultadoCheckin } from '../lib/checkin';
+      import { entrar, salir, alCambiar, esStaff, confirmar } from '../lib/staff';
+
+      const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+      const carga = $('[data-carga]'), login = $<HTMLFormElement>('[data-login]'), panel = $('[data-panel]');
+      const loginErr = $('[data-login-err]'), btnSalir = $<HTMLButtonElement>('[data-salir]');
+      const res = $('[data-res]'), ultimos = $('[data-ultimos]');
+      const manual = $<HTMLFormElement>('[data-manual]'), inputCod = $<HTMLInputElement>('#ck-cod');
+
+      // ---------- Entrar / salir ----------
+      alCambiar((u) => {
+        carga.hidden = true;
+        const ok = esStaff(u);
+        login.hidden = ok; panel.hidden = !ok; btnSalir.hidden = !u;
+        if (u && !ok) loginErr.textContent = 'Esta cuenta no es del staff. Sal y entra con la cuenta del equipo.';
+        if (!ok) apagarCamara();
+      });
+      login.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginErr.textContent = '';
+        const f = new FormData(login);
+        const boton = login.querySelector('button')!;
+        boton.disabled = true;
+        try { await entrar(String(f.get('correo')).trim(), String(f.get('clave'))); login.reset(); }
+        catch { loginErr.textContent = 'Correo o contraseña incorrectos.'; }
+        finally { boton.disabled = false; }
+      });
+      btnSalir.addEventListener('click', () => { salir(); loginErr.textContent = ''; });
+
+      // ---------- Confirmar ----------
+      let ocupado = false;
+      const hora = (d: Date | null) => (d ? d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : '');
+      const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+      function mostrar(r: ResultadoCheckin) {
+        res.hidden = false;
+        res.dataset.estado = r.estado;
+        if (r.estado === 'confirmada') {
+          res.innerHTML = `<p class="ck__res-t">✓ Asistencia confirmada</p><p class="ck__res-cod">${r.codigo}</p><p class="ck__res-n">${esc(r.nombre)}</p><p>${esc(r.colegio)} · ${r.edad} años</p>`;
+        } else if (r.estado === 'repetido') {
+          res.innerHTML = `<p class="ck__res-t">⚠ Ya ingresó${r.hora ? ` a las ${hora(r.hora)}` : ''}</p><p class="ck__res-cod">${r.codigo}</p><p class="ck__res-n">${esc(r.nombre)}</p><p>Este código ya se usó. Si no es la misma persona, avisa al coordinador.</p>`;
+        } else {
+          res.innerHTML = `<p class="ck__res-t">✕ Código no válido</p><p class="ck__res-cod">${esc(r.leido || '—')}</p><p>No hay ninguna inscripción con ese código. Revisa número y letras (ej. C12KM).</p>`;
+        }
+        if (r.estado !== 'invalido') {
+          const li = document.createElement('li');
+          li.dataset.estado = r.estado;
+          li.textContent = `${hora(new Date())} · ${r.codigo} · ${r.nombre}${r.estado === 'repetido' ? ' (repetido)' : ''}`;
+          ultimos.prepend(li);
+          while (ultimos.children.length > 8) ultimos.lastElementChild!.remove();
+        }
+        if (navigator.vibrate) navigator.vibrate(r.estado === 'confirmada' ? 80 : [60, 60, 60]);
+      }
+
+      async function procesar(texto: string) {
+        if (ocupado) return;
+        ocupado = true;
+        res.hidden = false; res.dataset.estado = 'cargando'; res.innerHTML = '<p class="ck__res-t">Buscando…</p>';
+        try { mostrar(await confirmar(texto)); }
+        catch (err) {
+          console.error(err);
+          res.dataset.estado = 'invalido';
+          res.innerHTML = '<p class="ck__res-t">✕ No se pudo registrar</p><p>Revisa la conexión a internet e inténtalo otra vez.</p>';
+        } finally { ocupado = false; }
+      }
+
+      manual.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const t = inputCod.value;
+        if (!t.trim()) { inputCod.focus(); return; }
+        await procesar(t);
+        inputCod.value = ''; inputCod.focus();
+      });
+
+      // ---------- Cámara ----------
+      const video = $<HTMLVideoElement>('[data-video]'), videoWrap = $('[data-video-wrap]');
+      const btnCam = $<HTMLButtonElement>('[data-camara]'), camErr = $('[data-cam-err]');
+      let stream: MediaStream | null = null, ultimo = '', ultimoEn = 0;
+      const lienzo = document.createElement('canvas');
+      const ctx = lienzo.getContext('2d', { willReadFrequently: true })!;
+
+      function apagarCamara() {
+        stream?.getTracks().forEach((t) => t.stop());
+        stream = null; videoWrap.hidden = true; btnCam.textContent = 'Escanear QR';
+      }
+      btnCam.addEventListener('click', async () => {
+        if (stream) return apagarCamara();
+        camErr.textContent = '';
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        } catch {
+          camErr.textContent = 'No se pudo abrir la cámara. Da permiso de cámara o escribe el código a mano.';
+          return;
+        }
+        const { default: jsQR } = await import('jsqr');
+        video.srcObject = stream; await video.play();
+        videoWrap.hidden = false; btnCam.textContent = 'Apagar cámara';
+        const leer = () => {
+          if (!stream) return;
+          if (video.readyState >= 2 && !ocupado) {
+            const w = 480, h = Math.round((video.videoHeight / video.videoWidth) * w) || 360;
+            lienzo.width = w; lienzo.height = h;
+            ctx.drawImage(video, 0, 0, w, h);
+            const qr = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+            // El mismo QR frente a la cámara no se registra dos veces seguidas (3 s de pausa).
+            if (qr?.data && leerCodigo(qr.data) && !(qr.data === ultimo && Date.now() - ultimoEn < 3000)) {
+              ultimo = qr.data; ultimoEn = Date.now();
+              procesar(qr.data);
+            }
+          }
+          requestAnimationFrame(leer);
+        };
+        requestAnimationFrame(leer);
+      });
+    </script>
+
+    <style>
+      body { background: var(--marfil); min-height: 100dvh; }
+      .ck { width: min(100% - 2rem, 34rem); margin: 0 auto; padding: 1rem 0 3rem; display: grid; gap: 1rem; }
+      .ck__hd { display: flex; align-items: center; gap: 0.75rem; }
+      .ck__hd h1 { font-size: 2.25rem; color: var(--indigo); flex: 1; }
+      .ck__salir { font: 700 1rem var(--texto); color: var(--indigo); background: none; border: 2px solid var(--indigo); border-radius: 999px; padding: 0.4rem 1rem; cursor: pointer; }
+      .ck__carga { font-weight: 700; }
+      .ck__tarjeta { background: #fffdf8; border: 3px solid var(--indigo); border-radius: 1rem; padding: 1.1rem; display: grid; gap: 0.9rem; }
+      .ck__login h2 { font: 700 1.35rem var(--texto); }
+      .ck label { display: grid; gap: 0.35rem; font-weight: 700; }
+      .ck input { width: 100%; font: 400 1.15rem/1.3 var(--texto); color: var(--indigo); background: var(--marfil); border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem; padding: 0.7rem 0.85rem; }
+      .ck input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+      .ck__err { color: var(--error); font-weight: 700; }
+      .ck__err:empty { display: none; }
+      .ck__panel { display: grid; gap: 1rem; }
+      .ck__panel[hidden], .ck__login[hidden] { display: none; }
+      .ck__video { position: relative; border-radius: 0.6rem; overflow: hidden; background: #000; line-height: 0; }
+      .ck__video[hidden] { display: none; }
+      .ck__video video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+      .ck__mira { position: absolute; inset: 18% 22%; border: 4px solid var(--verde); border-radius: 1rem; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.35); }
+      .ck__fila { display: flex; gap: 0.6rem; }
+      .ck__fila input { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
+      .ck__fila .btn { flex: none; }
+      .ck__res { border-radius: 1rem; padding: 1.1rem 1.2rem; display: grid; gap: 0.25rem; color: #fff; }
+      .ck__res[hidden] { display: none; }
+      .ck__res[data-estado='confirmada'] { background: #13795b; }
+      .ck__res[data-estado='repetido'] { background: #b45309; }
+      .ck__res[data-estado='invalido'] { background: #b3123f; }
+      .ck__res[data-estado='cargando'] { background: var(--indigo); }
+      .ck__res :global(.ck__res-t) { font: 700 1.35rem var(--texto); }
+      .ck__res :global(.ck__res-cod) { font: 400 3rem/1 var(--display); letter-spacing: 0.04em; }
+      .ck__res :global(.ck__res-n) { font-weight: 700; font-size: 1.2rem; }
+      .ck__ult { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; font-size: 0.98rem; }
+      .ck__ult :global(li) { padding: 0.45rem 0.7rem; border-radius: 0.5rem; background: #fffdf8; border-left: 5px solid #13795b; }
+      .ck__ult :global(li[data-estado='repetido']) { border-left-color: #b45309; }
+    </style>
+  </body>
+</html>

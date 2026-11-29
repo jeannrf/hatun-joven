@@ -6,12 +6,37 @@ service cloud.firestore {
 
     function texto(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function textoOpcional(v, max) { return v == null || (v is string && v.size() <= max); }
+    // Cuenta del staff (la misma que usa el panel /admin del equipo).
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@hatun-joven.web.app';
+    }
+
+    // Código de check-in: número en orden + 2 letras al azar sin I ni O (C1XY, C2CV, C3LK…).
+    // El contador solo puede subir de 1 en 1
+    // y solo en la misma escritura que crea la inscripción con ese código.
+    function rutaContador() { return /databases/$(database)/documents/contadores/inscripciones; }
+    function nAntes() { return exists(rutaContador()) ? get(rutaContador()).data.n : 0; }
+    function nDespues() { return getAfter(rutaContador()).data.n; }
+
+    match /contadores/inscripciones {
+      allow get: if true; // solo es un número: cuántos inscritos van
+      allow create, update: if request.resource.data.keys().hasOnly(['n'])
+        && request.resource.data.n is int
+        && request.resource.data.n == nAntes() + 1
+        && existsAfter(/databases/$(database)/documents/inscripciones/$('C' + string(request.resource.data.n)));
+      allow list, delete: if false;
+    }
 
     // RF-04: inscripción de participantes. Se acepta cualquier edad (rango objetivo: 14 a 20).
+    // El ID del documento es el número (inscripciones/C12) y el campo codigo lleva las letras (C12KM).
     match /inscripciones/{id} {
       allow create: if request.resource.data.keys().hasOnly([
-            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+            'codigo', 'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
             'compartirAliados', 'autorizacionAdulto', 'creado'])
+        && nDespues() == nAntes() + 1
+        && id == 'C' + string(nDespues())
+        && request.resource.data.codigo is string
+        && request.resource.data.codigo.matches(id + '[A-HJ-NP-Z]{2}')
         && texto(request.resource.data.nombres, 80)
         && texto(request.resource.data.apellidoPaterno, 60)
         && texto(request.resource.data.apellidoMaterno, 60)
@@ -25,7 +50,20 @@ service cloud.firestore {
         // Menores de 14: un adulto responsable sabe que asiste (lo marca el formulario).
         && request.resource.data.get('autorizacionAdulto', false) is bool
         && request.resource.data.creado == request.time;
-      allow read, update, delete: if false;
+      allow read: if esAdmin(); // el staff busca al participante en el check-in
+      allow update, delete: if false;
+    }
+
+    // Check-in el día del evento: asistencia/C12 se crea UNA sola vez (el mismo código no entra dos veces).
+    match /asistencia/{id} {
+      allow read: if esAdmin();
+      allow create: if esAdmin()
+        && request.resource.data.keys().hasOnly(['codigo', 'hora', 'por'])
+        && exists(/databases/$(database)/documents/inscripciones/$(id))
+        && request.resource.data.codigo == get(/databases/$(database)/documents/inscripciones/$(id)).data.codigo
+        && request.resource.data.hora == request.time
+        && request.resource.data.por == request.auth.token.email;
+      allow update, delete: if false;
     }
 
     // RF-06: postulación de aliados (sponsors o comunidades).
