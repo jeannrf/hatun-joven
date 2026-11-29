@@ -41,16 +41,9 @@ Región: **`southamerica-west1` (Santiago)**.
 | Quién | Puede |
 | --- | --- |
 | Cualquier visitante | **Crear** registros, solo con los campos permitidos, largos válidos, edad válida (1–120) y consentimiento |
-| Cuenta del panel (`admin@hatun-joven.web.app`) | **Leer y borrar** registros |
-| Nadie | Editar registros, ni leer o escribir otras colecciones |
+| Nadie | Leer, editar o borrar registros desde la web, ni usar otras colecciones |
 
 Si se agrega o cambia un campo en un formulario, **hay que actualizar las reglas** o Firestore rechazará el envío. Publicar reglas: `firebase deploy --only firestore:rules`.
-
-## Authentication
-
-- Método activo: correo/contraseña, usado solo por el panel.
-- Única cuenta: `admin@hatun-joven.web.app` (identificador interno, no es un buzón).
-- Recomendado: Authentication → Configuración → Acciones del usuario → desactivar **«Habilitar la creación (registro)»**.
 
 ## Para más adelante
 

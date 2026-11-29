@@ -20,15 +20,13 @@ Un campo nuevo toca **cuatro lugares**; si falta uno, Firestore rechaza el enví
 2. **Validación:** su regla en `reglas` (o `checks` si es casilla) dentro del `<script>` de `Modales.astro`.
 3. **Datos:** agrégalo al objeto `datos` del envío en el mismo script.
 4. **Reglas de seguridad:** súmalo a `keys().hasOnly([...])` y valida tipo y largo en `firestore.rules`, luego `firebase deploy --only firestore:rules`.
-5. **Panel:** si el equipo debe verlo, agrega su columna en `columnas` de `src/pages/admin.astro`.
 
 ### Agregar un formulario nuevo (otra colección)
 
 1. Nuevo `<dialog class="modal" id="modal-<nombre>">` en `Modales.astro` con un `<form class="form" data-form="<coleccion>">`; regístralo en `dialogos` y, si aplica, en `porHref`.
 2. Cualquier botón lo abre con `data-modal="<nombre>"`.
 3. Amplía el tipo de `guardar()` en `src/lib/firebase.ts` y arma su objeto `datos`.
-4. Crea el bloque `match /<coleccion>/{id}` en `firestore.rules` (crear con validación; leer/borrar solo `esAdmin()`; editar nunca).
-5. Agrega su pestaña y columnas en el panel (`admin.astro` y `listar()` en `src/lib/admin.ts`).
+4. Crea el bloque `match /<coleccion>/{id}` en `firestore.rules` (crear con validación; leer, editar y borrar, nunca).
 
 ### Agregar una página nueva
 
@@ -49,7 +47,7 @@ El sitio es estático: no hay servidor propio. Para lógica que no puede vivir e
 - **Contenido:** solo en `src/content/home.ts`; no escribir textos dentro de los componentes.
 - **Marca:** colores solo desde las variables de `global.css`; el logo es siempre la imagen oficial; Luckiest Guy en titulares y Cabin en texto.
 - **Contenido sensible:** no nombrar organizaciones aliadas ni entidades del gobierno; no prometer stands ni beneficios no confirmados.
-- **Datos personales:** cualquier dato nuevo se valida en `firestore.rules`, se pinta en el panel con `textContent` y nunca se expone a lectura pública.
+- **Datos personales:** cualquier dato nuevo se valida en `firestore.rules`, se pinta con `textContent` y nunca se expone a lectura pública.
 - **Movimiento:** toda animación nueva respeta `prefers-reduced-motion`.
 - **Peso:** librerías pesadas (como Firebase) se cargan con `import()` dinámico solo cuando se usan.
 
@@ -58,8 +56,6 @@ El sitio es estático: no hay servidor propio. Para lógica que no puede vivir e
 | Limitación | Por qué | Cómo resolverla |
 | --- | --- | --- |
 | No hay avisos por correo de nuevos registros | Requiere servidor (plan Blaze) | Cloud Function o extensión *Trigger Email* |
-| Panel con una sola cuenta y sin roles | Diseño mínimo pedido por el equipo | Más cuentas en Authentication y una lista de correos en `esAdmin()` |
-| Los registros no se editan, solo se borran | Reglas: `update: if false` | Habilitar `update` solo para `esAdmin()` y campos concretos (p. ej. `estado`) |
 | Sin protección anti-spam | Decisión del equipo (sin captcha) | App Check con reCAPTCHA Enterprise |
 | Sin medición de visitas | Usa cookies: necesita la Política de Privacidad primero | Firebase Analytics o una alternativa sin cookies |
 | `og.png` se genera a mano | Imagen fija | Regenerarla si cambian fecha, ciudad o logo |

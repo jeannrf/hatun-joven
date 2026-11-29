@@ -34,14 +34,14 @@ La inscripción pide nombres, apellido paterno, apellido materno, edad (se acept
 
 ## Estado actual
 
-Publicado y funcionando: todas las secciones de arriba, los tres formularios guardando en Firestore, el panel `/admin`, la vista previa al compartir y el SEO del evento. Lo que el sitio todavía **no** hace está en [Cómo extender → Limitaciones actuales](06-extender.md#limitaciones-actuales).
+Publicado y funcionando: todas las secciones de arriba, los tres formularios guardando en Firestore, la vista previa al compartir y el SEO del evento. Lo que el sitio todavía **no** hace está en [Cómo extender → Limitaciones actuales](06-extender.md#limitaciones-actuales).
 
 ## Decisiones tomadas
 
 - **Identidad:** fondo Marfil, logo oficial tal cual (nunca recompuesto con tipografía), Luckiest Guy + Cabin, bandas tejidas con motivos de las mangas del Chuto.
 - **No se nombran organizaciones aliadas ni entidades del gobierno** en la web (entrarán sponsors nuevos).
 - **No se promete stand** a quienes postulan como aliados.
-- **Público objetivo: 14 a 20 años.** El formulario acepta cualquier edad y el equipo filtra en `/admin`.
+- **Público objetivo: 14 a 20 años.** El formulario acepta cualquier edad.
 - **El evento es gratuito.**
 - **Sin captcha** por decisión del equipo.
 - Los **paquetes para sponsors** se presentan en un PPT aparte, no en la web.

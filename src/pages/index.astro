@@ -11,6 +11,8 @@ import KnitBand from '../components/KnitBand.astro';
 import Evento from '../components/Evento.astro';
 import Aliados from '../components/Aliados.astro';
 import Preguntas from '../components/Preguntas.astro';
+import Chat from '../components/Chat.astro';
+import Mapa from '../components/Mapa.astro';
 ---
 <Base
   title="Hatun Joven · 6 de marzo de 2027 · Jauja"
@@ -22,6 +24,7 @@ import Preguntas from '../components/Preguntas.astro';
     <Nosotros />
     <KnitBand motifs={['flor', 'rombo', 'llama', 'rombo']} accents={['var(--verde)', 'var(--marfil)', 'var(--amarillo)', 'var(--marfil)']} />
     <Evento />
+    <Mapa />
     <Cronograma />
     <Impacto />
     <KnitBand dir="right" motifs={['greca', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
@@ -31,4 +34,5 @@ import Preguntas from '../components/Preguntas.astro';
   </main>
   <Cierre />
   <Modales />
+  <Chat />
 </Base>

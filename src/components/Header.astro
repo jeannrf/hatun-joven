@@ -1,14 +1,18 @@
 ---
 import { nav, hero } from '../content/home';
+
+// Fuera de la portada, `base="/"` hace que el menú lleve a sus secciones (/#evento).
+interface Props { base?: string }
+const { base = '' } = Astro.props;
 ---
 <header class="hd">
   <div class="hd__in wrap">
-    <a href="#inicio" class="hd__logo d" aria-label="Hatun Joven, inicio">
+    <a href={base || '#inicio'} class="hd__logo d" aria-label="Hatun Joven, inicio">
       <img src="/img/hatun-joven-wordmark-sm.webp" srcset="/img/hatun-joven-wordmark-210.webp 210w, /img/hatun-joven-wordmark-sm.webp 278w" sizes="7rem" width="278" height="139" alt="" />
     </a>
     <nav aria-label="Principal" class="hd__nav" id="menu">
       <ul>
-        {nav.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {nav.map((l) => <li><a href={base + l.href}>{l.label}</a></li>)}
       </ul>
       <a class="btn btn--p hd__cta-m" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
     </nav>
@@ -34,6 +38,7 @@ import { nav, hero } from '../content/home';
   addEventListener('keydown', (e) => e.key === 'Escape' && toggle(false));
   // El logo siempre vuelve al tope exacto de la página.
   hd.querySelector<HTMLAnchorElement>('.hd__logo')!.addEventListener('click', (e) => {
+    if (!(e.currentTarget as HTMLAnchorElement).hash) return; // desde otra página, navega a la portada
     e.preventDefault();
     toggle(false);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,6 +1,6 @@
 ---
 // SRS 5 (#evento): fecha, horario y zonas.
-import { evento, encuentro } from '../content/home';
+import { evento, encuentro, lugar } from '../content/home';
 ---
 <section class="evt" id="evento" aria-labelledby="evt-t">
   <div class="wrap evt__in">
@@ -11,6 +11,7 @@ import { evento, encuentro } from '../content/home';
       <dl class="evt__datos">
         <div><dt>Fecha</dt><dd>{evento.fechaLarga}</dd></div>
         <div><dt>Horario</dt><dd>{encuentro.horario}</dd></div>
+        <div><dt>Lugar</dt><dd>{lugar.nombre} · <a class="evt__mapa" href="#como-llegar">Ver mapa ↓</a></dd></div>
       </dl>
     </div>
 
@@ -36,6 +37,7 @@ import { evento, encuentro } from '../content/home';
   .evt__datos { max-width: 34rem; display: grid; gap: 0.8rem; padding-block: 1.1rem; border-block: 3px dashed rgb(42 27 180 / 0.3); }
   .evt__datos div { display: grid; grid-template-columns: 6rem 1fr; gap: 1rem; align-items: baseline; }
   .evt__datos dt { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .evt__mapa { color: var(--magenta-hondo); text-underline-offset: 4px; white-space: nowrap; }
   .evt__datos dd { margin: 0; font-weight: 700; font-size: clamp(1.1rem, 1.4vw, 1.3rem); }
 
   .evt__zonas { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: clamp(1rem, 2vw, 1.5rem); }

@@ -1,0 +1,2 @@
+# Copia como .dev.vars para probar en local con `npm run dev`. Nunca lo subas al repo.
+ANTHROPIC_API_KEY=

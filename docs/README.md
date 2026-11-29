@@ -6,9 +6,8 @@ Describe el sitio **tal como está construido hoy**, para que cualquier persona 
 | --- | --- | --- |
 | [Proyecto](01-proyecto.md) | Todo el equipo | Qué es el sitio, qué secciones tiene y qué está pendiente |
 | [Editar contenido](02-contenido.md) | Quien cambie textos o datos | Dónde cambiar fechas, cifras, preguntas, redes y contacto |
-| [Panel /admin](03-panel-admin.md) | Quien revise inscripciones | Cómo entrar, buscar, exportar y borrar registros |
 | [Desarrollo](04-desarrollo.md) | Programadores | Instalación, comandos, estructura del código y componentes |
-| [Firebase](05-firebase.md) | Programadores | Hosting, base de datos, reglas de seguridad, cuenta del panel y despliegue |
+| [Firebase](05-firebase.md) | Programadores | Hosting, base de datos, reglas de seguridad y despliegue |
 | [Cómo extender](06-extender.md) | Programadores | Recetas para agregar secciones, campos, formularios y páginas; reglas a respetar y limitaciones actuales |
 
 Documentos de referencia:

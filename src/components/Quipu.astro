@@ -1,0 +1,136 @@
+---
+// El quipu de los eventos: cada cuerda es un evento (en orden), el color es el equipo y los nudos
+// son el mes contado como en un quipu real: arriba la decena, abajo las unidades (octubre = 1 | 0).
+interface EventoQuipu { titulo: string; fecha: string; mes: string; lugar: string; imagen: string; equipo: string; color: number }
+interface Props { eventos: EventoQuipu[]; equipos: string[] }
+const { eventos, equipos } = Astro.props;
+
+const COLORES = ['var(--magenta)', 'var(--verde)', 'var(--amarillo)', 'var(--marfil)'];
+const cuerdas = eventos.map((ev) => {
+  const n = Number(ev.mes.slice(5));
+  const nudos = [
+    ...Array.from({ length: Math.floor(n / 10) }, (_, k) => 5 + k * 3),
+    ...Array.from({ length: n % 10 }, (_, k) => 12 + k * 3),
+  ];
+  return { ...ev, nudos, largo: Math.max(17, (nudos.at(-1) ?? 0) + 6), tinte: COLORES[ev.color % COLORES.length] };
+});
+const ultimo = eventos.length - 1;
+const u = eventos[ultimo];
+---
+<section class="qp" aria-labelledby="qp-t">
+  <div class="wrap qp__in">
+    <header class="qp__hd">
+      <h2 class="qp__t d" id="qp-t">Nuestro quipu</h2>
+      <p class="qp__bajada">Así guardamos lo que hicimos: cada cuerda es un evento y sus nudos cuentan el mes. Jala una y mira qué pasó.</p>
+      <ul class="qp__leyenda" aria-label="Color de cada equipo">
+        {equipos.map((e, i) => <li><i style={`background:${COLORES[i % COLORES.length]}`} aria-hidden="true"></i>{e}</li>)}
+      </ul>
+    </header>
+
+    <div class="qp__quipu" style={`--n:${cuerdas.length}`}>
+      {cuerdas.map((c, i) => (
+        <button class="cuerda" type="button" aria-pressed={i === ultimo ? 'true' : 'false'} style={`--c:${c.tinte}; --d:${(i % 3) * 0.4}s`}>
+          <span class="cuerda__cuelga">
+            <svg viewBox={`0 0 5 ${c.largo}`} style={`aspect-ratio:5 / ${c.largo}`} aria-hidden="true">
+              <rect x="1" y="0" width="3" height="2" />
+              {Array.from({ length: Math.ceil((c.largo - 2) / 2) }, (_, k) => <rect x={k % 2 ? 2 : 2.25} y={2 + k * 2} width="0.75" height="2" />)}
+              {c.nudos.map((y) => <><rect x="1" y={y} width="3" height="2" /><rect x="0.5" y={y + 0.5} width="4" height="1" /></>)}
+              <rect x="1.5" y={c.largo - 2} width="2" height="2" />
+            </svg>
+            <span class="cuerda__mes d" aria-hidden="true">{c.fecha.slice(0, 3)}<b>{c.mes.slice(2, 4)}</b></span>
+          </span>
+          <span class="sr-only">{c.titulo}, {c.fecha}</span>
+        </button>
+      ))}
+    </div>
+
+    <figure class="qp__visor">
+      <button class="qp__foto" type="button" data-ampliar={ultimo} aria-label="Ver la foto en grande">
+        <img src={u.imagen} alt={u.titulo} width="960" height="720" loading="lazy" decoding="async" data-v="imagen" />
+        <span class="qp__lupa" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <figcaption aria-live="polite">
+        <strong class="qp__ev d" data-v="titulo">{u.titulo}</strong>
+        <span><span data-v="fecha">{u.fecha}</span> · <span data-v="lugar">{u.lugar}</span></span>
+        <span class="qp__eq">Lo armó <b data-v="equipo">{u.equipo}</b></span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<script is:inline type="application/json" id="qp-datos" set:html={JSON.stringify(eventos).replace(/</g, '\\u003c')} />
+
+<script>
+  type Dato = Record<'titulo' | 'fecha' | 'lugar' | 'imagen' | 'equipo', string>;
+  const eventos = JSON.parse(document.getElementById('qp-datos')!.textContent!) as Dato[];
+  const visor = document.querySelector<HTMLElement>('.qp__visor')!;
+  const cuerdas = [...document.querySelectorAll<HTMLButtonElement>('.cuerda')];
+  const foto = visor.querySelector<HTMLButtonElement>('.qp__foto')!;
+  const poner = (i: number) => {
+    const ev = eventos[i];
+    cuerdas.forEach((c, k) => c.setAttribute('aria-pressed', String(k === i)));
+    visor.querySelectorAll<HTMLElement>('[data-v]').forEach((el) => {
+      const v = ev[el.dataset.v as keyof Dato];
+      if (el instanceof HTMLImageElement) { el.src = v; el.alt = ev.titulo; } else el.textContent = v;
+    });
+    foto.dataset.ampliar = String(i);
+    visor.classList.remove('cambia'); void visor.offsetWidth; visor.classList.add('cambia');
+  };
+  cuerdas.forEach((c, i) => {
+    c.addEventListener('click', () => poner(i));
+    c.addEventListener('keydown', (e) => {
+      const paso = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!paso) return;
+      e.preventDefault();
+      const j = (i + paso + cuerdas.length) % cuerdas.length;
+      cuerdas[j].focus(); poner(j);
+    });
+  });
+</script>
+
+<style>
+  .qp { background: var(--indigo); color: var(--marfil); padding-block: clamp(3.5rem, 7vw, 6rem); }
+  .qp__in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2rem, 4vw, 3rem) clamp(2rem, 5vw, 5rem); }
+  .qp__hd { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem clamp(1.5rem, 4vw, 4rem); align-items: end; }
+  .qp__t { font-size: clamp(2.75rem, 6.5vw, 6rem); }
+  .qp__bajada { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.4; max-width: 44ch; }
+  .qp__leyenda { grid-column: 1 / -1; list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; font-weight: 700; }
+  .qp__leyenda li { display: inline-flex; align-items: center; gap: 0.55rem; }
+  .qp__leyenda i { width: 16px; height: 16px; }
+
+  /* La cuerda madre: puntada gruesa de la que cuelgan las demás. */
+  .qp__quipu { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: start; min-height: clamp(18rem, 36vw, 31rem); padding-top: 8px; }
+  .qp__quipu::before { content: ''; position: absolute; inset: 0 -0.5rem auto; height: 16px; background: repeating-linear-gradient(90deg, var(--marfil) 0 16px, var(--amarillo) 16px 24px, var(--magenta) 24px 32px); }
+  .cuerda { all: unset; box-sizing: border-box; position: relative; display: grid; justify-items: center; align-content: start; cursor: pointer; min-height: 100%; }
+  .cuerda__cuelga { display: grid; justify-items: center; gap: 0.5rem; transform-origin: 50% 0; animation: mece 5s ease-in-out var(--d) infinite alternate; }
+  .cuerda svg { width: clamp(1.5rem, 3.1vw, 2.6rem); fill: var(--c); transition: filter 0.2s; }
+  .cuerda__mes { display: grid; justify-items: center; gap: 0.15rem; padding: 0.5em 0.45em 0.3em; border-radius: 0.3rem; font-size: clamp(0.8rem, 1.15vw, 1.05rem); transition: background-color 0.2s, color 0.2s; }
+  .cuerda__mes b { font-weight: 400; }
+  .cuerda:hover .cuerda__cuelga, .cuerda[aria-pressed='true'] .cuerda__cuelga { animation: jala 0.7s var(--ease); }
+  .cuerda[aria-pressed='true'] .cuerda__mes { background: var(--marfil); color: var(--indigo); }
+  .cuerda[aria-pressed='true'] svg { filter: drop-shadow(0 0 0.5rem rgb(247 242 233 / 0.6)); }
+  .cuerda:focus-visible { outline: 3px solid var(--marfil); outline-offset: -2px; border-radius: 6px; }
+  @keyframes mece { from { transform: rotate(-1deg); } to { transform: rotate(1deg); } }
+  @keyframes jala { 0% { transform: none; } 35% { transform: scaleY(1.06) rotate(3deg); } 65% { transform: rotate(-2deg); } 100% { transform: none; } }
+
+  .qp__visor { margin: 0; display: grid; gap: 1.25rem; align-content: start; }
+  .qp__foto { all: unset; box-sizing: border-box; position: relative; display: block; aspect-ratio: 4 / 3; border: 4px solid var(--marfil); border-radius: 1rem; overflow: hidden; cursor: zoom-in; transform: rotate(1.2deg); transition: transform 0.35s var(--ease); }
+  .qp__foto:hover { transform: none; }
+  .qp__foto:focus-visible { outline: 3px solid var(--verde); outline-offset: 4px; }
+  .qp__foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  img[src^='/img/testimonios/'] { image-rendering: pixelated; }
+  .qp__lupa { position: absolute; right: 0.75rem; bottom: 0.75rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: var(--magenta); color: #fff; }
+  .qp__visor figcaption { display: grid; gap: 0.35rem; font-size: 1.1rem; }
+  .qp__ev { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
+  .qp__eq b { color: var(--verde); }
+  .cambia .qp__foto img, .cambia figcaption { animation: entra 0.45s var(--ease); }
+  @keyframes entra { from { opacity: 0; transform: translateY(0.75rem); } }
+
+  @media (max-width: 900px) {
+    .qp__in, .qp__hd { grid-template-columns: minmax(0, 1fr); }
+    .qp__quipu { min-height: 19rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cuerda .cuerda__cuelga, .cuerda:hover .cuerda__cuelga, .cuerda[aria-pressed='true'] .cuerda__cuelga, .cambia .qp__foto img, .cambia figcaption { animation: none; }
+  }
+</style>

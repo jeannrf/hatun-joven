@@ -37,7 +37,7 @@ export const contacto = {
 
 ## Política de privacidad
 
-El texto está en `src/pages/privacidad.astro`; las fechas, en `src/content/legal.ts`. El canal para ejercer derechos es `contacto.correo` (si está vacío, se muestra Instagram). Si cambia qué datos se piden, con quién se comparten o cuánto tiempo se guardan, hay que actualizar la política y su fecha `actualizada`. Los datos se borran después de `conservacionHasta`: el equipo debe hacerlo desde el panel.
+El texto está en `src/pages/privacidad.astro`; las fechas, en `src/content/legal.ts`. El canal para ejercer derechos es `contacto.correo` (si está vacío, se muestra Instagram). Si cambia qué datos se piden, con quién se comparten o cuánto tiempo se guardan, hay que actualizar la política y su fecha `actualizada`. Los datos se borran después de `conservacionHasta`: el equipo debe hacerlo desde la consola de Firebase.
 
 ## Condiciones de participación
 
@@ -55,7 +55,7 @@ Están en [`public/img/`](../public/img/). Salen de los archivos oficiales de [`
 
 | Archivo | Origen | Dónde se usa |
 | --- | --- | --- |
-| `hatun-joven-wordmark.webp` / `-sm.webp` | `hatun_joven_logo.png` (fondo transparente) | Hero, header, panel |
+| `hatun-joven-wordmark.webp` / `-sm.webp` | `hatun_joven_logo.png` (fondo transparente) | Hero, header |
 | `sombrero.webp` | `hj_piezas_graficas_2.png` (con contorno blanco) | Sombrero sobre la «S» del cierre |
 | `chuto-rostro.webp` | `hj_piezas_graficas_2.png` | Sello del pasaporte |
 | `hj-letra-o.webp` | `hj_letra_o_logo.png` | O del logo en el pie |
