@@ -297,3 +297,13 @@ html[data-sesion='si'] .hb-login { display: none; }
 .hb-pronto-bloque { display: grid; gap: 0.4rem; justify-items: center; text-align: center; padding: clamp(2.5rem, 8vw, 5rem) 1.5rem; border: 1.5px dashed var(--hb-borde); border-radius: 0.75rem; background: var(--hb-sup); }
 .hb-pronto-bloque h2 { font-size: 1.1rem; }
 .hb-pronto-bloque p { max-width: 52ch; color: var(--hb-suave); }
+
+/* ---------- Ver detalles (panel lateral de solo lectura) ---------- */
+.hb-detalle__tipo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-suave); margin-bottom: 0.35rem; }
+.hb-detalle__tipo:empty { display: none; }
+.hb-detalle__dl { display: grid; gap: 0; }
+.hb-detalle__fila { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: 0.25rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--hb-linea); }
+.hb-detalle__fila dt { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hb-suave); padding-top: 0.15rem; }
+.hb-detalle__fila dd { margin: 0; overflow-wrap: anywhere; }
+.hb-detalle__largo { white-space: pre-wrap; line-height: 1.5; }
+@media (max-width: 34rem) { .hb-detalle__fila { grid-template-columns: 1fr; } }

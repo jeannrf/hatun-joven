@@ -4,7 +4,7 @@
 // - Actualiza los indicadores [data-prog] (también el del Dashboard).
 // Todo se pinta con textContent; las fotos son enlaces de Google Drive.
 import { listarPonentes, guardarPonente, borrarPonente, cambiosPonente, CAMPOS_PONENTE, type PonenteDatos, type Ponente } from '../admin';
-import { confirmar, toast } from './ui';
+import { confirmar, toast, verDetalles } from './ui';
 
 const vacio = (): PonenteDatos => Object.fromEntries(CAMPOS_PONENTE.map((k) => [k, k === 'publicar' ? false : ''])) as PonenteDatos;
 const nombre = (p: PonenteDatos) => `${p.nombres} ${p.apellidos}`.trim();
@@ -82,11 +82,13 @@ function montarGaleria(sec: HTMLElement, estado: { lista: Ponente[] }, recargar:
       if (p.publicar) { const w = document.createElement('p'); w.className = 'hb-ficha__web'; w.textContent = '✓ Aprobado para la web'; cuerpo.append(w); }
       const acc = document.createElement('div'); acc.className = 'hb-ficha__acc';
       if (p.linkedin) { const a = document.createElement('a'); a.href = p.linkedin; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'LinkedIn'; acc.append(a); }
-      const e = document.createElement('button'); e.type = 'button'; e.className = 'hb-editar'; e.textContent = 'Ver y editar';
+      const v = document.createElement('button'); v.type = 'button'; v.className = 'hb-editar'; v.textContent = 'Ver detalles';
+      v.addEventListener('click', () => detalles(p));
+      const e = document.createElement('button'); e.type = 'button'; e.className = 'hb-editar'; e.textContent = 'Editar';
       e.addEventListener('click', () => abrir(p));
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
       b.addEventListener('click', () => quitar(p));
-      acc.append(e, b);
+      acc.append(v, e, b);
       li.append(retrato(p), cuerpo, acc);
       ul.append(li);
     }
@@ -96,6 +98,27 @@ function montarGaleria(sec: HTMLElement, estado: { lista: Ponente[] }, recargar:
       ul.append(li);
     }
     est.textContent = lista.length !== estado.lista.length ? `Mostrando ${lista.length} de ${estado.lista.length}.` : '';
+  }
+
+  function detalles(p: Ponente) {
+    verDetalles({
+      titulo: nombre(p),
+      subtitulo: p.participa || 'Ponente',
+      campos: [
+        { label: 'Nombres', valor: p.nombres }, { label: 'Apellidos', valor: p.apellidos },
+        { label: 'Cargo', valor: p.cargo }, { label: 'Organización', valor: p.organizacion },
+        { label: 'Participa en', valor: p.participa }, { label: 'Tema', valor: p.tema, tipo: 'largo' },
+        { label: 'Bio', valor: p.bio, tipo: 'largo' },
+        { label: 'Correo', valor: p.correo, tipo: 'mail' }, { label: 'Teléfono', valor: p.telefono, tipo: 'wsp' },
+        { label: 'LinkedIn', valor: p.linkedin, tipo: 'url' }, { label: 'Foto', valor: p.foto, tipo: 'url' },
+        { label: 'Aprobado para la web', valor: p.publicar ? 'Sí' : 'No' },
+        { label: 'Notas internas', valor: p.notas, tipo: 'largo' },
+      ],
+      acciones: [
+        { texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(p) },
+        { texto: 'Editar', alPulsar: () => abrir(p) },
+      ],
+    });
   }
 
   function abrir(p: Ponente | null) {

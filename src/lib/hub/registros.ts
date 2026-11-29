@@ -4,7 +4,7 @@
 import { borrar, type Registro } from '../admin';
 import type { Vivo } from '../../content/hub';
 import { cargar, enRango, edadDe, pintarTodo, type Datos } from './vivo';
-import { confirmar, toast } from './ui';
+import { confirmar, toast, verDetalles, type Detalle } from './ui';
 
 type Col = { t: string; v: (r: Registro) => string; tipo?: 'wsp' | 'mail' | 'largo'; orden?: (r: Registro) => number | string };
 
@@ -103,9 +103,11 @@ export function montarTabla(sec: HTMLElement) {
         tr.append(td);
       }
       const td = document.createElement('td'); td.className = 'hb-acc';
+      const ver = document.createElement('button'); ver.type = 'button'; ver.className = 'hb-editar'; ver.textContent = 'Ver detalles';
+      ver.addEventListener('click', () => detalles(r));
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
       b.addEventListener('click', () => quitar(r));
-      td.append(b); tr.append(td);
+      td.append(ver, b); tr.append(td);
       tbody.append(tr);
     }
     if (!lista.length) {
@@ -116,6 +118,26 @@ export function montarTabla(sec: HTMLElement) {
     }
     const total = datos ? filas(datos, vivo).length : 0;
     estado.textContent = lista.length !== total ? `Mostrando ${lista.length} de ${total}.` : `${total} registro${total === 1 ? '' : 's'}.`;
+  }
+
+  function detalles(r: Registro) {
+    const campos: Detalle[] = cols.map((c) => ({ label: c.t, valor: c.v(r), tipo: c.tipo }));
+    if (vivo === 'inscripciones') {
+      campos.splice(1, 1,
+        { label: 'Nombres', valor: txt(r.nombres) },
+        { label: 'Apellido paterno', valor: txt(r.apellidoPaterno) },
+        { label: 'Apellido materno', valor: txt(r.apellidoMaterno) });
+      campos.push({ label: 'Aceptó la política de privacidad', valor: r.consentimiento ? 'Sí' : 'No' });
+    } else {
+      campos.splice(1, 0, { label: 'Tipo', valor: vivo === 'sponsor' ? 'Sponsor' : 'Comunidad aliada' });
+      campos.push({ label: 'Aceptó la política de privacidad', valor: r.consentimiento ? 'Sí' : 'No' });
+    }
+    verDetalles({
+      titulo: vivo === 'inscripciones' ? nombreCompleto(r) : txt(r.organizacion),
+      subtitulo: vivo === 'inscripciones' ? 'Inscripción' : vivo === 'sponsor' ? 'Postulación · Sponsor' : 'Postulación · Comunidad',
+      campos,
+      acciones: [{ texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(r) }],
+    });
   }
 
   async function quitar(r: Registro) {
