@@ -1,0 +1,29 @@
+---
+// Pie de todas las páginas: una franja delgada con lema y hashtag, enlaces legales y redes.
+import Redes from './Redes.astro';
+import { cierre, nosotros } from '../content/home';
+---
+<footer class="pie">
+  <div class="wrap pie__in">
+    <p class="pie__lema">{nosotros.lema.join(' · ')} <strong>{cierre.hashtag}</strong></p>
+    <p class="pie__legal"><a href="/privacidad">Política de privacidad</a><a href="/condiciones">Condiciones de participación</a></p>
+    <Redes tono="claro" />
+  </div>
+</footer>
+
+<style>
+  /* Pie compacto: una sola franja con lema, enlaces legales y redes. */
+  .pie { background: var(--indigo); color: var(--marfil); padding-block: 1rem; font-size: 0.95rem; }
+  .pie__in { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; align-items: center; justify-content: space-between; }
+  .pie :global(.redes) { gap: 0.45rem; }
+  .pie :global(.redes a) { min-width: 2.4rem; height: 2.4rem; }
+  .pie :global(.redes svg) { width: 1.1rem; height: 1.1rem; }
+  .pie__lema strong { color: var(--verde); margin-left: 0.5em; }
+  .pie__legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
+  .pie__legal a { font-size: 0.9rem; opacity: 0.85; }
+  .pie__legal a:hover { opacity: 1; color: var(--verde); }
+
+  @media (max-width: 760px) {
+    .pie__in { flex-direction: column; justify-content: center; text-align: center; gap: 0.5rem; }
+  }
+</style>

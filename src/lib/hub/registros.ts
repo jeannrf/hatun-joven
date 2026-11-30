@@ -31,6 +31,8 @@ const columnas: Record<Vivo, Col[]> = {
     { t: 'Edad', v: (r) => txt(r.edad), orden: edadDe },
     { t: 'Colegio o institución', v: (r) => txt(r.colegio) },
     { t: 'Celular', v: (r) => txt(r.celular), tipo: 'wsp' },
+    // Cuenta de Google con la que se inscribió (las inscripciones anteriores a las cuentas no la tienen).
+    { t: 'Cuenta (Google)', v: (r) => txt(r.correo), tipo: 'mail' },
     { t: 'Comparte con aliados', v: (r) => (r.compartirAliados ? 'Sí' : 'No') },
     { t: 'Adulto responsable', v: (r) => (edadDe(r) < 14 ? (r.autorizacionAdulto ? 'Sí' : 'No') : '—') },
   ],

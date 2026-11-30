@@ -9,15 +9,17 @@ Después de editar: `npm run dev` para revisarlo en local y `npm run deploy` par
 | Bloque | Qué controla |
 | --- | --- |
 | `evento` | Fecha y hora (`fechaISO`, usada por la cuenta regresiva), fecha corta y larga y ciudad |
-| `nav` | Enlaces del menú |
+| `nav` | Enlaces del menú (cada uno es una página) |
+| `cuenta` | Texto y destino del botón «Cuenta» del header |
+| `miCuenta` | Textos de la página `/cuenta` (invitación a entrar, inscripciones, perfil, QR) |
 | `hero` | Bajada del hero y textos de los botones «Inscríbete» / «Sé aliado» |
-| `nosotros` | Título, texto, frase del puente, los cinco campos y el lema |
+| `nosotros` | Título, texto, frase del puente, los cinco campos, el lema y el enlace «Conoce más» del Home |
 | `impacto` | Título, cifras (+25, 4.8K, +30) con su detalle, y la frase del equipo |
 | `cronograma` | Título y los bloques del día (`destacado: true` los pinta en magenta) |
 | `cierre` | Título del llamado final y el hashtag |
 | `modales` | Títulos, bajadas, mensajes de éxito y texto de consentimiento de los formularios |
-| `encuentro` | Título, bajada, horario y las dos zonas del evento |
-| `aliados` | Título, metas de alcance y textos de las tarjetas Sponsor / Comunidad |
+| `encuentro` | Título, bajada, horario, las dos zonas y el enlace «Conoce más» del Home |
+| `aliados` | Título y bajada de la sección Aliados del Home |
 | `preguntas` | Las preguntas frecuentes (`p` = pregunta, `r` = respuesta) |
 | `contacto` | WhatsApp, correo y redes |
 

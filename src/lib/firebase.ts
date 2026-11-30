@@ -15,9 +15,14 @@ const config = {
 };
 
 export const app = getApps()[0] ?? initializeApp(config);
+
+/** Cuenta compartida del panel /admin (correo/contraseña). No es un asistente. */
+export const ADMIN_EMAIL = 'admin@hatun-joven.web.app';
+/** Evento actual: las inscripciones se guardan con id `<EVENTO_ID>_<uid>` (una por persona). */
+export const EVENTO_ID = 'hj-2027';
 export const db = getFirestore(app);
 
-/** Guarda un registro en una colección; el sello de tiempo lo pone el servidor. */
-export function guardar(coleccion: 'inscripciones' | 'aliados', datos: Record<string, unknown>) {
+/** Guarda una postulación de aliado; el sello de tiempo lo pone el servidor. Las inscripciones van por lib/cuenta.ts. */
+export function guardar(coleccion: 'aliados', datos: Record<string, unknown>) {
   return addDoc(collection(db, coleccion), { ...datos, creado: serverTimestamp() });
 }
