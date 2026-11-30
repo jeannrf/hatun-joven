@@ -3,11 +3,11 @@
 // solo permiten leer/borrar a la cuenta de ADMIN_EMAIL.
 // Trazabilidad: cada cambio (crear, editar, borrar) se guarda en el mismo batch que su
 // entrada de `historial`; firestore.rules rechaza el cambio si falta esa entrada.
-import { app } from './firebase';
+import { app, ADMIN_EMAIL, EVENTO_ID } from './firebase';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import { getFirestore, collection, getDocs, doc, query, orderBy, limit, setDoc, writeBatch, serverTimestamp } from 'firebase/firestore/lite';
 
-export const ADMIN_EMAIL = 'admin@hatun-joven.web.app';
+export { ADMIN_EMAIL, EVENTO_ID };
 
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -20,7 +20,9 @@ export async function entrar(password: string) {
   return cred;
 }
 export const salir = () => signOut(auth);
-export const alCambiarSesion = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
+// Los asistentes también entran (con Google) en este mismo Firebase: para el Hub solo cuenta la cuenta del equipo.
+export const alCambiarSesion = (cb: (u: User | null) => void) =>
+  onAuthStateChanged(auth, (u) => cb(u?.email === ADMIN_EMAIL ? u : null));
 
 export type Registro = { id: string; creado: Date | null } & Record<string, unknown>;
 
@@ -93,7 +95,6 @@ export const borrar = (coleccion: 'inscripciones' | 'aliados', id: string, regis
 
 // ---------- Ponentes y dinámicas (colección `ponentes`) ----------
 // Data room del equipo. Solo la cuenta del panel lee y escribe; firestore.rules valida los campos.
-export const EVENTO_ID = 'hj-2027';
 export const CAMPOS_PONENTE = [
   'nombres', 'apellidos', 'cargo', 'organizacion', 'foto', 'linkedin', 'bio',
   'participa', 'tema', 'publicar', 'correo', 'telefono', 'notas',

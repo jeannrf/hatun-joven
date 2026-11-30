@@ -1,11 +1,11 @@
 ---
-// SRS 5 (#evento): fecha, horario y zonas.
+// Página /evento (SRS 5): fecha, horario y zonas. El resumen del Home está en Resumen.astro.
 import { evento, encuentro } from '../content/home';
 ---
 <section class="evt" id="evento" aria-labelledby="evt-t">
   <div class="wrap evt__in">
     <div class="evt__info">
-      <h2 class="evt__t d" id="evt-t">{encuentro.titulo}</h2>
+      <h1 class="evt__t d" id="evt-t">{encuentro.titulo}</h1>
       <p class="evt__bajada">{encuentro.bajada}</p>
 
       <dl class="evt__datos">
@@ -26,9 +26,8 @@ import { evento, encuentro } from '../content/home';
   </div>
 </section>
 
-
 <style>
-  .evt { padding-block: clamp(5rem, 10vw, 9rem) clamp(2rem, 4vw, 3rem); }
+  .evt { padding-block: clamp(3rem, 7vw, 6rem) clamp(2rem, 4vw, 3rem); }
   .evt__in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 4vw, 4rem); align-items: stretch; }
   .evt__info { display: grid; gap: clamp(1.25rem, 2vw, 1.75rem); align-content: center; }
   .evt__t { font-size: clamp(2.75rem, 6vw, 5.5rem); }

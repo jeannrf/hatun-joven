@@ -4,6 +4,8 @@ import KnitBand from './KnitBand.astro';
 import FormAliado from './FormAliado.astro';
 import { modales } from '../content/home';
 
+// Logo «G» de Google con sus colores oficiales (requisito de marca del botón de acceso).
+const google = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
 ---
 <!-- Inscripción -->
@@ -15,7 +17,22 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
       <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
     </header>
 
-    <form class="form" data-form="inscripciones" novalidate>
+    <!-- Pasos previos: la inscripción va ligada a la cuenta de Google de cada asistente. -->
+    <p class="paso paso--cargando" data-paso="cargando" role="status">Cargando…</p>
+    <div class="paso" data-paso="acceso" hidden>
+      <p class="paso__t d">{modales.inscripcion.accesoTitulo}</p>
+      <p>{modales.inscripcion.acceso}</p>
+      <button class="btn btn--google" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
+      <p class="form__estado" data-acceso-estado role="status" aria-live="polite"></p>
+    </div>
+    <div class="paso" data-paso="ya" hidden tabindex="-1">
+      <p class="exito__t d">{modales.inscripcion.yaTitulo}</p>
+      <p>{modales.inscripcion.ya}</p>
+      <a class="btn btn--p" href="/cuenta">Ver mi perfil</a>
+    </div>
+
+    <form class="form" data-form="inscripciones" data-paso="form" hidden novalidate>
+      <p class="form__quien campo--full">Te inscribes como <strong data-quien></strong> · <button type="button" data-cambiar>Usar otra cuenta</button></p>
       <div class="campo campo--full">
         <label for="i-nombres">Nombres</label>
         <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
@@ -71,7 +88,7 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     <div class="exito" hidden tabindex="-1">
       <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
       <p>{modales.inscripcion.exito}</p>
-      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
+      <p class="exito__acc"><a class="btn btn--p" href="/cuenta">Ver mi perfil</a><button class="btn btn--s" type="button" data-cerrar>Cerrar</button></p>
     </div>
   </div>
 </dialog>
@@ -115,13 +132,16 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
 </dialog>
 
 <script>
+  import type * as CuentaMod from '../lib/cuenta';
+  import { limpiarCel, validar, camposDe } from '../lib/validacion';
+
   // ---------- Abrir / cerrar ----------
   const dialogos: Record<string, HTMLDialogElement> = {
     inscripcion: document.getElementById('modal-inscripcion') as HTMLDialogElement,
     sponsor: document.getElementById('modal-sponsor') as HTMLDialogElement,
     comunidad: document.getElementById('modal-comunidad') as HTMLDialogElement,
   };
-  // #aliados ahora es una sección: el menú baja hasta ella; los botones con data-modal abren el formulario.
+  // Enlaces sin data-modal que igual abren un formulario (también al llegar con ese #hash desde otra página).
   const porHref: Record<string, string> = { '#inscribete': 'inscripcion', '#comunidad': 'comunidad' };
 
   function reiniciar(d: HTMLDialogElement) {
@@ -129,6 +149,7 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     const exito = d.querySelector<HTMLElement>('.exito')!;
     if (!exito.hidden) { exito.hidden = true; f.hidden = false; f.reset(); }
   }
+  const primerCampo = (el: ParentNode) => el.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])');
   function abrir(cual: string) {
     Object.values(dialogos).forEach((d) => d.open && d.close());
     const d = dialogos[cual];
@@ -136,8 +157,73 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     reiniciar(d);
     d.showModal();
     document.documentElement.classList.add('con-modal');
-    d.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])')?.focus();
+    if (cual === 'inscripcion') prepararInscripcion();
+    else primerCampo(d)?.focus();
   }
+
+  // ---------- Inscripción con cuenta ----------
+  // Firebase Auth se descarga solo al abrir la inscripción (no pesa en la carga de la página).
+  const mi = dialogos.inscripcion;
+  const formI = mi.querySelector<HTMLFormElement>('form')!;
+  const exitoI = mi.querySelector<HTMLElement>('.exito')!;
+  const estadoAcceso = mi.querySelector<HTMLElement>('[data-acceso-estado]')!;
+  let cuentaMod: typeof CuentaMod | undefined;
+  const cuenta = async () => (cuentaMod ??= await import('../lib/cuenta'));
+  // Si el navegador bloquea la ventana de Google, se va y vuelve por redirección: al volver, se reabre la inscripción.
+  const VOLVER = 'hj-volver-inscripcion';
+
+  function paso(nombre: 'cargando' | 'acceso' | 'ya' | 'form') {
+    mi.querySelectorAll<HTMLElement>('[data-paso]').forEach((el) => { el.hidden = el.dataset.paso !== nombre; });
+    exitoI.hidden = true;
+  }
+
+  async function prepararInscripcion() {
+    paso('cargando');
+    estadoAcceso.textContent = '';
+    try {
+      const c = await cuenta();
+      const u = await c.cuentaActual();
+      if (!u) { paso('acceso'); mi.querySelector<HTMLElement>('[data-google]')!.focus(); return; }
+      const [ins, perfil] = await Promise.all([c.miInscripcion(u.uid), c.leerPerfil(u.uid)]);
+      if (ins) { paso('ya'); mi.querySelector<HTMLElement>('[data-paso="ya"]')!.focus(); return; }
+      formI.reset();
+      // Con perfil guardado, el formulario llega lleno: solo revisa y confirma.
+      if (perfil) {
+        for (const k of ['nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular'] as const) {
+          const campo = formI.elements.namedItem(k) as HTMLInputElement | null;
+          if (campo) campo.value = String(perfil[k] ?? '');
+        }
+        edadInput?.dispatchEvent(new Event('input'));
+      }
+      mi.querySelector('[data-quien]')!.textContent = u.email ?? '';
+      paso('form');
+      primerCampo(formI)?.focus();
+    } catch (e) {
+      console.error(e);
+      paso('acceso');
+      estadoAcceso.textContent = 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.';
+    }
+  }
+
+  async function entrarYSeguir(cambiar = false) {
+    estadoAcceso.textContent = '';
+    const c = await cuenta();
+    try {
+      sessionStorage.setItem(VOLVER, '1');
+      if (cambiar) await c.salirCuenta();
+      await c.entrarConGoogle();
+      sessionStorage.removeItem(VOLVER);
+      await prepararInscripcion();
+    } catch (e) {
+      sessionStorage.removeItem(VOLVER);
+      if (c.cancelado(e)) { if (cambiar) await prepararInscripcion(); return; }
+      console.error(e);
+      paso('acceso');
+      estadoAcceso.textContent = 'No pudimos entrar con Google. Inténtalo de nuevo.';
+    }
+  }
+  mi.querySelector('[data-google]')!.addEventListener('click', () => entrarYSeguir());
+  mi.querySelector('[data-cambiar]')!.addEventListener('click', () => entrarYSeguir(true));
   Object.values(dialogos).forEach((d) => {
     d.addEventListener('close', () => {
       if (!Object.values(dialogos).some((x) => x.open)) document.documentElement.classList.remove('con-modal');
@@ -154,47 +240,8 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     e.preventDefault();
     abrir(cual);
   });
-  if (porHref[location.hash]) abrir(porHref[location.hash]);
 
   // ---------- Validación (RF-07) ----------
-  const limpiarCel = (v: string) => v.replace(/[\s-]/g, '').replace(/^\+?51/, '');
-  const celularOk = (v: string) => /^9\d{8}$/.test(limpiarCel(v));
-  const correoOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-
-  type Regla = (v: string, f: HTMLFormElement) => string;
-  const reglas: Record<string, Regla> = {
-    nombres: (v) => (v.trim().length < 2 ? 'Escribe tus nombres.' : ''),
-    apellidoPaterno: (v) => (v.trim().length < 2 ? 'Escribe tu apellido paterno.' : ''),
-    apellidoMaterno: (v) => (v.trim().length < 2 ? 'Escribe tu apellido materno.' : ''),
-    edad: (v) => {
-      if (!v) return 'Escribe tu edad.';
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 1 && n <= 120 ? '' : 'Escribe tu edad en números.';
-    },
-    colegio: (v) => (v.trim().length < 2 ? 'Escribe tu colegio o institución.' : ''),
-    celular: (v) => (celularOk(v) ? '' : 'Escribe un celular de 9 dígitos que empiece con 9.'),
-    correo: (v) => (!v.trim() ? 'Escribe un correo de contacto.' : correoOk(v.trim()) ? '' : 'Revisa el correo, parece incompleto.'),
-    organizacion: (v) => (v.trim().length < 2 ? 'Escribe el nombre de la organización o comunidad.' : ''),
-    contacto: (v) => (v.trim().length < 3 ? 'Escribe el nombre de la persona de contacto.' : ''),
-  };
-  const checks: Record<string, (f: HTMLFormElement) => string> = {
-    consentimiento: () => 'Necesitamos tu autorización para guardar tus datos.',
-    autorizacionAdulto: () => 'Confirma que un adulto responsable sabe que vienes.',
-  };
-
-  type Campo = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-  function validar(c: Campo, f: HTMLFormElement) {
-    let msg = '';
-    if (c instanceof HTMLInputElement && c.type === 'checkbox') msg = !c.checked && checks[c.name] ? checks[c.name](f) : '';
-    else if (reglas[c.name]) msg = reglas[c.name](c.value, f);
-    const err = document.getElementById(`${c.id}-e`);
-    if (err) { err.textContent = msg; c.setAttribute('aria-describedby', err.id); }
-    c.setAttribute('aria-invalid', String(!!msg));
-    return !msg;
-  }
-  const camposDe = (f: HTMLFormElement) =>
-    [...f.querySelectorAll<Campo>('input:not([name=web]), select, textarea')].filter((c) => !c.closest('[hidden]'));
-
   // Menores de 14: aparece la casilla de conocimiento de un adulto responsable.
   const edadInput = document.getElementById('i-edad') as HTMLInputElement | null;
   const adultoWrap = document.getElementById('i-adulto-wrap');
@@ -219,10 +266,10 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   // ---------- Envío a Firestore (RF-08) ----------
   document.querySelectorAll<HTMLFormElement>('.modal .form').forEach((f) => {
     camposDe(f).forEach((c) => {
-      c.addEventListener('blur', () => trasElClic(() => { if (c.value || c.hasAttribute('aria-invalid')) validar(c, f); }));
+      c.addEventListener('blur', () => trasElClic(() => { if (c.value || c.hasAttribute('aria-invalid')) validar(c); }));
       // Mientras corrige, el error se quita al momento (sin esperar a que salga del campo).
-      c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c, f); });
-      c.addEventListener('change', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c, f); });
+      c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
+      c.addEventListener('change', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
     });
 
     const estado = f.querySelector<HTMLElement>('.form__estado')!;
@@ -233,26 +280,33 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       estado.textContent = '';
-      const malos = camposDe(f).filter((c) => !validar(c, f));
+      const malos = camposDe(f).filter((c) => !validar(c));
       if (malos.length) { malos[0].focus(); estado.textContent = 'Revisa los campos marcados.'; return; }
 
       const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
-      const coleccion = f.dataset.form as 'inscripciones' | 'aliados';
-      let datos: Record<string, unknown>;
-      if (coleccion === 'inscripciones') {
-        datos = { nombres: v('nombres'), apellidoPaterno: v('apellidoPaterno'), apellidoMaterno: v('apellidoMaterno'), edad: Number(v('edad')), colegio: v('colegio'), celular: limpiarCel(v('celular')), consentimiento: true, compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked };
-        if (Number(v('edad')) < 14) datos.autorizacionAdulto = true;
-      } else {
-        datos = { tipo: f.dataset.tipo, organizacion: v('organizacion'), contacto: v('contacto'), correo: v('correo'), celular: limpiarCel(v('celular')), consentimiento: true };
-        if (v('cargo')) datos.cargo = v('cargo');
-        if (v('mensaje')) datos.mensaje = v('mensaje');
-      }
+      const esInscripcion = f.dataset.form === 'inscripciones';
 
       boton.disabled = true; boton.textContent = 'Enviando…';
       try {
-        if (!v('web')) { // honeypot vacío = persona real (RNF-09)
+        if (esInscripcion) {
+          const c = await cuenta();
+          const u = await c.cuentaActual();
+          if (!u) { paso('acceso'); return; }
+          const edad = Number(v('edad'));
+          const perfil = { nombres: v('nombres'), apellidoPaterno: v('apellidoPaterno'), apellidoMaterno: v('apellidoMaterno'), edad, colegio: v('colegio'), celular: limpiarCel(v('celular')) };
+          try {
+            await c.inscribirme(u, perfil, { compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked, autorizacionAdulto: edad < 14 });
+          } catch (err) {
+            // Si ya estaba inscrito (p. ej. desde otra pestaña), las reglas rechazan el duplicado.
+            if (await c.miInscripcion(u.uid)) { paso('ya'); return; }
+            throw err;
+          }
+        } else if (!v('web')) { // honeypot vacío = persona real (RNF-09)
+          const datos: Record<string, unknown> = { tipo: f.dataset.tipo, organizacion: v('organizacion'), contacto: v('contacto'), correo: v('correo'), celular: limpiarCel(v('celular')), consentimiento: true };
+          if (v('cargo')) datos.cargo = v('cargo');
+          if (v('mensaje')) datos.mensaje = v('mensaje');
           const { guardar } = await import('../lib/firebase'); // Firebase se descarga solo al enviar
-          await guardar(coleccion, datos);
+          await guardar('aliados', datos);
         }
         f.hidden = true; exito.hidden = false; exito.focus();
         f.reset();
@@ -265,6 +319,10 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
       }
     });
   });
+
+  // Al llegar desde la redirección de Google o con #inscribete / #comunidad, se abre el formulario.
+  if (sessionStorage.getItem(VOLVER)) { sessionStorage.removeItem(VOLVER); abrir('inscripcion'); }
+  else if (porHref[location.hash]) abrir(porHref[location.hash]);
 </script>
 
 <style is:global>
@@ -324,6 +382,16 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   .modal .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .modal .form__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.25rem; }
   .modal .form__pie .btn[disabled] { opacity: 0.7; cursor: progress; }
+
+  /* Pasos de cuenta antes del formulario de inscripción. */
+  .modal .paso { display: grid; gap: 1rem; justify-items: start; }
+  .modal .paso:focus { outline: none; }
+  .modal .paso p { font-size: 1.1rem; line-height: 1.5; max-width: 44ch; }
+  .modal .paso__t { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .modal .paso--cargando { font-weight: 700; opacity: 0.8; }
+  .modal .form__quien { font-size: 0.98rem; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: var(--marfil); overflow-wrap: anywhere; }
+  .modal .form__quien button { font: inherit; font-weight: 700; color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; }
+  .modal .exito__acc { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
   .modal .exito { display: grid; gap: 1rem; justify-items: start; }
   .modal .exito:focus { outline: none; }

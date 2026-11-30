@@ -1,27 +1,24 @@
 ---
 import KnitBand from './KnitBand.astro';
-import Redes from './Redes.astro';
-import { cierre, cronograma, evento, hero, nosotros } from '../content/home';
+import { cierre, cronograma, evento, hero } from '../content/home';
 import { cells } from './motifs';
 
 // Fondo sutil: rombo tejido en una retícula de 8 px (SRS: elementos gráficos como fondos sutiles).
 const rombo = cells('rombo').map(([x, y]) => `<rect x='${x * 8}' y='${y * 8}' width='8' height='8'/>`).join('');
 const fondo = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' shape-rendering='crispEdges'><g fill='#F7F2E9' fill-opacity='0.07'>${rombo}</g><g fill='#F7F2E9' fill-opacity='0.07' transform='translate(80 80)'>${rombo}</g></svg>`)}")`;
-const llama = cells('llama');
-const venado = cells('venado');
 // "¿Te vemos" / "en Jauja?": la S final lleva los pétalos como sombrerito.
 const [l1, l2] = (() => { const i = cierre.titulo.lastIndexOf(' en '); return [cierre.titulo.slice(0, i), cierre.titulo.slice(i + 1)]; })();
 const b = cronograma.bloques;
 const horario = `${b[0].inicio} – ${b[b.length - 1].fin}`;
 const diasRestantes = Math.max(0, Math.floor((new Date(evento.fechaISO).getTime() - Date.now()) / 86400000));
 ---
-<footer class="cie">
+<section class="cie" aria-labelledby="cie-t">
   <KnitBand motifs={['rombo', 'venado', 'flor', 'llama']} accents={['var(--marfil)', 'var(--verde)', 'var(--marfil)', 'var(--marfil)']} />
   <div class="cie__body" style={`--fondo:${fondo}`}>
     <div class="wrap">
       <div class="cie__main">
         <div class="cie__copy">
-          <h2 class="cie__t d">
+          <h2 class="cie__t d" id="cie-t">
             <span class="cie__l">{l1.slice(0, -1)}<span class="cie__s">{l1.slice(-1)}<img class="cie__sombrero" src="/img/sombrero.webp" width="369" height="270" alt="" aria-hidden="true" loading="lazy" decoding="async" /></span></span>
             <span class="cie__l">{l2}</span>
           </h2>
@@ -45,20 +42,9 @@ const diasRestantes = Math.max(0, Math.floor((new Date(evento.fechaISO).getTime(
           <img class="pas__sello" src="/img/chuto-rostro.webp" width="284" height="292" alt="" aria-hidden="true" loading="lazy" decoding="async" />
         </article>
       </div>
-
-      <div class="cie__pie">
-        <div class="cie__caravana" aria-hidden="true">
-          <svg viewBox="0 0 10 10" width="40" height="40" shape-rendering="crispEdges" fill="var(--marfil)">{llama.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-          <svg viewBox="0 0 10 10" width="40" height="40" shape-rendering="crispEdges" fill="var(--verde)">{venado.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-          <svg viewBox="0 0 10 10" width="32" height="32" shape-rendering="crispEdges" fill="var(--amarillo)">{llama.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-        </div>
-        <p class="cie__lema">{nosotros.lema.join(' · ')} <strong>{cierre.hashtag}</strong></p>
-        <p class="cie__legal"><a class="cie__priv" href="/privacidad">Política de privacidad</a><a class="cie__priv" href="/condiciones">Condiciones de participación</a></p>
-        <Redes tono="claro" />
-      </div>
     </div>
   </div>
-</footer>
+</section>
 
 <script>
   const d = document.querySelector<HTMLElement>('[data-cd-dias]');
@@ -70,7 +56,7 @@ const diasRestantes = Math.max(0, Math.floor((new Date(evento.fechaISO).getTime(
 </script>
 
 <style>
-  .cie__body { background: var(--fondo) 0 0 / 160px 160px repeat, var(--indigo); color: var(--marfil); padding-block: clamp(5rem, 9vw, 9rem) 2.5rem; overflow: hidden; }
+  .cie__body { background: var(--fondo) 0 0 / 160px 160px repeat, var(--indigo); color: var(--marfil); padding-block: clamp(5rem, 9vw, 9rem) clamp(4rem, 7vw, 6rem); overflow: hidden; }
   .cie__main { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: clamp(2.5rem, 5vw, 5.5rem); }
   .cie__copy { display: grid; gap: clamp(1.25rem, 2vw, 1.75rem); justify-items: start; }
   .cie__t { font-size: clamp(3rem, 8.5vw, 8rem); line-height: 1; }
@@ -109,25 +95,10 @@ const diasRestantes = Math.max(0, Math.floor((new Date(evento.fechaISO).getTime(
     .pas:hover { transform: rotate(0deg) translateY(-6px); }
   }
 
-  .cie__pie { position: relative; margin-top: clamp(6rem, 10vw, 9.5rem); padding-top: 1.5rem; border-top: 2px solid rgb(247 242 233 / 0.25); display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
-  /* Una llama y un venado caminan sobre la línea del pie. */
-  .cie__caravana { position: absolute; bottom: 100%; left: 0; display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 2px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .cie__caravana { animation: caminar 38s linear infinite; }
-    .cie__caravana svg { animation: paso 0.5s steps(2) infinite; }
-    @keyframes caminar { from { left: -10rem; } to { left: 100%; } }
-    @keyframes paso { 50% { translate: 0 -2px; } }
-  }
-  .cie__lema strong { color: var(--verde); margin-left: 0.5em; }
-  .cie__legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
-  .cie__priv { font-size: 0.95rem; opacity: 0.85; text-underline-offset: 0.2em; }
-  .cie__priv:hover { opacity: 1; color: var(--verde); }
-
   @media (max-width: 760px) {
     .cie__main { grid-template-columns: 1fr; justify-content: stretch; }
     .cie__copy { justify-items: center; text-align: center; }
     .cie__ctas { justify-content: center; flex-direction: row-reverse; }
-    .cie__pie { flex-direction: column; justify-content: center; text-align: center; }
       .pas { width: 100%; max-width: 24rem; justify-self: center; transform: rotate(1.5deg); margin-top: 1rem; }
   }
 </style>
