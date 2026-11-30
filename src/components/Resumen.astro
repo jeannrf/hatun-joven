@@ -4,7 +4,8 @@
 // Cada panel enlaza a su página (/nosotros, /evento).
 import { evento, encuentro, nosotros } from '../content/home';
 
-const rotaciones = [-3, 2, -1.5, 2.5, -2];
+// Inclinación leve: en la cuadrícula las etiquetas son anchas y un giro mayor se ve desordenado.
+const rotaciones = [-1.5, 1, -1, 1.2, -0.8];
 // Estallido de pétalos (elemento gráfico oficial): 12 gotas alternando largas Magenta y cortas Amarillo.
 const petalo = 'M0 -30C7 -46 17 -62 17 -76A17 17 0 0 0 -17 -76C-17 -62 -7 -46 0 -30Z';
 const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i % 2 === 0 }));
@@ -63,15 +64,37 @@ const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i %
   .res__panel { display: grid; gap: clamp(1rem, 1.6vw, 1.4rem); justify-items: start; align-content: center; padding: var(--pad); }
 
   /* Panel Marfil: quiénes somos. */
-  .res__nos { background: var(--marfil-hondo); border-radius: 1rem 0 0 1rem; padding-right: var(--costura); }
-  .res__t { font-size: clamp(2.25rem, 4.2vw, 4.25rem); }
-  .res__t span { display: block; }
+  .res__nos { background: var(--marfil-hondo); border-radius: 1rem 0 0 1rem; padding-right: var(--costura); container-type: inline-size; }
+  /*
+    Título en dos líneas (una por frase) que llenan el ancho del panel: el tamaño sale del ancho disponible
+    (100cqi = contenido del panel). Arriba no hay Chuto, así que el título también ocupa el aire de la costura.
+  */
+  .res__t { font-size: min(4.75rem, calc((100cqi + var(--costura) - 3rem) / 11.5)); margin-right: calc(var(--costura) * -1 + 3rem); }
+  .res__t span { display: block; white-space: nowrap; }
   .res__txt { font-size: clamp(1.1rem, 1.45vw, 1.35rem); line-height: 1.45; max-width: 38ch; text-wrap: pretty; }
-  .res__campos { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.55rem 0.45rem; margin-block: 0.15rem 0.35rem; }
+  /* Los cinco campos en una cuadrícula pareja: 3 arriba y 2 abajo, de borde a borde. */
+  .res__campos {
+    list-style: none; padding: 0; width: 100%; max-width: 34rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.6rem 0.5rem; margin-block: 0.15rem 0.35rem;
+  }
   .res__campos li {
-    font-size: clamp(0.9rem, 1.1vw, 1.1rem); color: var(--marfil); background: var(--indigo);
-    padding: 0.45em 0.6em 0.28em; border-radius: 0.3rem; transform: rotate(var(--r));
+    grid-column: span 2; text-align: center; white-space: nowrap;
+    font-size: clamp(0.9rem, 1.15vw, 1.15rem); color: var(--marfil); background: var(--indigo);
+    padding: 0.5em 0.5em 0.32em; border-radius: 0.3rem; transform: rotate(var(--r));
     transition: transform 0.35s var(--ease);
+  }
+  .res__campos li:nth-child(n + 4) { grid-column: span 3; }
+  /* Panel angosto (p. ej. 1000–1200 px): «Emprendimiento» no cabe en un tercio; van de a dos y el último a lo ancho. */
+  @container (max-width: 30rem) {
+    .res__campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .res__campos li, .res__campos li:nth-child(n + 4) { grid-column: span 1; }
+    .res__campos li:last-child { grid-column: 1 / -1; }
+  }
+  /* Muy angosto (celulares chicos): la palabra larga va sola a lo ancho, entre dos parejas. */
+  @container (max-width: 18rem) {
+    .res__campos li:nth-child(2) { grid-column: 1 / -1; order: 1; }
+    .res__campos li:nth-child(n + 4) { order: 2; }
+    .res__campos li:last-child { grid-column: span 1; }
   }
   .res__campos li:nth-child(even) { background: var(--magenta); color: #fff; }
   .res__campos li:hover { transform: rotate(0deg) translateY(-3px); }
@@ -127,12 +150,18 @@ const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i %
     .res__panel { justify-items: center; text-align: center; }
     .res__nos { grid-row: 1; border-radius: 1rem 1rem 0 0; padding: var(--pad) var(--pad) var(--costura); }
     .res__evt { grid-row: 3; border-radius: 0 0 1rem 1rem; padding: var(--costura) var(--pad) var(--pad); }
+    .res__t { margin-right: 0; font-size: min(3.75rem, calc(100cqi / 11.5)); }
+    .res__campos { margin-inline: auto; }
     .res__txt, .res__evt-bajada { margin-inline: auto; }
-    .res__campos { justify-content: center; }
     .res__arte {
       grid-row: 2; position: relative; left: auto; top: auto; justify-self: center;
       margin: calc(var(--w) * -0.52) 0;
     }
+  }
+  /* Celular: el título se parte en más líneas y los campos van de a dos (el último a lo ancho). */
+  @media (max-width: 600px) {
+    .res__t { font-size: clamp(2.25rem, 11vw, 3rem); }
+    .res__t span { white-space: normal; }
   }
   @media (max-width: 520px) {
     .res__in { --pad: 1.5rem; }

@@ -11,6 +11,7 @@ Después de editar: `npm run dev` para revisarlo en local y `npm run deploy` par
 | `evento` | Fecha y hora (`fechaISO`, usada por la cuenta regresiva), fecha corta y larga y ciudad |
 | `nav` | Enlaces del menú (cada uno es una página) |
 | `cuenta` | Texto y destino del botón «Cuenta» del header |
+| `miCuenta` | Textos de la página `/cuenta` (invitación a entrar, inscripciones, perfil, QR) |
 | `hero` | Bajada del hero y textos de los botones «Inscríbete» / «Sé aliado» |
 | `nosotros` | Título, texto, frase del puente, los cinco campos, el lema y el enlace «Conoce más» del Home |
 | `impacto` | Título, cifras (+25, 4.8K, +30) con su detalle, y la frase del equipo |

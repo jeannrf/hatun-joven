@@ -2,6 +2,8 @@ rules_version = '2';
 
 // La web solo puede CREAR registros válidos. Solo la cuenta del panel /admin puede leerlos
 // y borrarlos; nadie puede editarlos.
+// Asistentes: entran con Google; cada uno lee y escribe solo su perfil (`participantes/{uid}`)
+// y lee solo su inscripción.
 // Trazabilidad: todo cambio hecho desde /admin debe crear, en el mismo batch, su entrada en
 // `historial`. Sin esa entrada el cambio se rechaza, y el historial no se edita ni se borra.
 service cloud.firestore {
@@ -20,25 +22,52 @@ service cloud.firestore {
       return !exists(h) && existsAfter(h);
     }
 
-    // RF-04: inscripción de participantes. Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
+    function esAsistente() { return request.auth != null && request.auth.token.email != 'admin@hatun-joven.web.app'; }
+    // Datos personales comunes al perfil y a la inscripción.
+    function datosPersona(d) {
+      return texto(d.nombres, 80)
+        && texto(d.apellidoPaterno, 60)
+        && texto(d.apellidoMaterno, 60)
+        && d.edad is int && d.edad >= 1 && d.edad <= 120
+        && texto(d.colegio, 120)
+        && texto(d.celular, 20)
+        && d.correo == request.auth.token.email
+        && d.consentimiento == true;
+    }
+
+    // Perfil del asistente: solo su dueño lo lee y lo escribe; el equipo lo lee desde /admin.
+    match /participantes/{uid} {
+      allow read: if esAdmin() || (esAsistente() && request.auth.uid == uid);
+      allow create, update: if esAsistente() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
+            'consentimiento', 'actualizado'])
+        && datosPersona(request.resource.data)
+        && request.resource.data.actualizado == request.time;
+      allow delete: if false;
+    }
+
+    // RF-04: inscripción al evento, con cuenta. Una por persona: el id es <evento>_<uid> y no se edita.
+    // Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
     match /inscripciones/{id} {
-      allow create: if request.resource.data.keys().hasOnly([
+      allow create: if esAsistente()
+        && request.resource.data.keys().hasOnly([
             'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-            'compartirAliados', 'autorizacionAdulto', 'creado'])
-        && texto(request.resource.data.nombres, 80)
-        && texto(request.resource.data.apellidoPaterno, 60)
-        && texto(request.resource.data.apellidoMaterno, 60)
-        && request.resource.data.edad is int
-        && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
-        && texto(request.resource.data.colegio, 120)
-        && texto(request.resource.data.celular, 20)
-        && request.resource.data.consentimiento == true
+            'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.eventoId == 'hj-2027'
+        && id == request.resource.data.eventoId + '_' + request.auth.uid
+        && datosPersona(request.resource.data)
         // Autorización opcional para compartir con aliados (ver /privacidad).
         && request.resource.data.get('compartirAliados', false) is bool
         // Menores de 14: un adulto responsable sabe que asiste (lo marca el formulario).
         && request.resource.data.get('autorizacionAdulto', false) is bool
         && request.resource.data.creado == request.time;
-      allow read: if esAdmin();
+      // Cada asistente ve solo la suya (también en consultas filtradas por uid). Pedir la propia antes de
+      // inscribirse (aún no existe) también se permite: así la web sabe si ya está inscrito.
+      allow read: if esAdmin() || (esAsistente() && (
+        (resource == null && id == 'hj-2027_' + request.auth.uid)
+        || (resource != null && resource.data.uid == request.auth.uid)));
       allow delete: if esAdmin() && borradoConHistorial('inscripciones', id);
       allow update: if false;
     }

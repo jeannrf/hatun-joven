@@ -64,6 +64,11 @@ html { scrollbar-color: var(--indigo) var(--marfil-hondo); }
 .btn--s { border-color: var(--indigo); color: var(--indigo); }
 .btn--s:hover { background: var(--indigo); color: var(--marfil); }
 .btn--claro { border-color: var(--marfil); color: var(--marfil); }
+/* Entrar con Google: fondo blanco con el logo a color (pauta de marca de Google). */
+.btn--google { background: #fff; border-color: var(--indigo); color: var(--indigo); box-shadow: 0 6px 14px -8px rgb(29 17 134 / 0.45); }
+.btn--google:hover { background: var(--marfil); transform: translateY(-2px); }
+.btn--google svg { flex: none; }
+.btn[disabled] { opacity: 0.7; cursor: progress; }
 .btn--claro:hover { background: var(--marfil); color: var(--indigo); }
 
 /* «Conoce más»: enlace subrayado en Magenta que lleva del resumen del Home a su página. */

@@ -1,0 +1,308 @@
+---
+// Página /cuenta: cada asistente entra con Google, ve su inscripción y mantiene su perfil al día.
+// Estados (html del bloque [data-estado]): cargando → invitado | dentro. Los datos llegan solo del navegador.
+import { evento, encuentro, miCuenta, modales } from '../content/home';
+
+const google = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
+
+const campos = [
+  { id: 'nombres', label: 'Nombres', ac: 'given-name', max: 80, full: true },
+  { id: 'apellidoPaterno', label: 'Apellido paterno', ac: 'family-name', max: 60 },
+  { id: 'apellidoMaterno', label: 'Apellido materno', ac: 'additional-name', max: 60 },
+  { id: 'edad', label: 'Edad', tipo: 'number', modo: 'numeric' },
+  { id: 'celular', label: 'Celular (WhatsApp)', tipo: 'tel', modo: 'tel', ac: 'tel', ph: '9XX XXX XXX' },
+  { id: 'colegio', label: 'Colegio o institución', ac: 'organization', max: 120, full: true },
+];
+---
+<section class="cta wrap" data-estado="cargando" aria-label="Mi perfil">
+  <div class="cta__cargando" data-solo="cargando" role="status">
+    <p>Cargando tu cuenta…</p>
+    <p class="cta__lento" hidden>Está tardando más de lo normal. <button type="button" onclick="location.reload()">Recargar la página</button></p>
+  </div>
+
+  <!-- Sin sesión -->
+  <div class="cta__invitado" data-solo="invitado" hidden>
+    <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" class="cta__chuto" decoding="async" />
+    <h1 class="cta__t d" id="cta-t">{miCuenta.invitadoTitulo}</h1>
+    <p class="cta__bajada">{miCuenta.invitado}</p>
+    <button class="btn btn--google" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
+    <p class="cta__error" data-error role="alert"></p>
+  </div>
+
+  <!-- Con sesión, pero no se pudieron leer sus datos -->
+  <div class="cta__invitado" data-solo="error" hidden>
+    <h1 class="cta__t d">No pudimos cargar tu perfil</h1>
+    <p class="cta__bajada">Entraste como <strong data-correo-error></strong>, pero no pudimos traer tus datos. Revisa tu conexión e inténtalo de nuevo.</p>
+    <div class="cta__acc">
+      <button class="btn btn--p" type="button" data-reintentar>Reintentar</button>
+      <button class="btn btn--s" type="button" data-salir>Salir</button>
+    </div>
+  </div>
+
+  <!-- Con sesión -->
+  <div class="cta__dentro" data-solo="dentro" hidden>
+    <header class="cta__hd">
+      <img class="cta__foto" data-foto width="64" height="64" alt="" referrerpolicy="no-referrer" hidden />
+      <div class="cta__quien">
+        <h1 class="cta__hola d">{miCuenta.titulo}</h1>
+        <p class="cta__correo" data-correo></p>
+      </div>
+      <button class="btn btn--s cta__salir" type="button" data-salir>Salir</button>
+    </header>
+
+    <div class="cta__grid">
+      <section class="cta__bloque" aria-labelledby="ins-t">
+        <h2 class="cta__h2 d" id="ins-t">{miCuenta.inscripcionesTitulo}</h2>
+
+        <article class="boleto" data-boleto hidden>
+          <div class="boleto__info">
+            <p class="boleto__estado">Inscrito</p>
+            <h3 class="boleto__t d">Hatun Joven 2027</h3>
+            <dl class="boleto__datos">
+              <div><dt>Fecha</dt><dd>{evento.fechaLarga}</dd></div>
+              <div><dt>Horario</dt><dd>{encuentro.horario}</dd></div>
+              <div><dt>Ciudad</dt><dd>{evento.ciudad}</dd></div>
+              <div><dt>Inscrito el</dt><dd data-inscrito-el>—</dd></div>
+            </dl>
+          </div>
+          <div class="boleto__qr" role="img" aria-label={miCuenta.qr}>
+            <span>{miCuenta.qr}</span>
+          </div>
+        </article>
+
+        <div class="cta__vacio" data-sin-inscripcion hidden>
+          <p>{miCuenta.sinInscripciones}</p>
+          <a class="btn btn--p" href="#inscribete" data-modal="inscripcion">Inscríbete</a>
+        </div>
+      </section>
+
+      <section class="cta__bloque" aria-labelledby="per-t">
+        <h2 class="cta__h2 d" id="per-t">{miCuenta.perfilTitulo}</h2>
+        <p class="cta__nota">{miCuenta.perfil}</p>
+        <form class="perfil" data-perfil novalidate>
+          {campos.map((c) => (
+            <div class:list={['campo', { 'campo--full': c.full }]}>
+              <label for={`p-${c.id}`}>{c.label}</label>
+              <input id={`p-${c.id}`} name={c.id} type={c.tipo ?? 'text'} inputmode={c.modo} autocomplete={c.ac}
+                maxlength={c.max} min={c.tipo === 'number' ? 1 : undefined} max={c.tipo === 'number' ? 120 : undefined}
+                placeholder={c.ph} required />
+              <p class="campo__error" id={`p-${c.id}-e`} aria-live="polite"></p>
+            </div>
+          ))}
+          <!-- Solo la primera vez: autorización para guardar los datos. -->
+          <div class="check campo--full" data-consentimiento hidden>
+            <input id="p-consentimiento" name="consentimiento" type="checkbox" required />
+            <label for="p-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</label>
+            <p class="campo__error" id="p-consentimiento-e" aria-live="polite"></p>
+          </div>
+          <div class="perfil__pie campo--full">
+            <button class="btn btn--p" type="submit">Guardar perfil</button>
+            <p class="perfil__estado" data-estado-perfil role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- Aparte del módulo: si Firebase no llega a cargar (red lenta, error), igual se ofrece recargar. -->
+<script is:inline>
+  setTimeout(() => {
+    const raiz = document.querySelector('.cta');
+    if (raiz && raiz.dataset.estado === 'cargando') raiz.querySelector('.cta__lento').hidden = false;
+  }, 8000);
+</script>
+
+<script>
+  import {
+    alCambiarCuenta, entrarConGoogle, salirCuenta, cancelado, leerPerfil, guardarPerfil, misInscripciones,
+    EVENTO_ID, type User,
+  } from '../lib/cuenta';
+  import { limpiarCel, validar, camposDe } from '../lib/validacion';
+
+  const raiz = document.querySelector<HTMLElement>('.cta')!;
+  const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
+  const form = $<HTMLFormElement>('[data-perfil]');
+  const estadoPerfil = $('[data-estado-perfil]');
+  const CAMPOS = ['nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular'] as const;
+  let usuario: User | null = null;
+
+  function mostrar(estado: 'cargando' | 'invitado' | 'error' | 'dentro') {
+    raiz.dataset.estado = estado;
+    raiz.querySelectorAll<HTMLElement>('[data-solo]').forEach((el) => { el.hidden = el.dataset.solo !== estado; });
+  }
+
+  async function cargar(u: User) {
+    $('[data-correo]').textContent = u.email ?? '';
+    const foto = $<HTMLImageElement>('[data-foto]');
+    if (u.photoURL) { foto.src = u.photoURL; foto.hidden = false; } else foto.hidden = true;
+    $('.cta__hola').textContent = u.displayName ? `Hola, ${u.displayName.split(' ')[0]}` : 'Mi perfil';
+
+    const [perfil, inscripciones] = await Promise.all([leerPerfil(u.uid), misInscripciones(u.uid)]);
+
+    // Inscripción al evento actual.
+    const ins = inscripciones.find((i) => i.eventoId === EVENTO_ID);
+    $('[data-boleto]').hidden = !ins;
+    $('[data-sin-inscripcion]').hidden = !!ins;
+    if (ins?.creado) $('[data-inscrito-el]').textContent = ins.creado.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+
+    // Perfil: lleno si ya existe; si no, se pide la autorización la primera vez que se guarda.
+    form.reset();
+    if (perfil) for (const k of CAMPOS) (form.elements.namedItem(k) as HTMLInputElement).value = String(perfil[k] ?? '');
+    $('[data-consentimiento]').hidden = !!perfil?.consentimiento;
+    camposDe(form).forEach((c) => c.removeAttribute('aria-invalid'));
+  }
+
+  async function abrirPerfil(u: User) {
+    mostrar('cargando');
+    try {
+      await cargar(u);
+      mostrar('dentro');
+    } catch (e) {
+      console.error(e);
+      $('[data-correo-error]').textContent = u.email ?? '';
+      mostrar('error');
+    }
+  }
+
+  alCambiarCuenta((u) => {
+    usuario = u;
+    if (u) abrirPerfil(u);
+    else mostrar('invitado');
+  });
+  $('[data-reintentar]').addEventListener('click', () => { if (usuario) abrirPerfil(usuario); });
+
+  $('[data-google]').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('[data-google]');
+    $('[data-error]').textContent = '';
+    btn.disabled = true;
+    try { await entrarConGoogle(); }
+    catch (e) { if (!cancelado(e)) { console.error(e); $('[data-error]').textContent = 'No pudimos entrar con Google. Inténtalo de nuevo.'; } }
+    finally { btn.disabled = false; }
+  });
+  raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => salirCuenta()));
+
+  // Validación al salir de cada campo y al corregir.
+  camposDe(form).forEach((c) => {
+    c.addEventListener('blur', () => { if (c.value || c.hasAttribute('aria-invalid')) validar(c); });
+    c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!usuario) return;
+    estadoPerfil.textContent = '';
+    estadoPerfil.classList.remove('es-error');
+    const malos = camposDe(form).filter((c) => !validar(c));
+    if (malos.length) { malos[0].focus(); estadoPerfil.textContent = 'Revisa los campos marcados.'; estadoPerfil.classList.add('es-error'); return; }
+
+    const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    btn.disabled = true; btn.textContent = 'Guardando…';
+    try {
+      await guardarPerfil(usuario, {
+        nombres: v('nombres'), apellidoPaterno: v('apellidoPaterno'), apellidoMaterno: v('apellidoMaterno'),
+        edad: Number(v('edad')), colegio: v('colegio'), celular: limpiarCel(v('celular')),
+      });
+      $('[data-consentimiento]').hidden = true;
+      estadoPerfil.textContent = 'Listo, tu perfil quedó guardado.';
+    } catch (err) {
+      console.error(err);
+      estadoPerfil.textContent = 'No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.';
+      estadoPerfil.classList.add('es-error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Guardar perfil';
+    }
+  });
+
+  // Al inscribirse desde el modal de esta misma página, se recarga la sección de inscripciones.
+  document.getElementById('modal-inscripcion')?.addEventListener('close', () => { if (usuario) cargar(usuario).catch(console.error); });
+</script>
+
+<style>
+  .cta { padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); min-height: 60vh; }
+  .cta__cargando { display: grid; gap: 0.75rem; font-weight: 700; padding-block: 4rem; text-align: center; }
+  .cta__cargando > p:first-child { opacity: 0.8; }
+  .cta__lento { font-weight: 400; }
+  .cta__lento button { font: inherit; font-weight: 700; color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; }
+
+  /* Sin sesión: una invitación corta con el Chuto. */
+  .cta__invitado { max-width: 34rem; margin-inline: auto; display: grid; justify-items: center; gap: 1.25rem; text-align: center; }
+  .cta__chuto { width: clamp(8rem, 30vw, 11rem); height: auto; transform: rotate(6deg); filter: drop-shadow(0 12px 16px rgb(29 17 134 / 0.25)); }
+  .cta__t { font-size: clamp(2.25rem, 6vw, 3.75rem); }
+  .cta__bajada { font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.5; max-width: 38ch; }
+  .cta__error { font-weight: 700; color: var(--error); }
+  .cta__acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+  .cta__error:empty { display: none; }
+
+  /* Con sesión */
+  .cta__dentro { display: grid; gap: clamp(2rem, 4vw, 3rem); }
+  .cta__hd { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; padding-bottom: 1.5rem; border-bottom: 3px dashed rgb(42 27 180 / 0.3); }
+  .cta__foto { width: 4rem; height: 4rem; border-radius: 50%; border: 3px solid var(--indigo); object-fit: cover; }
+  .cta__quien { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.35rem; }
+  .cta__hola { font-size: clamp(2rem, 5vw, 3.5rem); }
+  .cta__correo { font-weight: 700; opacity: 0.85; overflow-wrap: anywhere; }
+
+  .cta__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .cta__bloque { display: grid; gap: 1rem; align-content: start; }
+  .cta__h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
+  .cta__nota { line-height: 1.5; max-width: 46ch; }
+
+  /* Boleto de inscripción: datos a la izquierda y el lugar del QR a la derecha. */
+  .boleto {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; align-items: center;
+    background: var(--indigo); color: var(--marfil); border-radius: 1rem; padding: clamp(1.25rem, 3vw, 2rem);
+  }
+  .boleto__info { display: grid; gap: 0.75rem; justify-items: start; min-width: 0; }
+  .boleto__estado { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--verde); color: var(--indigo); padding: 0.3rem 0.65rem; border-radius: 999px; }
+  .boleto__t { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
+  .boleto__datos { display: grid; gap: 0.45rem; }
+  .boleto__datos div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; align-items: baseline; }
+  .boleto__datos dt { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+  .boleto__datos dd { margin: 0; font-weight: 700; }
+  .boleto__qr {
+    width: clamp(7.5rem, 14vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; text-align: center;
+    border: 3px dashed rgb(247 242 233 / 0.55); border-radius: 0.75rem; padding: 0.75rem;
+    font-size: 0.85rem; line-height: 1.35; font-weight: 700; opacity: 0.9;
+  }
+
+  .cta__vacio { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 3px dashed rgb(42 27 180 / 0.3); border-radius: 1rem; }
+  .cta__vacio p { font-size: 1.1rem; }
+
+  /* Formulario de perfil (mismo lenguaje que los formularios de los modales). */
+  .perfil { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--marfil-hondo); border-radius: 1rem; }
+  .perfil .campo { display: grid; gap: 0.4rem; align-content: start; }
+  .perfil .campo--full { grid-column: 1 / -1; }
+  .perfil label { font-weight: 700; font-size: 1rem; }
+  .perfil input:not([type=checkbox]) {
+    width: 100%; font: 400 1.05rem/1.4 var(--texto); color: var(--indigo); background: #fffdf8;
+    border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem; padding: 0.75rem 0.9rem; min-height: 3rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .perfil input::placeholder { color: rgb(42 27 180 / 0.6); }
+  .perfil input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+  .perfil [aria-invalid='true'] { border-color: var(--error) !important; }
+  .perfil .campo__error { font-size: 0.92rem; font-weight: 700; color: var(--error); }
+  .perfil .campo__error:empty { display: none; }
+  .perfil .check { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; align-items: start; }
+  .perfil .check input { width: 1.35rem; height: 1.35rem; margin-top: 0.15rem; accent-color: var(--magenta); }
+  .perfil .check label { font-weight: 400; font-size: 0.98rem; line-height: 1.45; }
+  .perfil .check label a { font-weight: 700; text-decoration-color: var(--magenta); }
+  .perfil .check .campo__error { grid-column: 2; }
+  .perfil__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+  .perfil__estado { font-weight: 700; }
+  .perfil__estado.es-error { color: var(--error); }
+  .perfil__estado:empty { display: none; }
+
+  @media (max-width: 900px) {
+    .cta__grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .boleto { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .boleto__info { justify-items: center; }
+    .boleto__datos div { grid-template-columns: 1fr; gap: 0.1rem; }
+    .perfil { grid-template-columns: 1fr; }
+    .perfil__pie .btn { width: 100%; }
+    .cta__salir { width: 100%; }
+  }
+</style>

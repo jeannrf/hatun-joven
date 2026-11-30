@@ -4,7 +4,7 @@
 // Política de privacidad (Ley N.º 29733 y su reglamento).
 export const privacidad = {
   titulo: 'Política de privacidad',
-  actualizada: '13 de noviembre de 2026',
+  actualizada: '29 de noviembre de 2026',
   // Fecha límite de conservación: un año después del encuentro.
   conservacionHasta: '6 de marzo de 2028',
 };

@@ -1,19 +1,10 @@
 ---
-// Pie de todas las páginas: lema y hashtag, enlaces legales y redes. Una llama y un venado caminan sobre la línea.
+// Pie de todas las páginas: una franja delgada con lema y hashtag, enlaces legales y redes.
 import Redes from './Redes.astro';
 import { cierre, nosotros } from '../content/home';
-import { cells } from './motifs';
-
-const llama = cells('llama');
-const venado = cells('venado');
 ---
 <footer class="pie">
   <div class="wrap pie__in">
-    <div class="pie__caravana" aria-hidden="true">
-      <svg viewBox="0 0 10 10" width="40" height="40" shape-rendering="crispEdges" fill="var(--marfil)">{llama.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-      <svg viewBox="0 0 10 10" width="40" height="40" shape-rendering="crispEdges" fill="var(--verde)">{venado.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-      <svg viewBox="0 0 10 10" width="32" height="32" shape-rendering="crispEdges" fill="var(--amarillo)">{llama.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
-    </div>
     <p class="pie__lema">{nosotros.lema.join(' · ')} <strong>{cierre.hashtag}</strong></p>
     <p class="pie__legal"><a href="/privacidad">Política de privacidad</a><a href="/condiciones">Condiciones de participación</a></p>
     <Redes tono="claro" />
@@ -21,21 +12,18 @@ const venado = cells('venado');
 </footer>
 
 <style>
-  .pie { background: var(--indigo); color: var(--marfil); padding-block: 3.5rem 2.5rem; overflow: hidden; }
-  .pie__in { position: relative; padding-top: 1.5rem; border-top: 2px solid rgb(247 242 233 / 0.25); display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; }
-  .pie__caravana { position: absolute; bottom: 100%; left: 0; display: flex; align-items: flex-end; gap: 0.75rem; margin-bottom: 2px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .pie__caravana { animation: caminar 38s linear infinite; }
-    .pie__caravana svg { animation: paso 0.5s steps(2) infinite; }
-    @keyframes caminar { from { left: -10rem; } to { left: 100%; } }
-    @keyframes paso { 50% { translate: 0 -2px; } }
-  }
+  /* Pie compacto: una sola franja con lema, enlaces legales y redes. */
+  .pie { background: var(--indigo); color: var(--marfil); padding-block: 1rem; font-size: 0.95rem; }
+  .pie__in { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; align-items: center; justify-content: space-between; }
+  .pie :global(.redes) { gap: 0.45rem; }
+  .pie :global(.redes a) { min-width: 2.4rem; height: 2.4rem; }
+  .pie :global(.redes svg) { width: 1.1rem; height: 1.1rem; }
   .pie__lema strong { color: var(--verde); margin-left: 0.5em; }
   .pie__legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.5rem; }
-  .pie__legal a { font-size: 0.95rem; opacity: 0.85; }
+  .pie__legal a { font-size: 0.9rem; opacity: 0.85; }
   .pie__legal a:hover { opacity: 1; color: var(--verde); }
 
   @media (max-width: 760px) {
-    .pie__in { flex-direction: column; justify-content: center; text-align: center; }
+    .pie__in { flex-direction: column; justify-content: center; text-align: center; gap: 0.5rem; }
   }
 </style>

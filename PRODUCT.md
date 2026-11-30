@@ -31,7 +31,8 @@ Lo organizan jóvenes migrantes jaujinos que salieron a estudiar y trabajar y vu
 
 ## Capabilities and Constraints
 
-- Fuera de alcance: pago en línea y área de usuarios. El equipo tiene un panel interno, el Event Management Hub (`/admin`, ver docs/07-event-hub.md), aparte del CMS público.
+- Cuentas de asistentes (2026-11-29): cada asistente entra con Google en `/cuenta`, ve su inscripción y edita su perfil; inscribirse exige cuenta. Pendiente: QR de cada inscripción para el check-in.
+- Fuera de alcance: pago en línea. El equipo tiene un panel interno, el Event Management Hub (`/admin`, ver docs/07-event-hub.md), aparte del CMS público.
 - Formularios de inscripción (con autorización de apoderado para menores de 18) y de aliados; guardan en un destino revisable y avisan por correo.
 - Rendimiento: Lighthouse móvil ≥ 90, LCP ≤ 2.5 s, carga inicial ≤ 1.5 MB.
 - Solo español.

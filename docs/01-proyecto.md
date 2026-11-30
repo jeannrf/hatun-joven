@@ -12,11 +12,12 @@ Todas las páginas públicas usan `src/layouts/Sitio.astro`: header, pie, modale
 
 | Página | Ruta | Contenido (en orden) |
 | --- | --- | --- |
-| Header (todas) | — | Logo (vuelve al Home), menú Nosotros · Evento · Preguntas, botones «Cuenta» e «Inscríbete» |
+| Header (todas) | — | Logo (vuelve al Home), menú Nosotros · Evento · Preguntas, botones «Cuenta» (`/cuenta`) e «Inscríbete» (pide entrar con Google) |
 | Home | `/` | Hero (`#inicio`), Resumen (quiénes somos + el encuentro en un bloque, con el Chuto y dos enlaces «Conoce más»), Aliados (`#aliados`, solo encabezado por ahora), Ya lo hicimos antes, ¿Te vemos en Jauja? (llamado final y pasaporte) |
 | Nosotros | `/nosotros` | Quiénes somos, redes, los cinco campos y el lema |
 | Evento | `/evento` | Fecha, horario, las dos zonas y el cronograma del día |
 | Preguntas | `/preguntas` | Preguntas frecuentes y contacto |
+| Mi cuenta | `/cuenta` | Entrar con Google, ver la inscripción (con espacio para el QR) y editar el perfil. No se indexa |
 | Pie (todas) | — | Lema, hashtag, enlaces legales y redes (`Footer.astro`) |
 
 El resumen del Home vive en `Resumen.astro` y toma sus textos de `nosotros` y `encuentro`; `Nosotros.astro` y `Evento.astro` son las páginas completas.

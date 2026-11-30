@@ -15,8 +15,8 @@ export const nav = [
   { label: 'Preguntas', href: '/preguntas' },
 ];
 
-// Botón «Cuenta» del header. Hoy lleva al acceso del equipo (/admin); cambiar cuando haya cuentas de participantes.
-export const cuenta = { label: 'Cuenta', href: '/admin' };
+// Círculo de perfil del header (en el menú del celular, texto): perfil e inscripciones de cada asistente.
+export const cuenta = { label: 'Mi perfil', href: '/cuenta' };
 
 export const hero = {
   bajada:
@@ -74,7 +74,12 @@ export const modales = {
   inscripcion: {
     titulo: 'Inscríbete al encuentro',
     exitoTitulo: '¡Nos vemos en Jauja!',
-    exito: 'Ya estás inscrito. El equipo de Hatun Joven se comunicará contigo con los detalles.',
+    exito: 'Ya estás inscrito. Tu inscripción queda guardada en tu cuenta y el equipo de Hatun Joven se comunicará contigo con los detalles.',
+    // Paso previo: la inscripción va ligada a la cuenta de Google de cada asistente.
+    accesoTitulo: 'Primero, entra a tu cuenta',
+    acceso: 'Entra con tu cuenta de Google. Así tu inscripción queda guardada en tu perfil y la puedes ver cuando quieras.',
+    yaTitulo: '¡Ya estás inscrito!',
+    ya: 'Tu inscripción al encuentro ya está guardada en tu cuenta.',
   },
   sponsor: {
     titulo: 'Postula como sponsor',
@@ -100,6 +105,18 @@ export const modales = {
     'Mi madre, padre o un adulto responsable sabe que voy a asistir al encuentro y está de acuerdo.',
 };
 
+
+// Página /cuenta: perfil e inscripciones de cada asistente.
+export const miCuenta = {
+  titulo: 'Mi perfil',
+  invitadoTitulo: 'Tu perfil Hatun Joven',
+  invitado: 'Entra con tu cuenta de Google para inscribirte al encuentro, ver tu inscripción y mantener tus datos al día.',
+  inscripcionesTitulo: 'Mis inscripciones',
+  sinInscripciones: 'Todavía no te inscribiste al encuentro.',
+  qr: 'Aquí aparecerá tu código QR para entrar al encuentro.',
+  perfilTitulo: 'Mi perfil',
+  perfil: 'Estos datos se usan para tus inscripciones. Si cambian, actualízalos aquí.',
+};
 
 // SRS 5: el evento.
 export const encuentro = {

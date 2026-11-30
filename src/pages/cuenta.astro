@@ -1,0 +1,12 @@
+---
+// Cuenta de cada asistente (entra con Google): inscripción y perfil. Página personal: no se indexa.
+import Sitio from '../layouts/Sitio.astro';
+import Cuenta from '../components/Cuenta.astro';
+---
+<Sitio
+  title="Mi perfil · Hatun Joven"
+  description="Entra con tu cuenta de Google para inscribirte al encuentro Hatun Joven y ver tu inscripción."
+  indexar={false}
+>
+  <Cuenta />
+</Sitio>

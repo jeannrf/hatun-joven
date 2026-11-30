@@ -4,6 +4,7 @@ import { nav, hero, cuenta } from '../content/home';
 // Marca la página actual en el menú (aria-current), con o sin barra final.
 const ruta = Astro.url.pathname.replace(/\/$/, '') || '/';
 const enInicio = ruta === '/';
+const enPerfil = ruta === cuenta.href;
 ---
 <header class="hd" data-inicio={enInicio || undefined}>
   <div class="hd__in wrap">
@@ -20,7 +21,11 @@ const enInicio = ruta === '/';
       </div>
     </nav>
     <div class="hd__acc">
-      <a class="btn btn--s hd__cuenta" href={cuenta.href}>{cuenta.label}</a>
+      <!-- Perfil: círculo con ícono de persona; con sesión iniciada muestra la foto de Google. -->
+      <a class="hd__perfil" href={cuenta.href} aria-label={cuenta.label} title={cuenta.label} aria-current={enPerfil ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.75 20c1.15-3.6 3.95-5.4 7.25-5.4s6.1 1.8 7.25 5.4"/></svg>
+        <img data-foto-perfil alt="" width="48" height="48" referrerpolicy="no-referrer" hidden />
+      </a>
       <a class="btn btn--p hd__cta" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
     </div>
     <button class="hd__burger" aria-expanded="false" aria-controls="menu">
@@ -31,6 +36,16 @@ const enInicio = ruta === '/';
 </header>
 
 <script>
+  import { FOTO_PERFIL } from '../lib/perfil-local';
+
+  // Foto de la cuenta guardada al entrar (lib/cuenta.ts): así el header no carga Firebase en cada página.
+  const foto = localStorage.getItem(FOTO_PERFIL);
+  const img = document.querySelector<HTMLImageElement>('[data-foto-perfil]');
+  if (foto && img) {
+    img.onerror = () => { img.hidden = true; img.parentElement!.classList.remove('con-foto'); };
+    img.src = foto; img.hidden = false; img.parentElement!.classList.add('con-foto');
+  }
+
   const btn = document.querySelector<HTMLButtonElement>('.hd__burger')!;
   const hd = document.querySelector('.hd')!;
   const toggle = (open: boolean) => {
@@ -77,11 +92,20 @@ const enInicio = ruta === '/';
   .hd__nav a:not(.btn):hover, .hd__nav a[aria-current='page'] { background-size: 100% 3px; }
   .hd__acc { display: flex; align-items: center; gap: 0.6rem; }
   .hd__acc .btn { min-height: 3rem; padding: 0.6rem 1.35rem; font-size: 1.2rem; }
+  .hd__perfil {
+    flex: none; position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+    border: 3px solid var(--indigo); color: var(--indigo); overflow: hidden;
+    transition: background-color 0.2s, color 0.2s, transform 0.25s var(--ease);
+  }
+  .hd__perfil:hover, .hd__perfil[aria-current='page'] { background: var(--indigo); color: var(--marfil); }
+  .hd__perfil:hover { transform: translateY(-2px); }
+  .hd__perfil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hd__perfil.con-foto svg { visibility: hidden; }
   .hd__acc-m, .hd__burger { display: none; }
 
   @media (max-width: 960px) {
     .hd__in { gap: 0.75rem; }
-    .hd__cuenta { display: none; }
+    .hd__perfil { display: none; }
     .hd__acc .hd__cta {
       min-height: 2.75rem; padding: 0.45rem 1.1rem; font-size: 1.05rem;
       opacity: 0; transform: translateY(-0.5rem); visibility: hidden;

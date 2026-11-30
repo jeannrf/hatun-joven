@@ -6,10 +6,10 @@ import Footer from '../components/Footer.astro';
 import Modales from '../components/Modales.astro';
 import Whatsapp from '../components/Whatsapp.astro';
 
-interface Props { title: string; description: string; ld?: boolean; precarga?: boolean }
-const { title, description, ld = false, precarga = false } = Astro.props;
+interface Props { title: string; description: string; ld?: boolean; precarga?: boolean; indexar?: boolean }
+const { title, description, ld = false, precarga = false, indexar = true } = Astro.props;
 ---
-<Base title={title} description={description} ld={ld} precarga={precarga}>
+<Base title={title} description={description} ld={ld} precarga={precarga} indexar={indexar}>
   <div class="sitio">
     <Header />
     <main>
