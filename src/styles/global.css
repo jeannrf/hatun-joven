@@ -25,6 +25,7 @@
   --ancho: 90rem;
   --sec: clamp(4.5rem, 10vw, 9rem);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -64,6 +65,25 @@ html { scrollbar-color: var(--indigo) var(--marfil-hondo); }
 .btn--s:hover { background: var(--indigo); color: var(--marfil); }
 .btn--claro { border-color: var(--marfil); color: var(--marfil); }
 .btn--claro:hover { background: var(--marfil); color: var(--indigo); }
+
+/* «Conoce más»: enlace subrayado en Magenta que lleva del resumen del Home a su página. */
+/* En línea (no flex): si el texto se parte en dos líneas, la flecha sigue pegada a la última palabra. */
+.mas {
+  display: inline; font-weight: 700; font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem); line-height: 1.6;
+  text-decoration: underline 3px var(--magenta); text-underline-offset: 0.3em;
+  transition: color 0.2s, text-underline-offset 0.25s var(--ease);
+}
+.mas::after {
+  content: ''; display: inline-block; vertical-align: -0.15em; margin-left: 0.4em;
+  width: 1em; height: 1em; background: currentColor;
+  -webkit-mask: var(--flecha) center / contain no-repeat; mask: var(--flecha) center / contain no-repeat;
+  transition: transform 0.25s var(--ease);
+}
+.mas:hover { color: var(--magenta-hondo); text-underline-offset: 0.4em; }
+.mas:hover::after { transform: translateX(0.25em); }
+/* Sobre Índigo: texto Marfil y subrayado Verde. */
+.mas--claro { color: var(--marfil); text-decoration-color: var(--verde); }
+.mas--claro:hover { color: var(--verde); }
 
 /* Cinta del sombrero: franja Índigo rotada que rotula fechas y secciones. */
 .cinta {

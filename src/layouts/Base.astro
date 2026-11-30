@@ -2,9 +2,9 @@
 import '../styles/global.css';
 import { evento } from '../content/home';
 
-// `ld`: datos del evento y precarga del logo grande; solo para la landing.
-interface Props { title: string; description: string; ld?: boolean }
-const { title, description, ld = true } = Astro.props;
+// `ld`: datos estructurados del evento. `precarga`: adelanta el logo grande del hero (solo el Home lo muestra).
+interface Props { title: string; description: string; ld?: boolean; precarga?: boolean }
+const { title, description, ld = true, precarga = false } = Astro.props;
 
 const sitio = Astro.site ?? new URL('https://hatun-joven.web.app');
 const canonical = new URL(Astro.url.pathname, sitio).href;
@@ -58,12 +58,8 @@ const eventoLD = {
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={og} />
 
-    {ld && (
-      <>
-      <link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/img/hatun-joven-wordmark.webp" imagesrcset="/img/hatun-joven-wordmark-480.webp 480w, /img/hatun-joven-wordmark.webp 835w" imagesizes="(max-width: 960px) calc(100vw - 2rem), min(62rem, 60vw)" />
-      <script type="application/ld+json" set:html={JSON.stringify(eventoLD)} />
-      </>
-    )}
+    {precarga && <link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/img/hatun-joven-wordmark.webp" imagesrcset="/img/hatun-joven-wordmark-480.webp 480w, /img/hatun-joven-wordmark.webp 835w" imagesizes="(max-width: 960px) calc(100vw - 2rem), min(62rem, 60vw)" />}
+    {ld && <script type="application/ld+json" set:html={JSON.stringify(eventoLD)} />}
   </head>
   <body>
     <slot />

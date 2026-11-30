@@ -1,0 +1,144 @@
+---
+// Home: quiénes somos + qué es el encuentro como un díptico. Dos paneles del mismo alto (Marfil y Índigo)
+// y el Chuto, sobre el estallido de pétalos de la marca, cosido en la costura entre los dos: el puente.
+// Cada panel enlaza a su página (/nosotros, /evento).
+import { evento, encuentro, nosotros } from '../content/home';
+
+const rotaciones = [-3, 2, -1.5, 2.5, -2];
+// Estallido de pétalos (elemento gráfico oficial): 12 gotas alternando largas Magenta y cortas Amarillo.
+const petalo = 'M0 -30C7 -46 17 -62 17 -76A17 17 0 0 0 -17 -76C-17 -62 -7 -46 0 -30Z';
+const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i % 2 === 0 }));
+---
+<section class="res" id="nosotros" aria-labelledby="res-t">
+  <div class="wrap res__in">
+    <div class="res__panel res__nos">
+      <h2 class="res__t d" id="res-t">{nosotros.titulo.split(/(?<=\.)\s+/).map((f) => <span>{f}</span>)}</h2>
+      <p class="res__txt">{nosotros.texto}</p>
+      <ul class="res__campos" aria-label="Campos en los que abrimos oportunidades">
+        {nosotros.campos.map((c, i) => <li class="d" style={`--r:${rotaciones[i]}deg`}>{c}</li>)}
+      </ul>
+      <a class="mas" href={nosotros.mas.href}>{nosotros.mas.label}</a>
+    </div>
+
+    <div class="res__panel res__evt" id="evento">
+      <h2 class="res__evt-t d">{encuentro.titulo}</h2>
+      <p class="res__evt-bajada">{encuentro.bajada}</p>
+      <dl class="ficha">
+        <div><dt>Fecha</dt><dd>{evento.fechaLarga}</dd></div>
+        <div><dt>Horario</dt><dd>{encuentro.horario}</dd></div>
+        {encuentro.zonas.map((z) => (
+          <div class="ficha__zona">
+            <dt>{z.nombre}</dt>
+            <dd><span class="d">{z.numero}</span> {z.unidad}</dd>
+          </div>
+        ))}
+      </dl>
+      <a class="mas mas--claro" href={encuentro.mas.href}>{encuentro.mas.label}</a>
+    </div>
+
+    <div class="res__arte" aria-hidden="true">
+      <svg class="res__estallido" viewBox="-100 -100 200 200">
+        {petalos.map((p) => (
+          <path d={petalo} transform={`rotate(${p.giro})${p.largo ? '' : ' scale(0.68)'}`} fill={p.largo ? 'var(--magenta)' : 'var(--amarillo)'} />
+        ))}
+      </svg>
+      <img class="res__chuto" src="/img/chuto-rostro.webp" width="284" height="292" alt="" loading="lazy" decoding="async" />
+    </div>
+  </div>
+</section>
+
+<style>
+  /*
+    --w: ancho del Chuto (el sol mide 1.4 veces eso). --pad: relleno normal de los paneles.
+    --costura: relleno del lado de la costura, para que el Chuto y el sol nunca pisen texto.
+  */
+  .res { padding-block: clamp(3rem, 6vw, 5.5rem); }
+  .res__in {
+    --w: clamp(9.5rem, 12vw, 12.5rem);
+    --pad: clamp(1.75rem, 3.5vw, 3.5rem);
+    --costura: calc(var(--w) * 0.7 + 1rem);
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .res__panel { display: grid; gap: clamp(1rem, 1.6vw, 1.4rem); justify-items: start; align-content: center; padding: var(--pad); }
+
+  /* Panel Marfil: quiénes somos. */
+  .res__nos { background: var(--marfil-hondo); border-radius: 1rem 0 0 1rem; padding-right: var(--costura); }
+  .res__t { font-size: clamp(2.25rem, 4.2vw, 4.25rem); }
+  .res__t span { display: block; }
+  .res__txt { font-size: clamp(1.1rem, 1.45vw, 1.35rem); line-height: 1.45; max-width: 38ch; text-wrap: pretty; }
+  .res__campos { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.55rem 0.45rem; margin-block: 0.15rem 0.35rem; }
+  .res__campos li {
+    font-size: clamp(0.9rem, 1.1vw, 1.1rem); color: var(--marfil); background: var(--indigo);
+    padding: 0.45em 0.6em 0.28em; border-radius: 0.3rem; transform: rotate(var(--r));
+    transition: transform 0.35s var(--ease);
+  }
+  .res__campos li:nth-child(even) { background: var(--magenta); color: #fff; }
+  .res__campos li:hover { transform: rotate(0deg) translateY(-3px); }
+
+  /* Panel Índigo: el encuentro. */
+  .res__evt { background: var(--indigo); color: var(--marfil); border-radius: 0 1rem 1rem 0; padding-left: var(--costura); }
+  .res__evt-t { font-size: clamp(2rem, 3.4vw, 3.5rem); }
+  .res__evt-bajada { font-size: clamp(1.05rem, 1.35vw, 1.25rem); line-height: 1.45; max-width: 34ch; }
+
+  /* Ficha del encuentro: cuatro datos separados por costuras de puntos, no tarjetas. */
+  .ficha { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 2px dashed rgb(247 242 233 / 0.3); }
+  .ficha div { display: grid; gap: 0.3rem; align-content: start; padding: 0.9rem clamp(0.75rem, 1.5vw, 1.25rem); }
+  .ficha div:nth-child(odd) { padding-left: 0; }
+  .ficha div:nth-child(even) {
+    background: linear-gradient(180deg, transparent 3px, var(--magenta) 3px 9px, transparent 9px) 0 0 / 6px 12px repeat-y;
+  }
+  .ficha div:nth-child(n + 3) { border-top: 2px dashed rgb(247 242 233 / 0.3); }
+  .ficha dt { font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+  .ficha dd { margin: 0; font-weight: 700; font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.3; }
+  .ficha__zona dd .d { font-size: clamp(2rem, 3vw, 3rem); color: var(--verde); line-height: 0.9; margin-right: 0.1em; font-variant-numeric: tabular-nums; }
+
+  /* El Chuto y su sol, centrados en la costura entre los dos paneles. */
+  .res__arte {
+    position: absolute; z-index: 1; left: 50%; top: 50%; width: var(--w);
+    margin-left: calc(var(--w) * -0.5); margin-top: calc(var(--w) * -0.52);
+  }
+  .res__chuto {
+    position: relative; display: block; width: 100%; height: auto; transform: rotate(6deg);
+    filter: drop-shadow(0 12px 16px rgb(10 5 60 / 0.35));
+    transition: transform 0.5s var(--ease);
+  }
+  .res__in:hover .res__chuto { transform: rotate(-2deg) translateY(-6px); }
+  .res__estallido {
+    position: absolute; z-index: -1; left: 50%; top: 45%; width: 140%; max-width: none; aspect-ratio: 1;
+    margin-left: -70%; margin-top: -70%;
+  }
+
+  /* Movimiento: el sol gira muy lento; al entrar en pantalla se abre y el Chuto sube a su sitio. */
+  @media (prefers-reduced-motion: no-preference) {
+    .res__estallido { animation: girar 90s linear infinite; }
+    @keyframes girar { to { rotate: 360deg; } }
+    @supports (animation-timeline: view()) {
+      .res__chuto { animation: subir linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
+      @keyframes subir { from { translate: 0 30%; rotate: -10deg; opacity: 0; } }
+      .res__estallido { animation: girar 90s linear infinite, abrir linear both; animation-timeline: auto, view(); animation-range: normal, entry 10% cover 45%; }
+      @keyframes abrir { from { scale: 0.3; opacity: 0; } }
+    }
+  }
+
+  /* Apilado: Nosotros arriba, el encuentro abajo y el Chuto como fila propia que se monta sobre la costura. */
+  @media (max-width: 900px) {
+    .res__in { grid-template-columns: 1fr; --w: clamp(8rem, 30vw, 10.5rem); }
+    .res__panel { justify-items: center; text-align: center; }
+    .res__nos { grid-row: 1; border-radius: 1rem 1rem 0 0; padding: var(--pad) var(--pad) var(--costura); }
+    .res__evt { grid-row: 3; border-radius: 0 0 1rem 1rem; padding: var(--costura) var(--pad) var(--pad); }
+    .res__txt, .res__evt-bajada { margin-inline: auto; }
+    .res__campos { justify-content: center; }
+    .res__arte {
+      grid-row: 2; position: relative; left: auto; top: auto; justify-self: center;
+      margin: calc(var(--w) * -0.52) 0;
+    }
+  }
+  @media (max-width: 520px) {
+    .res__in { --pad: 1.5rem; }
+    .ficha { grid-template-columns: 1fr; }
+    .ficha div, .ficha div:nth-child(odd) { padding-inline: 0; }
+    .ficha div:nth-child(even) { background: none; }
+    .ficha div + div { border-top: 2px dashed rgb(247 242 233 / 0.3); }
+  }
+</style>

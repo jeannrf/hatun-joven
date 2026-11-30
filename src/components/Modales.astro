@@ -121,7 +121,7 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
     sponsor: document.getElementById('modal-sponsor') as HTMLDialogElement,
     comunidad: document.getElementById('modal-comunidad') as HTMLDialogElement,
   };
-  // #aliados ahora es una sección: el menú baja hasta ella; los botones con data-modal abren el formulario.
+  // Enlaces sin data-modal que igual abren un formulario (también al llegar con ese #hash desde otra página).
   const porHref: Record<string, string> = { '#inscribete': 'inscripcion', '#comunidad': 'comunidad' };
 
   function reiniciar(d: HTMLDialogElement) {

@@ -1,0 +1,15 @@
+---
+import Sitio from '../layouts/Sitio.astro';
+import Evento from '../components/Evento.astro';
+import Cronograma from '../components/Cronograma.astro';
+import KnitBand from '../components/KnitBand.astro';
+---
+<Sitio
+  title="El encuentro · 6 de marzo de 2027 · Hatun Joven"
+  description="Un día entero en Jauja para conocer, conectar y crear: fecha, horario, zonas y cronograma del encuentro Hatun Joven 2027."
+  ld
+>
+  <Evento />
+  <KnitBand motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
+  <Cronograma />
+</Sitio>
