@@ -24,12 +24,12 @@ export interface Tema { id: string; chip?: string; claves: string[]; r: Respuest
 
 // Secciones de la página a las que el bot puede mandar.
 export const S = {
-  nosotros: { nombre: 'Nosotros', href: '#nosotros' },
-  evento: { nombre: 'El encuentro', href: '#evento' },
+  nosotros: { nombre: 'Nosotros', href: '/nosotros' },
+  evento: { nombre: 'El evento', href: '/evento' },
   llegar: { nombre: 'Cómo llegar', href: '#como-llegar' },
-  cronograma: { nombre: 'Cronograma', href: '#cronograma' },
-  impacto: { nombre: 'Ya lo hicimos antes', href: '#impacto' },
-  aliados: { nombre: 'Aliados', href: '#aliados' },
+  cronograma: { nombre: 'Cronograma', href: '/evento#cronograma' },
+  impacto: { nombre: 'Lo que ya hicimos', href: '/nosotros#testimonios' },
+  aliados: { nombre: 'Aliados', href: '/aliados' },
   preguntas: { nombre: 'Preguntas frecuentes', href: '#preguntas' },
   pasaporte: { nombre: 'Pasaporte Hatun Joven', href: '#pasaporte' },
   privacidad: { nombre: 'Política de privacidad', href: '/privacidad' },

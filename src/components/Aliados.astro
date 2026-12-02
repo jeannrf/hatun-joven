@@ -2,6 +2,9 @@
 // SRS 4 + 9 (#aliados): el alcance que buscamos y los dos caminos para sumarse.
 import { aliados } from '../content/home';
 import { cells } from './motifs';
+// `mas`: enlace al apartado /aliados (en la portada). En /aliados va en false.
+interface Props { mas?: boolean }
+const { mas = true } = Astro.props;
 const marcas = { sponsor: cells('rombo'), comunidad: cells('llama') } as const;
 ---
 <section class="ali" id="aliados" aria-labelledby="ali-t">
@@ -9,6 +12,7 @@ const marcas = { sponsor: cells('rombo'), comunidad: cells('llama') } as const;
     <header class="ali__hd">
       <h2 class="ali__t d" id="ali-t">{aliados.titulo}</h2>
       <p class="ali__bajada">{aliados.bajada}</p>
+      {mas && <a class="mas" href="/aliados">Qué ganas y cómo funciona <span aria-hidden="true">→</span></a>}
     </header>
 
     <ul class="metas">
@@ -33,6 +37,11 @@ const marcas = { sponsor: cells('rombo'), comunidad: cells('llama') } as const;
 </section>
 
 <style>
+  .mas { justify-self: start; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.1rem; text-decoration: underline 3px var(--magenta); text-underline-offset: 0.3em; }
+  .mas span { transition: transform 0.25s var(--ease); }
+  .mas:hover span { transform: translateX(5px); }
+  @media (max-width: 760px) { .mas { justify-self: center; } }
+
   .ali { padding-block: clamp(5rem, 10vw, 9rem); }
   .ali__in { display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
   .ali__hd { display: grid; gap: 1.25rem; max-width: 52rem; }

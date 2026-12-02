@@ -1,9 +1,11 @@
 ---
 import { nav, hero } from '../content/home';
 
-// Fuera de la portada, `base="/"` hace que el menú lleve a sus secciones (/#evento).
+// Fuera de la portada, `base="/"` hace que el logo vuelva a la portada.
+// El menú lleva a los apartados (/nosotros, /evento, /aliados); «Preguntas» abre el chat.
 interface Props { base?: string }
 const { base = '' } = Astro.props;
+const ruta = Astro.url.pathname.replace(/\/$/, '');
 ---
 <header class="hd">
   <div class="hd__in wrap">
@@ -12,7 +14,9 @@ const { base = '' } = Astro.props;
     </a>
     <nav aria-label="Principal" class="hd__nav" id="menu">
       <ul>
-        {nav.map((l) => <li><a href={base + l.href}>{l.label}</a></li>)}
+        {nav.map((l) => (
+          <li><a href={l.href} data-chat={l.chat ? 'libre' : undefined} aria-current={!l.chat && ruta === l.href ? 'page' : undefined}>{l.label}</a></li>
+        ))}
       </ul>
       <a class="btn btn--p hd__cta-m" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
     </nav>
@@ -65,7 +69,7 @@ const { base = '' } = Astro.props;
   .hd__logo img { display: block; height: 3.25rem; width: auto; }
   .hd__nav ul { display: flex; gap: clamp(1rem, 2vw, 2rem); list-style: none; padding: 0; }
   .hd__nav a:not(.btn) { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; padding: 0.5rem 0; background: linear-gradient(var(--magenta), var(--magenta)) no-repeat 0 100% / 0 3px; transition: background-size 0.3s var(--ease); }
-  .hd__nav a:not(.btn):hover { background-size: 100% 3px; }
+  .hd__nav a:not(.btn):hover, .hd__nav a[aria-current] { background-size: 100% 3px; }
   .hd__cta { min-height: 3rem; padding: 0.6rem 1.35rem; font-size: 1.2rem; }
   .hd__cta-m, .hd__burger { display: none; }
 

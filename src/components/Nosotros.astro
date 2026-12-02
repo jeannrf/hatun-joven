@@ -1,6 +1,9 @@
 ---
 import { nosotros } from '../content/home';
 import Redes from './Redes.astro';
+// `mas`: enlace al apartado /nosotros (en la portada). En /nosotros va en false.
+interface Props { mas?: boolean }
+const { mas = true } = Astro.props;
 const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)', 'var(--indigo)'];
 ---
 <section class="nos" id="nosotros" aria-labelledby="nos-t">
@@ -12,6 +15,7 @@ const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--mage
         <p class="nos__sig">Sigue el movimiento</p>
         <Redes etiquetas />
       </div>
+      {mas && <a class="mas" href="/nosotros">Nuestra historia y testimonios <span aria-hidden="true">→</span></a>}
     </div>
 
     <div class="puente">
@@ -34,6 +38,10 @@ const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--mage
 </section>
 
 <style>
+  .mas { display: inline-flex; margin-top: 1.25rem; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.1rem; text-decoration: underline 3px var(--magenta); text-underline-offset: 0.3em; }
+  .mas span { transition: transform 0.25s var(--ease); }
+  .mas:hover span { transform: translateX(5px); }
+
   .nos { padding-block: clamp(5rem, 10vw, 10rem); }
   .nos__in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); row-gap: clamp(3rem, 6vw, 5.5rem); }
   .nos__t { grid-column: 1 / span 7; font-size: clamp(2.5rem, 5.2vw, 5rem); }

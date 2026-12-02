@@ -1,11 +1,11 @@
 ---
-// Llamado grande a /testimonios dentro de «Ya lo hicimos antes»: cartel cosido con fotos que se abren en abanico.
+// Llamado grande a /nosotros#testimonios dentro de «Ya lo hicimos antes»: cartel cosido con fotos que se abren en abanico.
 import { testimonios } from '../content/home';
 const { equipos, citas } = testimonios;
 const fotos = equipos.slice(0, 3).map((e) => e.eventos[0].imagen);
 const total = equipos.reduce((n, e) => n + e.eventos.length, 0);
 ---
-<a class="mira" href="/testimonios">
+<a class="mira" href="/nosotros#testimonios">
   <span class="mira__fotos" aria-hidden="true">
     {fotos.map((f, i) => <img class={`mira__f mira__f--${i}`} src={f} width="960" height="720" alt="" loading="lazy" decoding="async" />)}
   </span>

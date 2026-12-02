@@ -1,0 +1,87 @@
+---
+// /preguntas: las preguntas frecuentes y, bien a la vista, la invitación al chatbot.
+// Textos en home.ts: preguntas (las frecuentes) y paginaPreguntas (la invitación).
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Preguntas from '../components/Preguntas.astro';
+import KnitBand from '../components/KnitBand.astro';
+import Cierre from '../components/Cierre.astro';
+import Modales from '../components/Modales.astro';
+import Chat from '../components/Chat.astro';
+import { paginaPreguntas as pp } from '../content/home';
+---
+<Base title="Preguntas · Hatun Joven" description="Preguntas frecuentes del encuentro Hatun Joven del 6 de marzo de 2027 en Jauja. ¿No está tu duda? Pregúntale al chat." ld={false}>
+  <Header base="/" />
+  <main>
+    <section class="pq" aria-labelledby="pq-t">
+      <div class="wrap pq__in">
+        <div class="pq__txt">
+          <p><span class="cinta">{pp.cinta}</span></p>
+          <h1 class="pq__t d" id="pq-t">{pp.titulo}</h1>
+          <p class="pq__bajada">{pp.bajada}</p>
+          <div class="pq__ctas hero__ctas">
+            <button class="btn btn--p" type="button" data-chat="libre">{pp.cta}</button>
+            <a class="pq__bajar" href="#preguntas">O mira las frecuentes ↓</a>
+          </div>
+        </div>
+
+        <!-- Vista previa del chat: invita a escribir. Tocarla abre el chat de verdad. -->
+        <button class="demo" type="button" data-chat="libre" aria-label={pp.cta}>
+          <span class="demo__hd">
+            <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" />
+            <span class="d">Pregunta lo que sea</span>
+          </span>
+          <span class="demo__log" aria-hidden="true">
+            {pp.ejemplos.map((e, i) => (
+              <>
+                <span class="burbuja burbuja--yo" style={`--d:${i * 2}`}>{e.p}</span>
+                <span class="burbuja burbuja--bot" style={`--d:${i * 2 + 1}`}>{e.r}</span>
+              </>
+            ))}
+          </span>
+          <span class="demo__in" aria-hidden="true">Escribe tu duda… <i>→</i></span>
+        </button>
+      </div>
+    </section>
+
+    <KnitBand weave motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
+    <Preguntas />
+  </main>
+  <Cierre />
+  <Modales />
+  <Chat />
+</Base>
+
+<style>
+  .pq { padding-block: clamp(2rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5rem); }
+  .pq__in { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .pq__txt { display: grid; gap: clamp(1.1rem, 2vw, 1.6rem); justify-items: start; }
+  .pq__t { font-size: clamp(3rem, 7vw, 7rem); }
+  .pq__bajada { font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.45; max-width: 36ch; }
+  .pq__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+  .pq__ctas .btn { font-size: 1.35rem; }
+  .pq__bajar { font-weight: 700; text-decoration-color: var(--magenta); }
+
+  .demo { all: unset; box-sizing: border-box; cursor: pointer; display: grid; overflow: hidden; border: 4px solid var(--indigo); border-radius: 1.25rem; background: var(--marfil); box-shadow: 0 24px 44px -22px rgb(29 17 134 / 0.7); transform: rotate(1.5deg); transition: transform 0.35s var(--ease); }
+  .demo:hover { transform: rotate(0deg) translateY(-6px); }
+  .demo:focus-visible { outline: 3px solid var(--magenta); outline-offset: 6px; }
+  .demo__hd { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 1.1rem; background: var(--indigo); color: var(--marfil); font-size: clamp(1.3rem, 2vw, 1.7rem); }
+  .demo__hd img { width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--marfil); padding: 0.2rem; }
+  .demo__log { display: grid; gap: 0.6rem; padding: 1.25rem 1.1rem; min-height: 16rem; align-content: start; }
+  .burbuja { max-width: 85%; padding: 0.6rem 0.9rem; border-radius: 1rem; font-size: 1.02rem; line-height: 1.4; animation: aparece 0.5s var(--ease) both; animation-delay: calc(var(--d) * 0.7s + 0.3s); }
+  .burbuja--yo { justify-self: end; background: var(--indigo); color: var(--marfil); border-bottom-right-radius: 0.3rem; }
+  .burbuja--bot { justify-self: start; background: #fff; border: 2px solid rgb(42 27 180 / 0.2); border-bottom-left-radius: 0.3rem; }
+  .demo__in { display: flex; justify-content: space-between; align-items: center; margin: 0 1.1rem 1.1rem; padding: 0.7rem 0.7rem 0.7rem 1.1rem; border: 2px solid var(--magenta); border-radius: 999px; color: rgb(42 27 180 / 0.65); font-weight: 700; animation: pulso 2.2s var(--ease) infinite 3s; }
+  .demo__in i { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--magenta); color: #fff; font-style: normal; }
+  @keyframes aparece { from { opacity: 0; transform: translateY(0.6rem) scale(0.96); } }
+  @keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgb(242 46 154 / 0); } 40% { box-shadow: 0 0 0 6px rgb(242 46 154 / 0.35); } }
+  @media (prefers-reduced-motion: reduce) { .burbuja, .demo__in { animation: none; } }
+
+  @media (max-width: 860px) {
+    .pq__in { grid-template-columns: 1fr; text-align: center; }
+    .pq__txt { justify-items: center; }
+    .pq__ctas { justify-content: center; }
+    .pq__bajada { margin-inline: auto; }
+    .demo { max-width: 26rem; width: 100%; justify-self: center; }
+  }
+</style>

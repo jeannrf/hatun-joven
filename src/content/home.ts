@@ -8,12 +8,13 @@ export const evento = {
   ciudad: 'Jauja',
 };
 
-export const nav = [
-  { label: 'Nosotros', href: '#nosotros' },
-  { label: 'Evento', href: '#evento' },
-  { label: 'Cronograma', href: '#cronograma' },
-  { label: 'Aliados', href: '#aliados' },
-  { label: 'Preguntas', href: '#preguntas' },
+// Cada botón del menú lleva a su propio apartado. `chat: true` haría que el botón abra el chat
+// en modo «Pregunta lo que sea» en vez de navegar.
+export const nav: { label: string; href: string; chat?: boolean }[] = [
+  { label: 'Nosotros', href: '/nosotros' },
+  { label: 'Evento', href: '/evento' },
+  { label: 'Aliados', href: '/aliados' },
+  { label: 'Preguntas', href: '/preguntas' },
 ];
 
 export const hero = {
@@ -127,7 +128,7 @@ export const lugar = {
 // `mes` (AAAA-MM) ordena los eventos en el quipu y le pone sus nudos.
 export const testimonios = {
   titulo: 'Lo que ya hicimos',
-  bajada: 'Hatun Joven lo organizan equipos de jóvenes que ya llenaron auditorios, plazas y cerros en Jauja y el valle del Mantaro. Esto es lo que hicimos y lo que cuentan quienes estuvieron.',
+  bajada: 'Eventos que ya organizamos y lo que cuentan quienes fueron.',
   equipos: [
     {
       nombre: 'Jauja Tech',
@@ -211,4 +212,94 @@ export const contacto = {
     { id: 'tiktok', nombre: 'TikTok', url: 'https://www.tiktok.com/@hatun.joven' },
     { id: 'linkedin', nombre: 'LinkedIn', url: 'https://www.linkedin.com/company/hatun-joven/' },
   ] as { id: 'instagram' | 'facebook' | 'tiktok' | 'linkedin'; nombre: string; url: string }[],
+};
+
+// ---------------------------------------------------------------------------------------------
+// APARTADOS (/evento, /nosotros, /aliados). BORRADOR para revisión del equipo: las etapas, las
+// dinámicas y los formatos se armaron con el cronograma y las zonas confirmadas; los detalles de
+// cada dinámica (cómo se juega, qué se gana) están por confirmar.
+// ---------------------------------------------------------------------------------------------
+
+export const paginaEvento = {
+  cinta: 'El evento',
+  titulo: 'Así se vive un día Hatun Joven',
+  bajada: 'Llegas, conoces, conectas y creas. Aquí están las etapas del día, las dinámicas, los formatos y la hora exacta de cada cosa.',
+  // `bloques`: posiciones en cronograma.bloques que caen en cada etapa.
+  etapas: [
+    { nombre: 'Llega', hora: '9:00', texto: 'Haces check-in, recibes tu pasaporte y te ubicas. Abrimos con la bienvenida y la inauguración.', bloques: [0, 1], motivo: 'llama' },
+    { nombre: 'Conoce', hora: '10:20', texto: 'Jóvenes que salieron de Jauja te cuentan qué hay allá afuera: el ecosistema de juventudes y el de emprendimiento.', bloques: [2, 3, 4], motivo: 'rombo' },
+    { nombre: 'Conecta', hora: '13:00', texto: 'Almuerzas y te sumas a las dinámicas con agrupaciones juveniles: equipos mezclados, retos cortos y gente nueva.', bloques: [5, 6], motivo: 'flor' },
+    { nombre: 'Crea', hora: '15:40', texto: 'Charlas de liderazgo, panel y círculos con los ponentes para que te lleves un plan, no solo una foto.', bloques: [7, 8], motivo: 'venado' },
+  ] as { nombre: string; hora: string; texto: string; bloques: number[]; motivo: 'llama' | 'rombo' | 'flor' | 'venado' }[],
+  dinamicas: [
+    {
+      nombre: 'Pasaporte Hatun Joven',
+      cuando: '11:00 – 11:45',
+      texto: 'Al entrar recibes un pasaporte. Recorre los stands de la feria, conversa con cada agrupación y consigue su sello. Es la excusa perfecta para hablar con todos.',
+      pasos: ['Recibe tu pasaporte en el check-in', 'Visita los stands de la Zona 2', 'Junta los sellos y muéstralo al final'],
+      imagen: '',
+    },
+    {
+      nombre: 'Retos con agrupaciones',
+      cuando: '14:00 – 15:40',
+      texto: 'Las comunidades juveniles arman retos de tecnología, emprendimiento, activismo, ciencia y sociedad. Te tocan compañeros de otros distritos.',
+      pasos: ['Formamos equipos mezclados', 'Cada agrupación lanza un reto', 'Presentan su idea en pocos minutos'],
+      imagen: '',
+    },
+    {
+      nombre: 'Círculos con ponentes',
+      cuando: '16:40 – 17:00',
+      texto: 'Para cerrar, grupos pequeños alrededor de cada ponente. Pregunta lo que no te animaste a preguntar frente a 400 personas.',
+      pasos: ['Elige al ponente que te interesa', 'Siéntate en su círculo', 'Pregunta sin micrófono ni nervios'],
+      imagen: '',
+    },
+  ],
+  formatos: [
+    { nombre: 'Keynote', zona: 'Zona 1', texto: 'Una persona, una historia y una idea fuerza para arrancar el día.', imagen: '' },
+    { nombre: 'Panel', zona: 'Zona 1', texto: 'Varias voces conversan sobre un tema y responden preguntas del público.', imagen: '' },
+    { nombre: 'Pitching', zona: 'Zona 1', texto: 'Proyectos jóvenes presentados en pocos minutos frente a todo el auditorio.', imagen: '' },
+    { nombre: 'Feria', zona: 'Zona 2', texto: 'Más de 15 stands de comunidades y organizaciones juveniles para recorrer a tu ritmo.', imagen: '' },
+    { nombre: 'Dinámica', zona: 'Zona 1 y 2', texto: 'Retos en equipo para moverte, conocer gente y crear algo juntos.', imagen: '' },
+    { nombre: 'Círculo', zona: 'Zona 1', texto: 'Conversación pequeña y cercana con un ponente, sin escenario de por medio.', imagen: '' },
+  ],
+};
+
+export const paginaNosotros = {
+  cinta: 'Nosotros',
+  titulo: 'Somos de aquí y volvimos',
+  bajada: 'Nuestra historia y la de quienes ya vivieron nuestros eventos.',
+  historia: [
+    { paso: 'Salimos', texto: 'A estudiar y trabajar lejos de Jauja.', imagen: '' },
+    { paso: 'Aprendimos', texto: 'Organizando hackathons, congresos y ponencias.', imagen: '' },
+    { paso: 'Volvemos', texto: 'Para crear oportunidades en nuestra tierra.', imagen: '' },
+  ],
+};
+
+export const paginaAliados = {
+  cinta: 'Aliados',
+  titulo: 'Súmate al movimiento',
+  bajada: 'Organizaciones, universidades, empresas y agrupaciones juveniles que quieren llegar a la juventud de Jauja y hacer algo con ella.',
+  ganas: [
+    { titulo: 'Llegas a toda la provincia', texto: 'Jóvenes de los 34 distritos y de comunidades a las que casi nunca llega una convocatoria.' },
+    { titulo: 'Un stand en la feria', texto: 'Algunas agrupaciones tienen su espacio en la Zona 2. Se asigna caso por caso.' },
+    { titulo: 'Co-organizas el encuentro', texto: 'Las comunidades aliadas proponen dinámicas y retos y se suben al escenario con nosotros.' },
+    { titulo: 'Tu nombre en el movimiento', texto: 'Te presentamos los paquetes para sponsors en una reunión, con el detalle de qué incluye cada uno.' },
+  ],
+  pasos: [
+    { titulo: 'Postula', texto: 'Llena el formulario de sponsor o de comunidad. Te toma dos minutos.' },
+    { titulo: 'Conversamos', texto: 'El equipo te escribe, te cuenta cómo sumarte y resuelve tus dudas.' },
+    { titulo: 'Nos vemos en Jauja', texto: 'El 6 de marzo de 2027 vivimos el encuentro juntos.' },
+  ],
+};
+
+// /preguntas: arriba la invitación al chat (con una conversación de ejemplo), abajo las frecuentes.
+export const paginaPreguntas = {
+  cinta: 'Preguntas',
+  titulo: '¿Tienes una duda?',
+  bajada: 'Nuestro chat te responde al toque, a cualquier hora. Pregúntale lo que sea sobre el encuentro.',
+  cta: 'Pregunta lo que sea',
+  ejemplos: [
+    { p: '¿Tengo que pagar algo?', r: 'Nada, es gratis. Solo tienes que inscribirte.' },
+    { p: '¿Y si soy de una comunidad lejos?', r: 'Puedes venir igual: es para jóvenes de los 34 distritos. Te ayudo a ver cómo llegar.' },
+  ],
 };

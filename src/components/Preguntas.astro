@@ -19,8 +19,12 @@ const hayContacto = contacto.correo || contacto.whatsapp || contacto.redes.lengt
       ))}
 
       <div class="faq__chat">
-        <p class="d">¿No está tu duda?</p>
-        <button class="btn btn--s" type="button" data-chat>Pregúntale al chat</button>
+        <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" loading="lazy" decoding="async" />
+        <div>
+          <p class="d">¿No está tu duda?</p>
+          <p>El chat la responde al toque.</p>
+        </div>
+        <button class="btn btn--p" type="button" data-chat="libre">Pregunta lo que sea</button>
       </div>
 
       {hayContacto && (
@@ -58,8 +62,10 @@ const hayContacto = contacto.correo || contacto.whatsapp || contacto.redes.lengt
   summary:hover .d { color: var(--magenta-hondo); }
   details p { font-size: clamp(1.1rem, 1.4vw, 1.25rem); line-height: 1.55; max-width: 60ch; padding: 0 0.25rem 1.5rem; }
 
-  .faq__chat { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
-  .faq__chat .d { font-size: 1.5rem; }
+  .faq__chat { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding: 1.25rem 1.5rem; border-radius: 1rem; background: var(--indigo); color: var(--marfil); }
+  .faq__chat img { width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--marfil); padding: 0.2rem; }
+  .faq__chat div { flex: 1 1 12rem; display: grid; gap: 0.2rem; }
+  .faq__chat .d { font-size: 1.6rem; }
   .faq__contacto { margin-top: 2rem; display: grid; gap: 0.75rem; }
   .faq__contacto .d { font-size: 1.5rem; }
   .faq__contacto ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-weight: 700; }

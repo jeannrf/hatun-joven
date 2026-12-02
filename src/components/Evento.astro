@@ -1,6 +1,9 @@
 ---
 // SRS 5 (#evento): fecha, horario y zonas.
 import { evento, encuentro, lugar } from '../content/home';
+// `mas`: enlace al apartado /evento (en la portada). En /evento va en false.
+interface Props { mas?: boolean }
+const { mas = true } = Astro.props;
 ---
 <section class="evt" id="evento" aria-labelledby="evt-t">
   <div class="wrap evt__in">
@@ -13,6 +16,7 @@ import { evento, encuentro, lugar } from '../content/home';
         <div><dt>Horario</dt><dd>{encuentro.horario}</dd></div>
         <div><dt>Lugar</dt><dd>{lugar.nombre} · <a class="evt__mapa" href="#como-llegar">Ver mapa ↓</a></dd></div>
       </dl>
+      {mas && <a class="mas" href="/evento">Etapas, dinámicas y cronograma <span aria-hidden="true">→</span></a>}
     </div>
 
     <ul class="evt__zonas">
@@ -29,6 +33,11 @@ import { evento, encuentro, lugar } from '../content/home';
 
 
 <style>
+  .mas { justify-self: start; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.1rem; text-decoration: underline 3px var(--magenta); text-underline-offset: 0.3em; }
+  .mas span { transition: transform 0.25s var(--ease); }
+  .mas:hover span { transform: translateX(5px); }
+  @media (max-width: 860px) { .mas { justify-self: center; } }
+
   .evt { padding-block: clamp(5rem, 10vw, 9rem) clamp(2rem, 4vw, 3rem); }
   .evt__in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 4vw, 4rem); align-items: stretch; }
   .evt__info { display: grid; gap: clamp(1.25rem, 2vw, 1.75rem); align-content: center; }

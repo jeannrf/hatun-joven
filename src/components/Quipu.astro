@@ -21,7 +21,7 @@ const u = eventos[ultimo];
   <div class="wrap qp__in">
     <header class="qp__hd">
       <h2 class="qp__t d" id="qp-t">Nuestro quipu</h2>
-      <p class="qp__bajada">Así guardamos lo que hicimos: cada cuerda es un evento y sus nudos cuentan el mes. Jala una y mira qué pasó.</p>
+      <p class="qp__bajada">Cada cuerda es un evento. Jala una y mira qué pasó.</p>
       <ul class="qp__leyenda" aria-label="Color de cada equipo">
         {equipos.map((e, i) => <li><i style={`background:${COLORES[i % COLORES.length]}`} aria-hidden="true"></i>{e}</li>)}
       </ul>

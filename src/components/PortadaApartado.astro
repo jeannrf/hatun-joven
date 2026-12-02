@@ -1,0 +1,63 @@
+---
+// Portada de cada apartado (/evento, /nosotros, /aliados): cinta, título grande, bajada,
+// botones y un sello del Chuto sobre un motivo tejido gigante. Los textos vienen de home.ts.
+import KnitBand from './KnitBand.astro';
+import { cells, type Motif } from './motifs';
+import { hero } from '../content/home';
+interface Props { cinta: string; titulo: string; bajada: string; motivo?: Motif; saltos?: { label: string; href: string }[] }
+const { cinta, titulo, bajada, motivo = 'rombo', saltos = [] } = Astro.props;
+---
+<section class="pa" aria-labelledby="pa-t">
+  <div class="wrap pa__in">
+    <div class="pa__txt">
+      <p><span class="cinta">{cinta}</span></p>
+      <h1 class="pa__t d" id="pa-t">{titulo}</h1>
+      <p class="pa__bajada">{bajada}</p>
+      <div class="pa__ctas hero__ctas">
+        <a class="btn btn--p" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+        <slot name="cta" />
+      </div>
+    </div>
+    <div class="pa__arte" aria-hidden="true">
+      <svg class="pa__motivo" viewBox="0 0 10 10" shape-rendering="crispEdges">{cells(motivo).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
+      <img class="pa__chuto" src="/img/chuto-rostro.webp" width="284" height="292" alt="" />
+      <span class="pa__sello d">6 · MAR · 2027</span>
+    </div>
+  </div>
+  {saltos.length > 0 && (
+    <nav class="wrap pa__saltos" aria-label="En este apartado">
+      {saltos.map((s) => <a href={s.href}>{s.label}</a>)}
+    </nav>
+  )}
+  <KnitBand weave motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
+</section>
+
+<style>
+  .pa { padding-top: clamp(2rem, 4vw, 3.5rem); }
+  .pa__in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .pa__txt { display: grid; gap: clamp(1.1rem, 2vw, 1.6rem); justify-items: start; }
+  .pa__t { font-size: clamp(3rem, 7vw, 7rem); }
+  .pa__bajada { font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.45; max-width: 42ch; }
+  .pa__ctas { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; }
+
+  .pa__arte { position: relative; aspect-ratio: 1; max-width: 30rem; width: 100%; justify-self: center; }
+  .pa__motivo { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--magenta); opacity: 0.9; animation: gira 40s linear infinite; }
+  .pa__chuto { position: absolute; left: 50%; top: 50%; width: 46%; height: auto; transform: translate(-50%, -50%) rotate(-6deg); padding: 0.6rem; border-radius: 50%; background: var(--marfil); border: 5px solid var(--indigo); animation: asoma 0.8s var(--ease) both; }
+  .pa__sello { position: absolute; right: 2%; bottom: 8%; padding: 0.6em 0.75em 0.4em; border-radius: 0.3rem; background: var(--indigo); color: var(--marfil); font-size: clamp(1rem, 1.8vw, 1.5rem); transform: rotate(6deg); }
+
+  .pa__saltos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: clamp(2rem, 4vw, 3rem); margin-bottom: clamp(1.5rem, 3vw, 2.25rem); }
+  .pa__saltos a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem; border: 3px solid var(--indigo); border-radius: 999px; font-weight: 700; text-decoration: none; transition: background-color 0.2s, color 0.2s; }
+  .pa__saltos a:hover { background: var(--indigo); color: var(--marfil); }
+  .pa:not(:has(.pa__saltos)) .pa__in { margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @keyframes asoma { from { transform: translate(-50%, -30%) rotate(0deg); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pa__motivo, .pa__chuto { animation: none; } }
+  @media (max-width: 860px) {
+    .pa__in { grid-template-columns: 1fr; text-align: center; }
+    .pa__txt { justify-items: center; }
+    .pa__ctas, .pa__saltos { justify-content: center; }
+    .pa__arte { max-width: 16rem; grid-row: 1; }
+    .pa__bajada { margin-inline: auto; }
+  }
+</style>

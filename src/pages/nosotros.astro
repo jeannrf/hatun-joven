@@ -1,0 +1,72 @@
+---
+// /nosotros: quiénes somos, nuestra historia, lo que ya hicimos (cifras) y los testimonios.
+// Textos en home.ts: paginaNosotros, nosotros, impacto y testimonios.
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import PortadaApartado from '../components/PortadaApartado.astro';
+import Nosotros from '../components/Nosotros.astro';
+import Impacto from '../components/Impacto.astro';
+import Testimonios from '../components/Testimonios.astro';
+import FotoOMotivo from '../components/FotoOMotivo.astro';
+import Cierre from '../components/Cierre.astro';
+import Modales from '../components/Modales.astro';
+import Chat from '../components/Chat.astro';
+import { paginaNosotros as pn } from '../content/home';
+import type { Motif } from '../components/motifs';
+
+const MOTIVOS: Motif[] = ['llama', 'greca', 'venado'];
+const TONOS = ['indigo', 'magenta', 'verde'] as const;
+---
+<Base title="Nosotros · Hatun Joven" description="Quiénes somos: jóvenes jaujinos que salieron a estudiar y trabajar y hoy vuelven por Jauja. Nuestra historia y lo que cuentan quienes vivieron nuestros eventos." ld={false}>
+  <Header base="/" />
+  <main>
+    <PortadaApartado cinta={pn.cinta} titulo={pn.titulo} bajada={pn.bajada} motivo="llama">
+      <a slot="cta" class="btn btn--s" href="#testimonios">Ver testimonios</a>
+    </PortadaApartado>
+
+    <Nosotros mas={false} />
+
+    <section class="his" id="historia" aria-labelledby="his-t">
+      <div class="wrap">
+        <h2 class="his__t d" id="his-t">Nuestra historia</h2>
+        <ol class="his__lista">
+          {pn.historia.map((h, i) => (
+            <li class="hito" style={`--r:${[-2, 1.5, -1][i % 3]}deg`}>
+              <FotoOMotivo imagen={h.imagen} alt={h.paso} motivo={MOTIVOS[i % 3]} tono={TONOS[i % 3]} proporcion="1" />
+              <p class="hito__n d">0{i + 1}</p>
+              <h3 class="hito__t d">{h.paso}</h3>
+              <p class="hito__txt">{h.texto}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <Impacto mira={false} />
+    <Testimonios />
+  </main>
+  <Cierre />
+  <Modales />
+  <Chat />
+</Base>
+
+<style>
+  .his { padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); scroll-margin-top: 4rem; }
+  .his__t { font-size: clamp(2.75rem, 6.5vw, 6rem); margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+  .his__lista { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 3rem); counter-reset: h; }
+  .hito { position: relative; display: grid; gap: 0.75rem; align-content: start; }
+  .hito :global(.fom) { transform: rotate(var(--r)); transition: transform 0.4s var(--ease); box-shadow: 0 16px 32px -20px rgb(29 17 134 / 0.6); }
+  .hito:hover :global(.fom) { transform: rotate(0deg) translateY(-4px); }
+  /* Flecha cosida hacia el siguiente hito. */
+  .hito + .hito::before { content: ''; position: absolute; left: calc(-1 * clamp(1.5rem, 3vw, 3rem) + 0.25rem); top: 30%; width: calc(clamp(1.5rem, 3vw, 3rem) - 0.5rem); height: 6px;
+    background: linear-gradient(90deg, transparent 3px, var(--magenta) 3px 9px, transparent 9px) 0 0 / 12px 100% space no-repeat; }
+  .hito__n { margin-top: 0.5rem; font-size: 1.25rem; color: var(--magenta); }
+  .hito__t { font-size: clamp(2.5rem, 4.5vw, 4rem); }
+  .hito__txt { font-size: clamp(1.1rem, 1.4vw, 1.25rem); line-height: 1.5; max-width: 34ch; }
+  @media (max-width: 760px) {
+    .his__lista { grid-template-columns: 1fr; gap: 3rem; }
+    .hito + .hito::before { display: none; }
+    .his__t, .hito { text-align: center; justify-items: center; }
+    .hito :global(.fom) { max-width: 18rem; }
+  }
+</style>

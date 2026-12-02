@@ -1,0 +1,26 @@
+---
+// Marco de foto para los apartados. Con `imagen` muestra la foto (la pondrá el CMS); sin ella
+// dibuja un motivo tejido de las mangas del Chuto, para que la página nunca se vea rota.
+import { cells, type Motif } from './motifs';
+interface Props { imagen?: string; alt?: string; motivo?: Motif; tono?: 'indigo' | 'magenta' | 'verde'; proporcion?: string }
+const { imagen = '', alt = '', motivo = 'rombo', tono = 'indigo', proporcion = '4 / 3' } = Astro.props;
+const fondo = { indigo: 'var(--indigo)', magenta: 'var(--magenta)', verde: 'var(--verde)' }[tono];
+const punto = tono === 'verde' ? 'var(--indigo)' : 'var(--marfil)';
+---
+<span class="fom" style={`--fondo:${fondo}; --punto:${punto}; aspect-ratio:${proporcion}`}>
+  {imagen ? (
+    <img src={imagen} alt={alt} loading="lazy" decoding="async" />
+  ) : (
+    <svg viewBox="-2 -2 14 14" aria-hidden="true" shape-rendering="crispEdges" preserveAspectRatio="xMidYMid meet">
+      {cells(motivo).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
+    </svg>
+  )}
+</span>
+
+<style>
+  .fom { display: grid; place-items: center; width: 100%; overflow: hidden; border-radius: 1rem; border: 4px solid var(--indigo); background: var(--fondo);
+    background-image: radial-gradient(rgb(247 242 233 / 0.14) 1.5px, transparent 1.5px); background-size: 14px 14px; }
+  .fom img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .fom svg { width: 58%; height: 58%; fill: var(--punto); transition: transform 0.5s var(--ease); }
+  :global(:hover) > .fom svg, :global(:hover) > * > .fom svg { transform: rotate(-6deg) scale(1.06); }
+</style>

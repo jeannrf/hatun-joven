@@ -1,0 +1,189 @@
+---
+// /evento: el día completo. Etapas, dinámicas, formatos, cronograma y cómo llegar.
+// Todo el texto (y las fotos, cuando las haya) sale de home.ts: paginaEvento, encuentro, cronograma, lugar.
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import PortadaApartado from '../components/PortadaApartado.astro';
+import Evento from '../components/Evento.astro';
+import Cronograma from '../components/Cronograma.astro';
+import Mapa from '../components/Mapa.astro';
+import KnitBand from '../components/KnitBand.astro';
+import FotoOMotivo from '../components/FotoOMotivo.astro';
+import Cierre from '../components/Cierre.astro';
+import Modales from '../components/Modales.astro';
+import Chat from '../components/Chat.astro';
+import { paginaEvento as pe, cronograma } from '../content/home';
+import { cells, type Motif } from '../components/motifs';
+
+const MOTIVOS_DIN: Motif[] = ['rombo', 'flor', 'llama'];
+const TONOS = ['magenta', 'indigo', 'verde'] as const;
+const MOTIVOS_FOR: Motif[] = ['venado', 'rombo', 'llama', 'flor', 'greca', 'rombo'];
+---
+<Base title="El evento · Hatun Joven" description="Etapas, dinámicas, formatos y cronograma del encuentro Hatun Joven del 6 de marzo de 2027 en Jauja." ld={false}>
+  <Header base="/" />
+  <main>
+    <PortadaApartado cinta={pe.cinta} titulo={pe.titulo} bajada={pe.bajada} motivo="flor"
+      saltos={[{ label: 'Etapas', href: '#etapas' }, { label: 'Dinámicas', href: '#dinamicas' }, { label: 'Formatos', href: '#formatos' }, { label: 'Cronograma', href: '#cronograma' }, { label: 'Cómo llegar', href: '#como-llegar' }]}>
+      <a slot="cta" class="btn btn--s" href="#cronograma">Ver la hora exacta</a>
+    </PortadaApartado>
+
+    <Evento mas={false} />
+
+    <!-- Etapas: el día como un camino de cuatro paradas -->
+    <section class="et" id="etapas" aria-labelledby="et-t">
+      <div class="wrap">
+        <header class="sec-hd">
+          <h2 class="sec-t d" id="et-t">Las etapas del día</h2>
+          <p>Cuatro paradas, de la mañana a la tarde. Cada una con su ritmo.</p>
+        </header>
+        <ol class="et__camino" style={`--n:${pe.etapas.length}`}>
+          {pe.etapas.map((e, i) => (
+            <li class="parada" style={`--i:${i}`}>
+              <span class="parada__num d" aria-hidden="true">{i + 1}</span>
+              <svg class="parada__marca" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges">{cells(e.motivo).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
+              <p class="parada__hora">Desde las {e.hora}</p>
+              <h3 class="parada__t d">{e.nombre}</h3>
+              <p class="parada__txt">{e.texto}</p>
+              <ul class="parada__act">
+                {e.bloques.map((k) => cronograma.bloques[k]).filter(Boolean).map((b) => (
+                  <li class:list={{ top: b.destacado }}><time>{b.inicio}</time> {b.actividad}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <KnitBand motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
+
+    <!-- Dinámicas -->
+    <section class="din" id="dinamicas" aria-labelledby="din-t">
+      <div class="wrap">
+        <header class="sec-hd">
+          <h2 class="sec-t d" id="din-t">Dinámicas</h2>
+          <p>No vienes solo a escuchar. Estas son las actividades donde te toca moverte.</p>
+        </header>
+        <div class="din__lista">
+          {pe.dinamicas.map((d, i) => (
+            <article class:list={['din__card', { 'din__card--vuelta': i % 2 }]}>
+              <div class="din__foto">
+                <FotoOMotivo imagen={d.imagen} alt={d.nombre} motivo={MOTIVOS_DIN[i % 3]} tono={TONOS[i % 3]} />
+                <span class="din__cuando d">{d.cuando}</span>
+              </div>
+              <div class="din__txt">
+                <h3 class="din__t d">{d.nombre}</h3>
+                <p class="din__p">{d.texto}</p>
+                <ol class="din__pasos">
+                  {d.pasos.map((p) => <li>{p}</li>)}
+                </ol>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- Formatos -->
+    <section class="for" id="formatos" aria-labelledby="for-t">
+      <KnitBand dir="right" motifs={['greca', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
+      <div class="for__body">
+        <div class="wrap">
+          <header class="sec-hd sec-hd--claro">
+            <h2 class="sec-t d" id="for-t">Formatos</h2>
+            <p>Así se arma cada momento del encuentro.</p>
+          </header>
+          <ul class="for__grid">
+            {pe.formatos.map((f, i) => (
+              <li class="formato" style={`--r:${[-1.5, 1, -0.5, 1.5, -1, 0.5][i % 6]}deg`}>
+                {f.imagen
+                  ? <FotoOMotivo imagen={f.imagen} alt={f.nombre} proporcion="16 / 9" />
+                  : <svg class="formato__marca" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges">{cells(MOTIVOS_FOR[i % 6]).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>}
+                <span class="formato__zona">{f.zona}</span>
+                <h3 class="formato__t d">{f.nombre}</h3>
+                <p>{f.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <Cronograma />
+    <Mapa />
+  </main>
+  <Cierre />
+  <Modales />
+  <Chat />
+</Base>
+
+<style>
+  .sec-hd { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); font-size: clamp(1.15rem, 1.6vw, 1.4rem); }
+  .sec-hd p { max-width: 36ch; }
+  .sec-t { font-size: clamp(2.75rem, 6.5vw, 6rem); }
+
+  /* ---------- Etapas ---------- */
+  .et { padding-block: clamp(4rem, 8vw, 7rem); scroll-margin-top: 4rem; }
+  .et__camino { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.75rem); position: relative; }
+  /* Costura que une las paradas. */
+  .et__camino::before { content: ''; position: absolute; left: 2rem; right: 2rem; top: 2rem; height: 6px;
+    background: linear-gradient(90deg, transparent 3px, var(--magenta) 3px 9px, transparent 9px) 0 0 / 12px 100% space no-repeat; }
+  .parada { position: relative; display: grid; gap: 0.6rem; align-content: start; }
+  .parada__num { position: relative; display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--indigo); color: var(--marfil); font-size: 2rem; padding-top: 0.2em; box-shadow: 0 0 0 6px var(--marfil); transition: transform 0.35s var(--ease), background-color 0.2s; }
+  .parada:hover .parada__num { transform: scale(1.12) rotate(-6deg); background: var(--magenta); }
+  .parada__marca { position: absolute; right: 0; top: 0; width: 3rem; fill: var(--marfil-hondo); }
+  .parada__hora { margin-top: 0.75rem; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--magenta-hondo); }
+  .parada__t { font-size: clamp(2.25rem, 4vw, 3.5rem); }
+  .parada__txt { font-size: 1.05rem; line-height: 1.5; }
+  .parada__act { list-style: none; padding: 0.75rem 0 0; margin-top: 0.25rem; border-top: 2px dashed rgb(42 27 180 / 0.3); display: grid; gap: 0.35rem; font-size: 0.98rem; }
+  .parada__act time { font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 0.3rem; }
+  .parada__act .top { font-weight: 700; color: var(--magenta-hondo); }
+
+  /* ---------- Dinámicas ---------- */
+  .din { padding-block: clamp(4rem, 8vw, 7rem); scroll-margin-top: 4rem; }
+  .din__lista { display: grid; gap: clamp(3.5rem, 7vw, 6rem); }
+  .din__card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(1.75rem, 4vw, 4rem); align-items: center; }
+  .din__card--vuelta .din__foto { order: 2; }
+  .din__foto { position: relative; transform: rotate(-1.5deg); transition: transform 0.4s var(--ease); }
+  .din__card--vuelta .din__foto { transform: rotate(1.5deg); }
+  .din__card:hover .din__foto { transform: none; }
+  .din__cuando { position: absolute; left: -0.5rem; top: -1rem; padding: 0.5em 0.7em 0.32em; border-radius: 0.3rem; background: var(--indigo); color: var(--marfil); font-size: clamp(1rem, 1.5vw, 1.35rem); transform: rotate(-4deg); }
+  .din__txt { display: grid; gap: 1rem; align-content: start; }
+  .din__t { font-size: clamp(2.25rem, 4.5vw, 4rem); }
+  .din__p { font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.5; max-width: 44ch; }
+  .din__pasos { list-style: none; padding: 0; counter-reset: paso; display: grid; gap: 0.6rem; }
+  .din__pasos li { counter-increment: paso; display: grid; grid-template-columns: 2.25rem 1fr; gap: 0.75rem; align-items: center; font-weight: 700; }
+  .din__pasos li::before { content: counter(paso); display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--magenta); color: #fff; font: 400 1.1rem/1 var(--display); padding-top: 0.15em; }
+
+  /* ---------- Formatos ---------- */
+  .for { scroll-margin-top: 4rem; }
+  .for__body { background: var(--indigo); color: var(--marfil); padding-block: clamp(3.5rem, 7vw, 6rem); }
+  .sec-hd--claro .sec-t { color: var(--marfil); }
+  .for__grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
+  .formato { position: relative; display: grid; gap: 0.6rem; align-content: start; padding: clamp(1.25rem, 2.5vw, 2rem); border-radius: 1rem; background: var(--marfil); color: var(--indigo); transform: rotate(var(--r)); transition: transform 0.35s var(--ease); }
+  .formato:hover { transform: rotate(0deg) translateY(-6px); }
+  .formato__marca { width: 3.25rem; height: 3.25rem; fill: var(--magenta); }
+  .formato__zona { justify-self: start; padding: 0.2rem 0.7rem; border-radius: 999px; background: var(--verde); color: var(--indigo); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .formato__t { font-size: clamp(1.9rem, 3vw, 2.6rem); }
+  .formato p { line-height: 1.5; }
+
+  @media (max-width: 980px) {
+    .et__camino { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 3rem; }
+    .et__camino::before { display: none; }
+    .for__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .din__card { grid-template-columns: 1fr; }
+    .din__card--vuelta .din__foto { order: 0; }
+    .sec-hd { text-align: center; justify-content: center; }
+  }
+  @media (max-width: 560px) {
+    .et__camino { grid-template-columns: 1fr; padding-left: 1rem; }
+    .et__camino::before { display: block; left: 3rem; right: auto; top: 2rem; bottom: 2rem; width: 6px; height: auto;
+      background: linear-gradient(180deg, transparent 3px, var(--magenta) 3px 9px, transparent 9px) 0 0 / 100% 12px no-repeat space; }
+    .parada { padding-left: 5rem; }
+    .parada__num { position: absolute; left: 0; top: 0; }
+    .parada__hora { margin-top: 0; }
+    .for__grid { grid-template-columns: 1fr; }
+  }
+</style>

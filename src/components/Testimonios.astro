@@ -1,0 +1,327 @@
+---
+// Testimonios (vive en /nosotros#testimonios): lo que ya organizaron los equipos detrás de
+// Hatun Joven y lo que cuentan quienes fueron. Textos y fotos en home.ts → testimonios.
+import KnitBand from './KnitBand.astro';
+import Quipu from './Quipu.astro';
+import Persona from './Persona.astro';
+import { testimonios, hero } from '../content/home';
+import { cells, type Motif } from './motifs';
+
+const { equipos, citas } = testimonios;
+const MARCAS: Motif[] = ['rombo', 'llama', 'flor', 'venado'];
+const marca = (i: number) => cells(MARCAS[i % MARCAS.length]);
+const idDe = (n: string) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+const eventos = equipos
+  .flatMap((e, i) => e.eventos.map((v) => ({ ...v, equipo: e.nombre, color: i })))
+  .sort((a, b) => a.mes.localeCompare(b.mes));
+const indice = (titulo: string) => eventos.findIndex((v) => v.titulo === titulo);
+const anios = eventos.map((v) => v.mes.slice(0, 4));
+// Collage de arriba: el primer evento de cada uno de los tres primeros equipos.
+const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
+---
+    <section class="ts-in wrap" id="testimonios" aria-labelledby="ts-t">
+      <div class="ts-in__txt">
+        <p><span class="cinta">Testimonios</span></p>
+        <h2 class="ts-in__t d" id="ts-t">{testimonios.titulo}</h2>
+        <p class="ts-in__bajada">{testimonios.bajada}</p>
+        <div class="ts-in__ctas">
+          <a class="btn btn--p" href={`/${hero.ctaPrimario.href}`} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+          <a class="btn btn--s" href={`/${hero.ctaSecundario.href}`} data-modal={hero.ctaSecundario.modal}>{hero.ctaSecundario.label}</a>
+        </div>
+      </div>
+
+      <div class="collage">
+        {collage.map((v, i) => (
+          <button class={`collage__f collage__f--${i}`} type="button" data-ampliar={indice(v.titulo)} aria-label={`Ver ${v.titulo} en grande`}>
+            <img src={v.imagen} alt="" width="960" height="720" decoding="async" />
+          </button>
+        ))}
+        <img class="collage__chuto" src="/img/chuto-rostro.webp" width="284" height="292" alt="" aria-hidden="true" />
+        <p class="collage__cifra d"><span><b>{eventos.length}</b> eventos</span><span><b>{equipos.length}</b> equipos</span><span>{anios[0]} a {anios.at(-1)}</span></p>
+      </div>
+    </section>
+
+    <KnitBand weave motifs={['rombo', 'llama', 'flor', 'venado']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
+    <Quipu eventos={eventos} equipos={equipos.map((e) => e.nombre)} />
+
+    <div class="ts-cuerpo">
+      <!-- Salta de equipo en equipo; se queda bajo la barra superior mientras se lee -->
+      <nav class="saltos" aria-label="En esta página">
+        <ul class="wrap">
+          {equipos.map((e, i) => (
+            <li><a href={`#${idDe(e.nombre)}`}>
+              <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true" shape-rendering="crispEdges">{marca(i).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>{e.nombre}
+            </a></li>
+          ))}
+          <li><a href="#cuentan">Lo que cuentan</a></li>
+        </ul>
+      </nav>
+
+      <div class="wrap equipos">
+        {equipos.map((e, i) => (
+          <section class:list={['equipo', { 'equipo--vuelta': i % 2 }]} id={idDe(e.nombre)} aria-labelledby={`${idDe(e.nombre)}-t`} data-salto>
+            <div class="equipo__txt">
+              <svg class="equipo__marca" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges">{marca(i).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>
+              <h2 class="equipo__t d" id={`${idDe(e.nombre)}-t`}>{e.nombre}</h2>
+              <p class="equipo__desc">{e.descripcion}</p>
+            </div>
+            {e.eventos.map((v, k) => (
+              <button class={`foto ${k ? 'foto--chica' : 'foto--grande'}`} type="button" data-ampliar={indice(v.titulo)}>
+                <span class="foto__marco">
+                  <img src={v.imagen} alt="" width="960" height="720" loading="lazy" decoding="async" />
+                </span>
+                <span class="foto__fecha d">{v.fecha}</span>
+                <span class="foto__t d">{v.titulo}</span>
+                <span class="foto__lugar">{v.lugar}</span>
+              </button>
+            ))}
+          </section>
+        ))}
+
+        <div class="sumate">
+          <p class="d">¿Tu equipo también mueve Jauja?</p>
+          <button class="btn btn--p" type="button" data-modal="comunidad">Súmate como comunidad</button>
+        </div>
+      </div>
+
+      <KnitBand dir="right" motifs={['greca', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
+
+      <section class="voces wrap" id="cuentan" aria-labelledby="voces-t" data-salto>
+        <header class="voces__hd">
+          <h2 class="voces__t d" id="voces-t">Lo que cuentan</h2>
+          <p>Toca a alguien y escucha su historia.</p>
+        </header>
+
+        <div class="globos">
+          {citas.map((c, i) => (
+            <div class="globo" id={`voz-${i}`} role="tabpanel" aria-labelledby={`quien-${i}`} hidden={i !== 0}>
+              <blockquote>{c.texto}</blockquote>
+              <p class="globo__quien"><strong>{c.nombre}</strong> <span>{c.detalle}</span></p>
+            </div>
+          ))}
+        </div>
+
+        <div class="gente" role="tablist" aria-label="Personas que dan su testimonio" style={`--n:${citas.length}`}>
+          {citas.map((c, i) => (
+            <button class="persona" type="button" role="tab" id={`quien-${i}`} aria-controls={`voz-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+              <span class="persona__n">{c.nombre}</span>
+              <Persona i={i} />
+            </button>
+          ))}
+        </div>
+
+        <div class="voces__pie">
+          <button class="btn btn--s" type="button" data-voz="-1" aria-label="Historia anterior">←</button>
+          <button class="btn btn--s" type="button" data-voz="1">Siguiente historia →</button>
+          <button class="voces__chat" type="button" data-chat>¿Dudas? Pregúntale al chat</button>
+        </div>
+      </section>
+    </div>
+
+<!-- Foto ampliada -->
+  <dialog class="ampliada" aria-label="Foto ampliada">
+    <figure>
+      <img alt="" />
+      <figcaption><strong class="d"></strong><span></span></figcaption>
+    </figure>
+    <button class="ampliada__b ampliada__x" type="button" data-foto="0" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+    <button class="ampliada__b ampliada__a" type="button" data-foto="-1" aria-label="Foto anterior">←</button>
+    <button class="ampliada__b ampliada__s" type="button" data-foto="1" aria-label="Foto siguiente">→</button>
+  </dialog>
+
+<script>
+  type Dato = Record<'titulo' | 'fecha' | 'lugar' | 'imagen' | 'equipo', string>;
+  const eventos = JSON.parse(document.getElementById('qp-datos')!.textContent!) as Dato[];
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Foto ampliada: se recorre en orden, con botones o flechas ----------
+  const dlg = document.querySelector<HTMLDialogElement>('.ampliada')!;
+  const img = dlg.querySelector('img')!;
+  let actual = 0;
+  const ver = (i: number) => {
+    actual = (i + eventos.length) % eventos.length;
+    const v = eventos[actual];
+    img.src = v.imagen; img.alt = v.titulo;
+    dlg.querySelector('figcaption strong')!.textContent = v.titulo;
+    dlg.querySelector('figcaption span')!.textContent = `${v.fecha} · ${v.lugar} · ${v.equipo}`;
+  };
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-ampliar]');
+    if (btn) { ver(Number(btn.dataset.ampliar)); dlg.showModal(); }
+  });
+  dlg.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-foto]');
+    if (e.target === dlg || b?.dataset.foto === '0') dlg.close();
+    else if (b) ver(actual + Number(b.dataset.foto));
+  });
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') ver(actual + 1);
+    if (e.key === 'ArrowLeft') ver(actual - 1);
+  });
+
+  // ---------- Voces: una historia a la vez ----------
+  const gente = [...document.querySelectorAll<HTMLButtonElement>('.persona')];
+  const globos = [...document.querySelectorAll<HTMLElement>('.globo')];
+  const zona = document.querySelector<HTMLElement>('.globos')!;
+  let voz = 0;
+  const hablar = (i: number) => {
+    voz = (i + gente.length) % gente.length;
+    gente.forEach((p, k) => { p.setAttribute('aria-selected', String(k === voz)); p.tabIndex = k === voz ? 0 : -1; });
+    globos.forEach((g, k) => (g.hidden = k !== voz));
+    zona.style.setProperty('--i', String(voz));
+  };
+  zona.style.setProperty('--n', String(gente.length));
+  gente.forEach((p, i) => p.addEventListener('click', () => hablar(i)));
+  document.querySelector<HTMLElement>('.gente')!.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    hablar(voz + (e.key === 'ArrowRight' ? 1 : -1));
+    gente[voz].focus();
+  });
+  document.querySelectorAll<HTMLElement>('[data-voz]').forEach((b) => b.addEventListener('click', () => hablar(voz + Number(b.dataset.voz))));
+
+  // ---------- Marca en la barra de saltos el equipo que se está viendo ----------
+  const saltos = new Map([...document.querySelectorAll<HTMLAnchorElement>('.saltos a')].map((a) => [a.hash.slice(1), a]));
+  const lista = document.querySelector<HTMLElement>('.saltos ul')!;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((en) => en.forEach((x) => {
+      const a = saltos.get(x.target.id);
+      if (!a) return;
+      if (!x.isIntersecting) { a.removeAttribute('aria-current'); return; }
+      a.setAttribute('aria-current', 'true');
+      lista.scrollTo({ left: a.offsetLeft - lista.clientWidth / 2 + a.offsetWidth / 2, behavior: quieto ? 'auto' : 'smooth' });
+    }), { rootMargin: '-45% 0px -54% 0px' });
+    document.querySelectorAll('[data-salto]').forEach((s) => io.observe(s));
+  }
+</script>
+
+<style>
+  /* Las ilustraciones de ejemplo son pixel art: se agrandan sin suavizar. Las fotos reales, normal. */
+  img[src^='/img/testimonios/'] { image-rendering: pixelated; }
+
+  /* ---------- Intro ---------- */
+  .ts-in { scroll-margin-top: 4rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2.5rem, 5vw, 5rem); align-items: center; padding-block: clamp(2rem, 4vw, 3.5rem) clamp(3.5rem, 6vw, 5.5rem); }
+  .ts-in__txt { display: grid; gap: clamp(1.1rem, 2vw, 1.6rem); justify-items: start; }
+  .ts-in__volver { font-weight: 700; text-decoration-color: var(--magenta); }
+  .ts-in__t { font-size: clamp(3.5rem, 7.4vw, 7.25rem); }
+  .ts-in__bajada { font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.45; max-width: 40ch; }
+  .ts-in__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; }
+  .ts-in__llegar { font-weight: 700; padding: 0.5rem 0.25rem; text-decoration-color: var(--magenta); }
+
+  .collage { position: relative; aspect-ratio: 1 / 0.94; }
+  .collage__f { all: unset; box-sizing: border-box; position: absolute; width: 62%; aspect-ratio: 4 / 3; border: 5px solid var(--indigo); border-radius: 1rem; overflow: hidden; cursor: zoom-in; box-shadow: 0 18px 34px -18px rgb(29 17 134 / 0.65); transform: rotate(var(--r)); transition: transform 0.4s var(--ease); }
+  .collage__f img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .collage__f--0 { left: 0; top: 4%; --r: -5deg; z-index: 1; }
+  .collage__f--1 { right: 0; top: 26%; --r: 4deg; z-index: 2; }
+  .collage__f--2 { left: 7%; bottom: 4%; --r: -2deg; z-index: 3; }
+  .collage__f:hover, .collage__f:focus-visible { transform: rotate(0deg) scale(1.04); z-index: 5; }
+  .collage__f:focus-visible { outline: 3px solid var(--magenta); outline-offset: 4px; }
+  .collage__chuto { position: absolute; right: 9%; top: -2%; width: 27%; height: auto; transform: rotate(8deg); animation: asoma 0.8s var(--ease) both; }
+  .collage__cifra { position: absolute; right: 0; bottom: 5%; z-index: 4; padding: 0.7em 0.8em 0.5em; border-radius: 0.3rem; background: var(--indigo); color: var(--marfil); font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.1; transform: rotate(3deg); pointer-events: none; }
+  .collage__cifra b { font-weight: 400; color: var(--verde); }
+  .collage__cifra span { display: block; }
+  @keyframes asoma { from { transform: translateY(30%) rotate(0deg); opacity: 0; } }
+
+  /* ---------- Saltos ---------- */
+  .saltos { position: sticky; top: 4.75rem; z-index: 30; background: var(--marfil); border-bottom: 2px dashed rgb(42 27 180 / 0.3); }
+  .saltos ul { position: relative; list-style: none; padding: 0.65rem 0; display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+  .saltos a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background-color 0.2s, color 0.2s; }
+  .saltos a:focus-visible { outline-offset: -3px; border-radius: 999px; }
+  .saltos svg { fill: var(--magenta); flex: none; }
+  .saltos a:hover { background: var(--marfil-hondo); }
+  .saltos a[aria-current] { background: var(--indigo); color: var(--marfil); }
+  .saltos a[aria-current] svg { fill: var(--verde); }
+
+  /* ---------- Equipos ---------- */
+  .equipos { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(5rem, 10vw, 9rem); padding-block: clamp(3.5rem, 7vw, 6rem) clamp(4rem, 8vw, 7rem); }
+  .equipo { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 2vw, 2rem); scroll-margin-top: 4.5rem; }
+  .equipo__txt { position: relative; isolation: isolate; grid-column: 1 / span 5; display: grid; gap: 1rem; align-content: start; padding-top: clamp(1rem, 3vw, 2.5rem); }
+  .equipo__marca { position: absolute; z-index: -1; left: -1.5rem; top: -1.5rem; width: clamp(9rem, 17vw, 16rem); fill: var(--marfil-hondo); }
+  .equipo__t { font-size: clamp(2.75rem, 5vw, 4.75rem); }
+  .equipo__desc { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.45; max-width: 30ch; }
+  .foto { all: unset; box-sizing: border-box; position: relative; display: grid; gap: 0.35rem; align-content: start; cursor: zoom-in; }
+  .foto--grande { grid-column: 6 / -1; grid-row: 1 / span 2; }
+  .foto--chica { grid-column: 1 / span 4; align-self: end; }
+  .equipo--vuelta .equipo__txt { grid-column: 8 / -1; grid-row: 1; padding-left: 1rem; }
+  .equipo--vuelta .foto--grande { grid-column: 1 / span 7; grid-row: 1 / span 2; }
+  .equipo--vuelta .foto--chica { grid-column: 9 / -1; grid-row: 2; }
+  .foto__marco { display: block; aspect-ratio: 4 / 3; border: 4px solid var(--indigo); border-radius: 1rem; overflow: hidden; background: var(--marfil-hondo); box-shadow: 0 16px 32px -20px rgb(29 17 134 / 0.6); transition: transform 0.35s var(--ease); }
+  .foto__marco img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease); }
+  .foto__fecha { position: absolute; left: -0.5rem; top: -0.9rem; padding: 0.5em 0.7em 0.32em; border-radius: 0.3rem; background: var(--indigo); color: var(--marfil); font-size: clamp(1rem, 1.5vw, 1.35rem); transform: rotate(-4deg); }
+  .foto__t { margin-top: 0.7rem; font-size: clamp(1.4rem, 2.2vw, 2rem); }
+  .foto__lugar { font-weight: 700; }
+  .foto:hover .foto__marco img { transform: scale(1.05); }
+  .foto:hover .foto__marco { transform: rotate(-0.6deg); }
+  .foto:focus-visible { outline: 3px solid var(--magenta); outline-offset: 6px; border-radius: 1rem; }
+
+  .sumate { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; padding-top: clamp(1.75rem, 3vw, 2.5rem); border-top: 3px dashed rgb(42 27 180 / 0.3); }
+  .sumate p { font-size: clamp(1.75rem, 3.6vw, 3.25rem); }
+
+  /* ---------- Voces ---------- */
+  .voces { padding-block: clamp(3.5rem, 7vw, 6rem); scroll-margin-top: 3.5rem; }
+  .voces__hd { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 2rem; margin-bottom: clamp(1.75rem, 3vw, 2.5rem); font-size: clamp(1.15rem, 1.6vw, 1.4rem); }
+  .voces__t { font-size: clamp(2.75rem, 6.5vw, 6rem); }
+  .globos { position: relative; margin-bottom: 32px; }
+  /* Globo con esquinas en escalones de 8 px, como el tejido. */
+  .globo {
+    min-height: clamp(15rem, 24vw, 21rem); display: grid; align-content: center; gap: clamp(1.25rem, 2.5vw, 2rem);
+    padding: clamp(1.75rem, 4vw, 4rem); background: var(--indigo); color: var(--marfil);
+    clip-path: polygon(0 16px, 8px 16px, 8px 8px, 16px 8px, 16px 0, calc(100% - 16px) 0, calc(100% - 16px) 8px, calc(100% - 8px) 8px, calc(100% - 8px) 16px, 100% 16px, 100% calc(100% - 16px), calc(100% - 8px) calc(100% - 16px), calc(100% - 8px) calc(100% - 8px), calc(100% - 16px) calc(100% - 8px), calc(100% - 16px) 100%, 16px 100%, 16px calc(100% - 8px), 8px calc(100% - 8px), 8px calc(100% - 16px), 0 calc(100% - 16px));
+  }
+  .globo > * { animation: habla 0.45s var(--ease); }
+  .globo blockquote { margin: 0; font: 400 clamp(1.65rem, 3.6vw, 3.25rem)/1.15 var(--display); letter-spacing: 0.01em; text-transform: uppercase; text-wrap: balance; }
+  .globo__quien { font-size: clamp(1.1rem, 1.5vw, 1.3rem); }
+  .globo__quien strong { color: var(--verde); margin-right: 0.4rem; }
+  /* Cola del globo: se mueve hasta quien habla. */
+  .globos::after { content: ''; position: absolute; top: calc(100% - 1px); left: calc((var(--i, 0) + 0.5) / var(--n, 5) * 100% - 20px); width: 40px; height: 32px; background: var(--indigo); clip-path: polygon(0 0, 40px 0, 40px 8px, 32px 8px, 32px 16px, 24px 16px, 24px 32px, 16px 32px, 16px 16px, 8px 16px, 8px 8px, 0 8px); transition: left 0.4s var(--ease); }
+  .gente { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; padding-bottom: 8px; background: linear-gradient(90deg, var(--magenta) 0 8px, transparent 8px) 0 100% / 16px 8px repeat-x; }
+  .persona { all: unset; box-sizing: border-box; display: grid; justify-items: center; gap: 0.5rem; cursor: pointer; padding-top: 1rem; }
+  .persona :global(svg) { display: block; width: min(88%, clamp(3.5rem, 9vw, 8.5rem)); height: auto; transform-origin: 50% 100%; transition: transform 0.3s var(--ease); }
+  .persona__n { font-weight: 700; padding: 0.15rem 0.75rem; border-radius: 999px; white-space: nowrap; transition: background-color 0.2s, color 0.2s; }
+  .persona:hover :global(svg) { transform: translateY(-6px); }
+  .persona[aria-selected='true'] :global(svg) { transform: scale(1.14); animation: salta 0.5s var(--ease); }
+  .persona[aria-selected='true'] .persona__n { background: var(--indigo); color: var(--marfil); margin-bottom: 0.9rem; }
+  .persona:focus-visible { outline: 3px solid var(--magenta); outline-offset: -2px; border-radius: 8px; }
+  .voces__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.75rem; }
+  .voces__chat { margin-left: auto; padding: 0.6rem 0; border: 0; background: none; color: var(--indigo); font: 700 1.1rem var(--texto); text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; cursor: pointer; }
+  @keyframes habla { from { opacity: 0; transform: translateY(0.6rem); } }
+  @keyframes salta { 0% { transform: scale(1.14); } 40% { transform: scale(1.1, 1.2) translateY(-14px); } 100% { transform: scale(1.14); } }
+
+  /* ---------- Foto ampliada ---------- */
+  .ampliada { margin: auto; padding: 0; border: 4px solid var(--indigo); border-radius: 1.25rem; background: var(--marfil); color: var(--indigo); width: 100%; max-width: min(64rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; }
+  .ampliada::backdrop { background: rgb(29 17 134 / 0.8); }
+  .ampliada figure { margin: 0; }
+  .ampliada img { display: block; width: 100%; height: auto; max-height: 70dvh; object-fit: contain; background: var(--indigo-hondo); }
+  .ampliada figcaption { display: grid; gap: 0.3rem; padding: 1rem 9rem 1.1rem 1.25rem; font-weight: 700; }
+  .ampliada figcaption strong { font-size: clamp(1.4rem, 2.4vw, 2rem); font-weight: 400; }
+  .ampliada__b { position: absolute; width: 3rem; height: 3rem; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--indigo); color: var(--marfil); font: 700 1.4rem/1 var(--texto); cursor: pointer; }
+  .ampliada__b:hover { background: var(--magenta); }
+  .ampliada__x { top: 0.75rem; right: 0.75rem; }
+  .ampliada__a { bottom: 1rem; right: 4.75rem; }
+  .ampliada__s { bottom: 1rem; right: 1rem; }
+
+  @media (max-width: 900px) {
+    .ts-in { grid-template-columns: minmax(0, 1fr); }
+    .collage { max-width: 34rem; width: 100%; margin-inline: auto; }
+    .equipo__txt, .foto--grande, .foto--chica,
+    .equipo--vuelta .equipo__txt, .equipo--vuelta .foto--grande, .equipo--vuelta .foto--chica { grid-column: 1 / -1; grid-row: auto; padding-left: 0; }
+    .equipo { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 2.25rem; scroll-margin-top: 5.5rem; }
+    .equipo__marca { left: auto; right: 0; top: -0.5rem; }
+    .foto--chica { width: 82%; justify-self: end; }
+    .equipo--vuelta .foto--chica { justify-self: start; }
+    .foto__fecha { left: 0.5rem; }
+  }
+  @media (max-width: 640px) {
+    .ts-in__ctas .btn { flex: 1 1 auto; }
+    .persona__n { font-size: 0.85rem; padding-inline: 0.3rem; }
+    .voces__chat { margin-left: 0; }
+    .equipos { gap: 4.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .collage__chuto, .globo > *, .persona[aria-selected='true'] :global(svg) { animation: none; }
+    .globos::after, .foto__marco, .foto__marco img, .collage__f, .persona :global(svg) { transition: none; }
+  }
+</style>
