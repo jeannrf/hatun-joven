@@ -1,11 +1,12 @@
 ---
+// Página /nosotros. El resumen del Home está en Resumen.astro.
 import { nosotros } from '../content/home';
 import Redes from './Redes.astro';
 const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)', 'var(--indigo)'];
 ---
 <section class="nos" id="nosotros" aria-labelledby="nos-t">
   <div class="wrap nos__in">
-    <h2 class="nos__t d" id="nos-t">{nosotros.titulo.split(/(?<=\.)\s+/).map((f) => <span>{f}</span>)}</h2>
+    <h1 class="nos__t d" id="nos-t">{nosotros.titulo.split(/(?<=\.)\s+/).map((f) => <span>{f}</span>)}</h1>
     <div class="nos__txt">
       <p>{nosotros.texto}</p>
       <div class="nos__redes">
@@ -13,7 +14,8 @@ const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--mage
         <Redes etiquetas />
       </div>
     </div>
-
+  </div>
+  <div class="wrap nos__in nos__extra">
     <div class="puente">
       <p class="puente__intro">{nosotros.puenteIntro}</p>
       <ul class="puente__campos">
@@ -34,7 +36,8 @@ const colores = ['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--mage
 </section>
 
 <style>
-  .nos { padding-block: clamp(5rem, 10vw, 10rem); }
+  .nos { padding-block: clamp(3rem, 7vw, 6rem) clamp(5rem, 10vw, 10rem); }
+  .nos__extra { margin-top: clamp(3rem, 6vw, 5.5rem); }
   .nos__in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); row-gap: clamp(3rem, 6vw, 5.5rem); }
   .nos__t { grid-column: 1 / span 7; font-size: clamp(2.5rem, 5.2vw, 5rem); }
   .nos__t span { display: block; }

@@ -20,6 +20,7 @@ El panel es ahora el **Event Management Hub**: ponentes, participantes, postulac
 - **Ordenar** pulsando el título de cualquier columna.
 - **Contactar:** el celular abre WhatsApp y el correo abre un mensaje nuevo.
 - **Exportar a Excel:** descarga lo que se ve en pantalla (pestaña, filtro y búsqueda) en `.csv` (separado por `;`, se abre bien en Excel en español).
+- **Ver detalles** de cualquier registro (inscripción, sponsor, comunidad o ponente): abre un panel lateral con todos sus campos, incluido el mensaje completo.
 - **Borrar** un registro (pide confirmación en una ventana y no se puede deshacer).
 - **Actualizar** para traer los registros más nuevos, y **Salir** para cerrar la sesión.
 

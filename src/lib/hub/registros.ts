@@ -21,7 +21,7 @@ import {
   pintarTodo,
   type Datos,
 } from './vivo';
-import { confirmar, toast } from './ui';
+import { confirmar, toast, verDetalles, type Detalle } from './ui';
 
 type Col = { t: string; v: (r: Registro) => string; tipo?: 'wsp' | 'mail' | 'largo'; orden?: (r: Registro) => number | string };
 
@@ -204,6 +204,8 @@ const colsInscripciones: Col[] = [
   { t: 'Edad', v: (r) => txt(r.edad), orden: edadDe },
   { t: 'Colegio o institución', v: (r) => txt(r.colegio) },
   { t: 'Celular', v: (r) => txt(r.celular), tipo: 'wsp' },
+  // Cuenta de Google con la que se inscribió (las inscripciones anteriores a las cuentas no la tienen).
+  { t: 'Cuenta (Google)', v: (r) => txt(r.correo), tipo: 'mail' },
   { t: 'Comparte con aliados', v: (r) => (r.compartirAliados ? 'Sí' : 'No') },
   { t: 'Adulto responsable', v: (r) => (edadDe(r) < 14 ? (r.autorizacionAdulto ? 'Sí' : 'No') : '—') },
 ];
@@ -278,9 +280,11 @@ export function montarTabla(sec: HTMLElement) {
         tr.append(td);
       }
       const td = document.createElement('td'); td.className = 'hb-acc';
+      const ver = document.createElement('button'); ver.type = 'button'; ver.className = 'hb-editar'; ver.textContent = 'Ver detalles';
+      ver.addEventListener('click', () => detalles(r));
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
       b.addEventListener('click', () => quitar(r));
-      td.append(b); tr.append(td);
+      td.append(ver, b); tr.append(td);
       tbody.append(tr);
     }
     if (!lista.length) {
@@ -291,6 +295,24 @@ export function montarTabla(sec: HTMLElement) {
     }
     const total = datos ? datos.inscripciones.length : 0;
     estado.textContent = lista.length !== total ? `Mostrando ${lista.length} de ${total}.` : `${total} registro${total === 1 ? '' : 's'}.`;
+  }
+
+  function detalles(r: Registro) {
+    const campos: Detalle[] = cols.map((c) => ({ label: c.t, valor: c.v(r), tipo: c.tipo }));
+    campos.splice(
+      1,
+      1,
+      { label: 'Nombres', valor: txt(r.nombres) },
+      { label: 'Apellido paterno', valor: txt(r.apellidoPaterno) },
+      { label: 'Apellido materno', valor: txt(r.apellidoMaterno) },
+    );
+    campos.push({ label: 'Aceptó la política de privacidad', valor: r.consentimiento ? 'Sí' : 'No' });
+    verDetalles({
+      titulo: nombreCompleto(r),
+      subtitulo: 'Inscripción',
+      campos,
+      acciones: [{ texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(r) }],
+    });
   }
 
   async function quitar(r: Registro) {

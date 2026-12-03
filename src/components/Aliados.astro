@@ -40,6 +40,7 @@ const motivos = Object.fromEntries(
               </div>
               <p class="rol-card__tag">{cat.etiquetaCorta}</p>
               <h4 class="rol-card__t d">{cat.titulo}</h4>
+              <p class="rol-card__base-desc">{cat.descripcion}</p>
               <p class="rol-card__pista" aria-hidden="true">
                 <span class="rol-card__pista-desk">Pasa el cursor para ver el rol</span>
                 <span class="rol-card__pista-mob">Toca para ver el rol</span>
@@ -110,9 +111,9 @@ const motivos = Object.fromEntries(
 </script>
 
 <style>
-  .ali { padding-block: clamp(5rem, 10vw, 9rem); }
+  .ali { padding-block: clamp(3rem, 6vw, 5rem) clamp(4.5rem, 9vw, 8rem); }
   .ali__in { display: grid; gap: clamp(2.5rem, 5vw, 4rem); }
-  .ali__hd { display: grid; gap: 1.25rem; max-width: 52rem; }
+  .ali__hd { display: grid; gap: 1.1rem; max-width: 52rem; padding-top: clamp(2rem, 4vw, 3rem); border-top: 3px dashed rgb(42 27 180 / 0.3); }
   .ali__t { font-size: clamp(2.75rem, 6vw, 5.5rem); }
   .ali__bajada { font-size: clamp(1.2rem, 1.8vw, 1.6rem); line-height: 1.4; max-width: 40ch; }
 
@@ -138,7 +139,7 @@ const motivos = Object.fromEntries(
   .rol-card {
     grid-column: span 2;
     position: relative;
-    min-height: 19rem;
+    min-height: 21rem;
     border: 3px solid var(--indigo);
     border-radius: 1rem;
     background: #fffdf8;
@@ -184,6 +185,11 @@ const motivos = Object.fromEntries(
   .rol-card__t {
     font-size: clamp(1.65rem, 2.5vw, 2.25rem);
     line-height: 0.96;
+  }
+  .rol-card__base-desc {
+    font-size: 0.98rem;
+    line-height: 1.48;
+    color: rgb(42 27 180 / 0.88);
   }
   .rol-card__pista {
     margin-top: auto;
@@ -290,13 +296,16 @@ const motivos = Object.fromEntries(
     .rol-card:nth-child(5) { grid-column: 1 / -1; min-height: 16.5rem; }
   }
 
+  @media (max-width: 900px) {
+    .ali__hd { text-align: center; justify-items: center; margin-inline: auto; }
+  }
+
   @media (max-width: 760px) {
     .metas { grid-template-columns: 1fr; text-align: center; }
     .metas li, .metas li:first-child { padding: 1.5rem 0 0; justify-items: center; }
     .metas li + li { margin-top: 1.25rem; }
     .metas li + li::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 6px;
       background: linear-gradient(90deg, transparent 3px, var(--magenta) 3px 9px, transparent 9px) 0 0 / 12px 100% space no-repeat; }
-    .ali__hd { text-align: center; justify-items: center; margin-inline: auto; }
     .metas__t { margin-inline: auto; }
     .ali__roles-hd { justify-content: center; text-align: center; }
   }

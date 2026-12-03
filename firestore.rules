@@ -4,8 +4,28 @@ rules_version = '2';
 // Modelo de datos asumido (Hatun Joven)
 // ===============================================================
 //
-// Colección: inscripciones/{id}
-//   - Registro público de participantes (solo creación pública; lectura y borrado en /admin).
+// Colección: participantes/{uid}
+//   - Perfil de cada asistente con cuenta de Google (lectura y escritura solo por su dueño; lectura por /admin; sin borrado).
+//   - Campos:
+//     * nombres: string (1..80)
+//     * apellidoPaterno: string (1..60)
+//     * apellidoMaterno: string (1..60)
+//     * edad: int (1..120)
+//     * colegio: string (1..120)
+//     * celular: string (1..20)
+//     * correo: string (== request.auth.token.email)
+//     * consentimiento: bool (siempre true)
+//     * actualizado: timestamp (request.time)
+//
+// Colección: inscripciones/{eventoId}_{uid}
+//   - Inscripción al evento con cuenta de Google (una por persona y evento; sin edición; lectura por su dueño o /admin; borrado solo por /admin con trazabilidad en `historial`).
+//   - Campos:
+//     * nombres, apellidoPaterno, apellidoMaterno, edad, colegio, celular, correo, consentimiento (mismos límites que `participantes`)
+//     * uid: string (== request.auth.uid) — inmutable
+//     * eventoId: string (actualmente 'hj-2027') — inmutable
+//     * compartirAliados: bool (opcional, default false)
+//     * autorizacionAdulto: bool (opcional, default false; requerido en formulario para menores de 14)
+//     * creado: timestamp (request.time) — inmutable
 //
 // Colección: aliados/{id}
 //   - Postulación pública de aliados con esquema escalable por categoría y flujo editorial en /admin.
@@ -34,6 +54,8 @@ rules_version = '2';
 
 // La web solo puede CREAR registros válidos. Solo la cuenta del panel /admin puede leerlos,
 // borrarlos y actualizar el estado editorial de aliados (así como gestionar ponentes).
+// Asistentes: entran con Google; cada uno lee y escribe solo su perfil (`participantes/{uid}`)
+// y lee solo su inscripción (`inscripciones/{eventoId}_{uid}`).
 // Trazabilidad: todo cambio hecho desde /admin debe crear, en el mismo batch, su entrada en
 // `historial`. Sin esa entrada el cambio se rechaza, y el historial no se edita ni se borra.
 service cloud.firestore {
@@ -50,13 +72,34 @@ service cloud.firestore {
     }
     // Panel /admin: solo la cuenta del equipo puede leer, moderar y borrar registros.
     function esAdmin() {
-      return request.auth != null && request.auth.token.email == 'admin@hatun-joven.web.app';
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email == 'admin@hatun-joven.web.app';
+    }
+    // Asistente autenticado con Google (cualquier cuenta válida distinta de /admin).
+    function esAsistente() {
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email != 'admin@hatun-joven.web.app';
     }
     function ruta(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
     // Un borrado solo pasa si en el mismo batch se crea historial/borrar_<col>_<id>.
     function borradoConHistorial(col, id) {
       let h = ruta('historial', 'borrar_' + col + '_' + id);
       return !exists(h) && existsAfter(h);
+    }
+
+    // Datos personales comunes al perfil y a la inscripción.
+    function datosPersona(d) {
+      return texto(d.nombres, 80)
+        && texto(d.apellidoPaterno, 60)
+        && texto(d.apellidoMaterno, 60)
+        && d.edad is int && d.edad >= 1 && d.edad <= 120
+        && texto(d.colegio, 120)
+        && celularPeru(d.celular)
+        && d.correo == request.auth.token.email
+        && d.consentimiento == true;
     }
 
     // Validación por categoría del mapa `detalles_categoria` de una postulación de aliado.
@@ -157,25 +200,58 @@ service cloud.firestore {
         && existsAfter(ruta('historial', d.cambio));
     }
 
-    // RF-04: inscripción de participantes. Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
+    // Perfil del asistente: solo su dueño lo lee y lo escribe; el equipo lo lee desde /admin.
+    match /participantes/{uid} {
+      allow read: if esAdmin() || (esAsistente() && request.auth.uid == uid);
+      allow create, update: if esAsistente() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
+            'consentimiento', 'actualizado'])
+        && datosPersona(request.resource.data)
+        && request.resource.data.actualizado == request.time;
+      allow delete: if false;
+    }
+
+    // RF-04: inscripción al evento (pública directa o con cuenta desde /cuenta). No se edita.
+    // Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
     match /inscripciones/{id} {
-      allow create: if request.resource.data.keys().hasOnly([
-            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-            'compartirAliados', 'autorizacionAdulto', 'creado'])
-        && texto(request.resource.data.nombres, 80)
-        && texto(request.resource.data.apellidoPaterno, 60)
-        && texto(request.resource.data.apellidoMaterno, 60)
-        && request.resource.data.edad is int
-        && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
-        && texto(request.resource.data.colegio, 120)
-        && celularPeru(request.resource.data.celular)
-        && request.resource.data.consentimiento == true
-        // Autorización opcional para compartir con aliados (ver /privacidad).
-        && request.resource.data.get('compartirAliados', false) is bool
-        // Menores de 14: un adulto responsable sabe que asiste (lo marca el formulario).
-        && request.resource.data.get('autorizacionAdulto', false) is bool
-        && request.resource.data.creado == request.time;
-      allow read: if esAdmin();
+      allow create: if (
+          // 1. Inscripción pública directa (sin login con Google).
+          request.resource.data.keys().hasOnly([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+              'compartirAliados', 'autorizacionAdulto', 'creado'])
+          && texto(request.resource.data.nombres, 80)
+          && texto(request.resource.data.apellidoPaterno, 60)
+          && texto(request.resource.data.apellidoMaterno, 60)
+          && request.resource.data.edad is int
+          && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
+          && texto(request.resource.data.colegio, 120)
+          && celularPeru(request.resource.data.celular)
+          && request.resource.data.consentimiento == true
+          // Autorización opcional para compartir con aliados (ver /privacidad).
+          && request.resource.data.get('compartirAliados', false) is bool
+          // Menores de 14: un adulto responsable sabe que asiste (lo marca el formulario).
+          && request.resource.data.get('autorizacionAdulto', false) is bool
+          && request.resource.data.creado == request.time
+        ) || (
+          // 2. Inscripción autenticada desde /cuenta (una por persona: el id es <evento>_<uid>).
+          esAsistente()
+          && request.resource.data.keys().hasOnly([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+              'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.eventoId == 'hj-2027'
+          && id == request.resource.data.eventoId + '_' + request.auth.uid
+          && datosPersona(request.resource.data)
+          && request.resource.data.get('compartirAliados', false) is bool
+          && request.resource.data.get('autorizacionAdulto', false) is bool
+          && request.resource.data.creado == request.time
+        );
+      // Cada asistente ve solo la suya (también en consultas filtradas por uid). Pedir la propia antes de
+      // inscribirse (aún no existe) también se permite: así la web sabe si ya está inscrito.
+      allow read: if esAdmin() || (esAsistente() && (
+        (resource == null && id == 'hj-2027_' + request.auth.uid)
+        || (resource != null && resource.data.uid == request.auth.uid)));
       allow delete: if esAdmin() && borradoConHistorial('inscripciones', id);
       allow update: if false;
     }

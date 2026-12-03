@@ -40,17 +40,20 @@ Región: **`southamerica-west1` (Santiago)**.
 
 | Quién | Puede |
 | --- | --- |
-| Cualquier visitante | **Crear** registros, solo con los campos permitidos, largos válidos, edad válida (1–120) y consentimiento |
-| Cuenta del panel (`admin@hatun-joven.web.app`) | **Leer y borrar** registros |
-| Nadie | Editar registros, ni leer o escribir otras colecciones |
+| Cualquier visitante | **Crear** postulaciones de aliados, solo con los campos permitidos, largos válidos y consentimiento |
+| Asistente con cuenta (Google) | **Inscribirse una vez** por evento (id `hj-2027_<uid>`), **leer solo su inscripción** y **leer y editar solo su perfil** (`participantes/<uid>`) |
+| Cuenta del panel (`admin@hatun-joven.web.app`) | **Leer y borrar** registros; leer perfiles |
+| Nadie | Editar inscripciones, ni leer o escribir otras colecciones |
 
 Si se agrega o cambia un campo en un formulario, **hay que actualizar las reglas** o Firestore rechazará el envío. Publicar reglas: `firebase deploy --only firestore:rules`.
 
 ## Authentication
 
-- Método activo: correo/contraseña, usado solo por el panel.
-- Única cuenta: `admin@hatun-joven.web.app` (identificador interno, no es un buzón).
-- Recomendado: Authentication → Configuración → Acciones del usuario → desactivar **«Habilitar la creación (registro)»**.
+- **Correo/contraseña:** solo para el panel. Única cuenta: `admin@hatun-joven.web.app` (identificador interno, no es un buzón).
+- **Google:** para los asistentes (página `/cuenta` e inscripción). Se activa en Authentication → Método de acceso → Google, con el correo de asistencia del equipo.
+- **Dominios autorizados** (Authentication → Configuración): deben estar `hatun-joven.web.app`, `hatun-joven.firebaseapp.com` y `localhost`; agregar el dominio propio cuando exista.
+- **No** desactivar «Habilitar la creación (registro)» en Acciones del usuario: con eso activado, ningún asistente nuevo podría entrar con Google.
+- La sesión del Hub (`src/lib/admin.ts`) solo acepta la cuenta del panel: un asistente con sesión de Google que abra `/admin` ve el acceso del equipo, no el panel.
 
 ## Para más adelante
 

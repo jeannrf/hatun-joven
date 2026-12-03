@@ -1,8 +1,6 @@
 ---
-// Modal unificado de inscripción con bifurcación visual:
-// Paso 1: Selector de Perfil (Participante vs Aliado)
-// Paso 2A: Formulario intacto de Participante + recuadro lateral "Nota:" (2 columnas)
-// Paso 2B: Formulario dinámico de Aliado (3 bloques) con preselección de categoría
+// Modales directos de inscripción (Participantes) y postulación (Aliados).
+// Sin selector intermedio: «Inscríbete» abre #modal-inscripcion y «Sé aliado» (o cualquier tarjeta) abre #modal-aliado.
 import KnitBand from './KnitBand.astro';
 import FormAliado from './FormAliado.astro';
 import { modales } from '../content/home';
@@ -10,188 +8,151 @@ import { NOTA_PARTICIPANTE_TEXTO } from '../content/aliados';
 import { cells } from './motifs';
 
 const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
-const motivoParticipante = cells('llama');
-const motivoAliado = cells('rombo');
 const motivoNota = cells('flor');
 ---
-<dialog class="modal" id="modal-inscripcion" aria-labelledby="mi-selector-t" data-modo="selector">
+<!-- Inscripción directa de Participantes (2 columnas: formulario a8b7792 + Nota lateral) -->
+<dialog class="modal modal--participante" id="modal-inscripcion" aria-labelledby="mi-t">
   <div class="modal__band">
     <KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} />
   </div>
-
   <div class="modal__in">
-    <!-- PASO 1: SELECTOR DE PERFIL -->
-    <div class="modal__vista" data-vista="selector">
-      <header class="modal__hd">
-        <h2 class="modal__t d" id="mi-selector-t">{modales.selector.titulo}</h2>
-        <p class="modal__bajada">{modales.selector.bajada}</p>
-        <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
-      </header>
+    <header class="modal__hd">
+      <h2 class="modal__t d" id="mi-t">{modales.inscripcion.titulo}</h2>
+      <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
+    </header>
 
-      <div class="selector-grid">
-        <button type="button" class="selector-card selector-card--part" data-ir="participante">
-          <div class="selector-card__top">
-            <svg viewBox="0 0 10 10" width="44" height="44" aria-hidden="true" shape-rendering="crispEdges">
-              {motivoParticipante.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
-            </svg>
-            <span class="selector-card__badge">Asistentes · Jóvenes</span>
-          </div>
-          <span class="selector-card__t d">{modales.selector.participante.titulo}</span>
-          <span class="selector-card__txt">{modales.selector.participante.bajada}</span>
-          <span class="selector-card__cta">Continuar como participante <span aria-hidden="true">→</span></span>
-        </button>
+    <div class="participante-grid" data-contenido-participante>
+      <form class="form" data-form="inscripciones" novalidate>
+        <div class="campo campo--full">
+          <label for="i-nombres">Nombres</label>
+          <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
+          <p class="campo__error" id="i-nombres-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-paterno">Apellido paterno</label>
+          <input id="i-paterno" name="apellidoPaterno" autocomplete="family-name" required maxlength="60" />
+          <p class="campo__error" id="i-paterno-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-materno">Apellido materno</label>
+          <input id="i-materno" name="apellidoMaterno" autocomplete="additional-name" required maxlength="60" />
+          <p class="campo__error" id="i-materno-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-edad">Edad</label>
+          <input id="i-edad" name="edad" type="number" inputmode="numeric" min="1" max="120" required />
+          <p class="campo__error" id="i-edad-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-celular">Celular (WhatsApp)</label>
+          <input id="i-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
+          <p class="campo__error" id="i-celular-e" aria-live="polite"></p>
+        </div>
+        <div class="campo campo--full">
+          <label for="i-colegio">Colegio o institución</label>
+          <input id="i-colegio" name="colegio" autocomplete="organization" required maxlength="120" />
+          <p class="campo__error" id="i-colegio-e" aria-live="polite"></p>
+        </div>
 
-        <button type="button" class="selector-card selector-card--ali" data-ir="aliado">
-          <div class="selector-card__top">
-            <svg viewBox="0 0 10 10" width="44" height="44" aria-hidden="true" shape-rendering="crispEdges">
-              {motivoAliado.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
-            </svg>
-            <span class="selector-card__badge">Sponsors · Medios · Speakers</span>
-          </div>
-          <span class="selector-card__t d">{modales.selector.aliado.titulo}</span>
-          <span class="selector-card__txt">{modales.selector.aliado.bajada}</span>
-          <span class="selector-card__cta">Continuar como aliado <span aria-hidden="true">→</span></span>
-        </button>
-      </div>
+        <div class="check campo--full">
+          <input id="i-consentimiento" name="consentimiento" type="checkbox" required />
+          <label for="i-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y acepto las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de participación</a>.</label>
+          <p class="campo__error" id="i-consentimiento-e" aria-live="polite"></p>
+        </div>
+        <!-- Solo se muestra si la edad es menor de 14. -->
+        <div class="check campo--full" id="i-adulto-wrap" hidden>
+          <input id="i-adulto" name="autorizacionAdulto" type="checkbox" required />
+          <label for="i-adulto">{modales.autorizacionAdulto}</label>
+          <p class="campo__error" id="i-adulto-e" aria-live="polite"></p>
+        </div>
+        <div class="check campo--full">
+          <input id="i-compartir" name="compartirAliados" type="checkbox" />
+          <label for="i-compartir">{modales.compartirAliados}</label>
+        </div>
+        <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="form__pie campo--full">
+          <button class="btn btn--p" type="submit">Inscribirme</button>
+          <p class="form__estado" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <!-- Recuadro lateral "Nota:" (desktop: derecha; móvil: arriba) -->
+      <aside class="nota-participante" aria-label="Nota sobre participación">
+        <div class="nota-participante__hd">
+          <svg viewBox="0 0 10 10" width="28" height="28" aria-hidden="true" shape-rendering="crispEdges">
+            {motivoNota.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
+          </svg>
+          <h3 class="nota-participante__t d">Nota:</h3>
+        </div>
+        <p class="nota-participante__txt">{NOTA_PARTICIPANTE_TEXTO}</p>
+      </aside>
     </div>
 
-    <!-- PASO 2A: PARTICIPANTE (Layout de 2 columnas + formulario existente intacto) -->
-    <div class="modal__vista" data-vista="participante" hidden>
-      <header class="modal__hd">
-        <button type="button" class="modal__volver" data-ir="selector">← Cambiar perfil</button>
-        <h2 class="modal__t d" id="mi-t">{modales.inscripcion.titulo}</h2>
-        <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
-      </header>
-
-      <div class="participante-grid" data-contenido-participante>
-        <!-- Formulario existente de Participante: estructura, campos, nombres y validaciones intactos -->
-        <form class="form" data-form="inscripciones" novalidate>
-          <div class="campo campo--full">
-            <label for="i-nombres">Nombres</label>
-            <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
-            <p class="campo__error" id="i-nombres-e" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="i-paterno">Apellido paterno</label>
-            <input id="i-paterno" name="apellidoPaterno" autocomplete="family-name" required maxlength="60" />
-            <p class="campo__error" id="i-paterno-e" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="i-materno">Apellido materno</label>
-            <input id="i-materno" name="apellidoMaterno" autocomplete="additional-name" required maxlength="60" />
-            <p class="campo__error" id="i-materno-e" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="i-edad">Edad</label>
-            <input id="i-edad" name="edad" type="number" inputmode="numeric" min="1" max="120" required />
-            <p class="campo__error" id="i-edad-e" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="i-celular">Celular (WhatsApp)</label>
-            <input id="i-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
-            <p class="campo__error" id="i-celular-e" aria-live="polite"></p>
-          </div>
-          <div class="campo campo--full">
-            <label for="i-colegio">Colegio o institución</label>
-            <input id="i-colegio" name="colegio" autocomplete="organization" required maxlength="120" />
-            <p class="campo__error" id="i-colegio-e" aria-live="polite"></p>
-          </div>
-
-          <div class="check campo--full">
-            <input id="i-consentimiento" name="consentimiento" type="checkbox" required />
-            <label for="i-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y acepto las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de participación</a>.</label>
-            <p class="campo__error" id="i-consentimiento-e" aria-live="polite"></p>
-          </div>
-          <!-- Solo se muestra si la edad es menor de 14. -->
-          <div class="check campo--full" id="i-adulto-wrap" hidden>
-            <input id="i-adulto" name="autorizacionAdulto" type="checkbox" required />
-            <label for="i-adulto">{modales.autorizacionAdulto}</label>
-            <p class="campo__error" id="i-adulto-e" aria-live="polite"></p>
-          </div>
-          <div class="check campo--full">
-            <input id="i-compartir" name="compartirAliados" type="checkbox" />
-            <label for="i-compartir">{modales.compartirAliados}</label>
-          </div>
-          <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
-          <div class="form__pie campo--full">
-            <button class="btn btn--p" type="submit">Inscribirme</button>
-            <p class="form__estado" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-
-        <!-- Columna derecha (desktop) / destacada (móvil): Recuadro "Nota:" -->
-        <aside class="nota-participante" aria-label="Nota sobre participación">
-          <div class="nota-participante__hd">
-            <svg viewBox="0 0 10 10" width="28" height="28" aria-hidden="true" shape-rendering="crispEdges">
-              {motivoNota.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
-            </svg>
-            <h3 class="nota-participante__t d">Nota:</h3>
-          </div>
-          <p class="nota-participante__txt">{NOTA_PARTICIPANTE_TEXTO}</p>
-        </aside>
-      </div>
-
-      <div class="exito" data-exito="participante" hidden tabindex="-1">
-        <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
-        <p>{modales.inscripcion.exito}</p>
-        <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
-      </div>
+    <div class="exito" data-exito="participante" hidden tabindex="-1">
+      <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
+      <p>{modales.inscripcion.exito}</p>
+      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
+  </div>
+</dialog>
 
-    <!-- PASO 2B: ALIADO (Formulario dinámico en 3 bloques) -->
-    <div class="modal__vista" data-vista="aliado" hidden>
-      <header class="modal__hd">
-        <button type="button" class="modal__volver" data-ir="selector">← Cambiar perfil</button>
-        <h2 class="modal__t d" id="ma-t">{modales.aliado.titulo}</h2>
-        <p class="modal__bajada">{modales.aliado.bajada}</p>
-        <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
-      </header>
+<!-- Postulación directa de Aliados (3 bloques dinámicos + preselección por categoría) -->
+<dialog class="modal" id="modal-aliado" aria-labelledby="ma-t">
+  <div class="modal__band">
+    <KnitBand cell={4} motifs={['rombo', 'greca']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--magenta)', 'var(--indigo)']} />
+  </div>
+  <div class="modal__in">
+    <header class="modal__hd">
+      <h2 class="modal__t d" id="ma-t">{modales.aliado.titulo}</h2>
+      <p class="modal__bajada">{modales.aliado.bajada}</p>
+      <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
+    </header>
 
-      <FormAliado />
+    <FormAliado />
 
-      <div class="exito" data-exito="aliado" hidden tabindex="-1">
-        <p class="exito__t d">{modales.aliado.exitoTitulo}</p>
-        <p>{modales.aliado.exito}</p>
-        <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
-      </div>
+    <div class="exito" data-exito="aliado" hidden tabindex="-1">
+      <p class="exito__t d">{modales.aliado.exitoTitulo}</p>
+      <p>{modales.aliado.exito}</p>
+      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
   </div>
 </dialog>
 
 <script>
-  import { MAX_ARCHIVO_BYTES, type CategoriaAliado, type VinculoJauja } from '../content/aliados';
+  import { limpiarCel, correoOk, validar as validarParticipante, camposDe, type Campo } from '../lib/validacion';
+  import { ALIADOS_CATEGORIAS_INFO, MAX_ARCHIVO_BYTES, type CategoriaAliado, type VinculoJauja } from '../content/aliados';
 
-  // ---------- Navegación y apertura del modal ----------
-  const modal = document.getElementById('modal-inscripcion') as HTMLDialogElement;
-  const vistas = {
-    selector: modal.querySelector<HTMLElement>('[data-vista="selector"]')!,
-    participante: modal.querySelector<HTMLElement>('[data-vista="participante"]')!,
-    aliado: modal.querySelector<HTMLElement>('[data-vista="aliado"]')!,
-  };
-  const titulosPorVista = {
-    selector: 'mi-selector-t',
-    participante: 'mi-t',
-    aliado: 'ma-t',
-  } as const;
+  // ---------- Abrir / cerrar modales ----------
+  const modalInscripcion = document.getElementById('modal-inscripcion') as HTMLDialogElement;
+  const modalAliado = document.getElementById('modal-aliado') as HTMLDialogElement;
+  const todosModales = [modalInscripcion, modalAliado];
 
-  type Vista = keyof typeof vistas;
+  const formParticipante = modalInscripcion.querySelector<HTMLFormElement>('form[data-form="inscripciones"]')!;
+  const contParticipante = modalInscripcion.querySelector<HTMLElement>('[data-contenido-participante]')!;
+  const exitoParticipante = modalInscripcion.querySelector<HTMLElement>('[data-exito="participante"]')!;
 
-  const formParticipante = modal.querySelector<HTMLFormElement>('form[data-form="inscripciones"]')!;
-  const contParticipante = modal.querySelector<HTMLElement>('[data-contenido-participante]')!;
-  const exitoParticipante = modal.querySelector<HTMLElement>('[data-exito="participante"]')!;
-
-  const formAliado = modal.querySelector<HTMLFormElement>('form[data-form="aliados"]')!;
-  const exitoAliado = modal.querySelector<HTMLElement>('[data-exito="aliado"]')!;
+  const formAliado = modalAliado.querySelector<HTMLFormElement>('form[data-form="aliados"]')!;
+  const exitoAliado = modalAliado.querySelector<HTMLElement>('[data-exito="aliado"]')!;
   const selectCategoria = document.getElementById('a-categoria') as HTMLSelectElement;
+  const catDesc = document.getElementById('a-cat-desc') as HTMLElement | null;
   const bloqueCondicional = document.getElementById('a-bloque-condicional') as HTMLElement;
   const legendCondicional = document.getElementById('a-condicional-legend') as HTMLElement;
   const bloquesCategoria = [...formAliado.querySelectorAll<HTMLElement>('[data-cat-bloque]')];
   const temaInput = document.getElementById('a-sp-tema') as HTMLTextAreaElement | null;
   const temaCount = document.getElementById('a-sp-tema-count') as HTMLElement | null;
 
+  const descPorCategoria = Object.fromEntries(
+    ALIADOS_CATEGORIAS_INFO.map((c) => [c.id, c.descripcion]),
+  );
+
   function sincronizarCategoria() {
     const cat = selectCategoria.value;
     bloqueCondicional.hidden = !cat;
+    if (catDesc) {
+      const desc = descPorCategoria[cat];
+      catDesc.textContent = desc ?? '';
+      catDesc.hidden = !desc;
+    }
     if (cat) {
       const label = selectCategoria.selectedOptions[0]?.textContent?.trim() || cat;
       legendCondicional.textContent = `2. Detalles de ${label}`;
@@ -214,60 +175,52 @@ const motivoNota = cells('flor');
   });
   temaInput?.addEventListener('input', actualizarContadorTema);
 
-  function mostrarVista(vista: Vista, categoriaPreseleccionada?: string) {
-    Object.entries(vistas).forEach(([k, el]) => { el.hidden = k !== vista; });
-    modal.dataset.modo = vista;
-    modal.setAttribute('aria-labelledby', titulosPorVista[vista]);
-    modal.scrollTop = 0;
+  function abrirInscripcion() {
+    todosModales.forEach((d) => d.open && d.close());
+    if (!exitoParticipante.hidden) {
+      exitoParticipante.hidden = true;
+      contParticipante.hidden = false;
+      formParticipante.hidden = false;
+      formParticipante.reset();
+    }
+    modalInscripcion.showModal();
+    modalInscripcion.scrollTop = 0;
+    document.documentElement.classList.add('con-modal');
+    formParticipante.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])')?.focus();
+  }
 
-    if (vista === 'participante') {
-      if (!exitoParticipante.hidden) {
-        exitoParticipante.hidden = true;
-        contParticipante.hidden = false;
-        formParticipante.hidden = false;
-        formParticipante.reset();
-      }
-      formParticipante.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])')?.focus();
-    } else if (vista === 'aliado') {
-      if (!exitoAliado.hidden) {
-        exitoAliado.hidden = true;
-        formAliado.hidden = false;
-        formAliado.reset();
-        limpiarPreviewsArchivo();
-        actualizarContadorTema();
-      }
-      if (categoriaPreseleccionada) {
-        selectCategoria.value = categoriaPreseleccionada;
-      }
-      sincronizarCategoria();
-      if (categoriaPreseleccionada) {
-        document.getElementById('a-contacto')?.focus();
-      } else {
-        selectCategoria.focus();
-      }
+  function abrirAliado(categoriaPreseleccionada?: string) {
+    todosModales.forEach((d) => d.open && d.close());
+    if (!exitoAliado.hidden) {
+      exitoAliado.hidden = true;
+      formAliado.hidden = false;
+      formAliado.reset();
+      limpiarPreviewsArchivo();
+      actualizarContadorTema();
+    }
+    if (categoriaPreseleccionada) {
+      selectCategoria.value = categoriaPreseleccionada;
+    }
+    sincronizarCategoria();
+    modalAliado.showModal();
+    modalAliado.scrollTop = 0;
+    document.documentElement.classList.add('con-modal');
+    if (categoriaPreseleccionada) {
+      document.getElementById('a-contacto')?.focus();
     } else {
-      vistas.selector.querySelector<HTMLButtonElement>('[data-ir="participante"]')?.focus();
+      selectCategoria.focus();
     }
   }
 
-  function abrirModal(vista: Vista, categoriaPreseleccionada?: string) {
-    if (!modal.open) {
-      modal.showModal();
-      document.documentElement.classList.add('con-modal');
-    }
-    mostrarVista(vista, categoriaPreseleccionada);
-  }
-
-  modal.addEventListener('close', () => {
-    document.documentElement.classList.remove('con-modal');
-  });
-  modal.addEventListener('click', (e) => { if (e.target === modal) modal.close(); });
-  modal.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => modal.close()));
-  modal.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => {
-    b.addEventListener('click', () => mostrarVista(b.dataset.ir as Vista));
+  todosModales.forEach((d) => {
+    d.addEventListener('close', () => {
+      if (!todosModales.some((x) => x.open)) document.documentElement.classList.remove('con-modal');
+    });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+    d.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => d.close()));
   });
 
-  // Delegación global de triggers: Inscríbete (selector), Sé aliado / tarjetas (aliado + categoría)
+  // Delegación global de triggers: Inscríbete (directo a Participantes), Sé aliado / tarjetas (directo a Aliados)
   document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-modal], a[href="#inscribete"], a[href="#comunidad"]');
     if (!el) return;
@@ -277,21 +230,21 @@ const motivoNota = cells('flor');
 
     if (cual === 'aliado') {
       e.preventDefault();
-      abrirModal('aliado', cat);
+      abrirAliado(cat);
     } else if (cual === 'sponsor') {
       e.preventDefault();
-      abrirModal('aliado', 'Sponsor Financiero');
+      abrirAliado('Sponsor Financiero');
     } else if (cual === 'comunidad' || href === '#comunidad') {
       e.preventDefault();
-      abrirModal('aliado');
+      abrirAliado();
     } else if (cual === 'inscripcion' || href === '#inscribete') {
       e.preventDefault();
-      abrirModal('selector');
+      abrirInscripcion();
     }
   });
 
-  if (location.hash === '#inscribete') abrirModal('selector');
-  else if (location.hash === '#comunidad') abrirModal('aliado');
+  if (location.hash === '#inscribete') abrirInscripcion();
+  else if (location.hash === '#comunidad') abrirAliado();
 
   // ---------- Previsualización y validación de archivos (SVG/PNG logos, JPG/PNG/WEBP foto) ----------
   const MIMES_LOGO = ['image/svg+xml', 'image/png'];
@@ -377,10 +330,7 @@ const motivoNota = cells('flor');
     inp.addEventListener('change', () => pintarPreviewArchivo(inp));
   });
 
-  // ---------- Validación compartida (Participantes intacto + Aliados dinámico) ----------
-  const limpiarCel = (v: string) => v.replace(/[\s-]/g, '').replace(/^\+?51/, '');
-  const celularOk = (v: string) => /^9\d{8}$/.test(limpiarCel(v));
-  const correoOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  // ---------- Validación (Participantes vía src/lib/validacion.ts + Aliados dinámico) ----------
   const linkedinOk = (v: string) => /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+\/?(\?.*)?$/i.test(v.trim());
   const urlOpcionalOk = (v: string) => {
     const s = v.trim();
@@ -398,21 +348,8 @@ const motivoNota = cells('flor');
     return /^https?:\/\//i.test(s) ? s : `https://${s}`;
   };
 
-  type Regla = (v: string, f: HTMLFormElement) => string;
-  const reglas: Record<string, Regla> = {
-    // --- Reglas existentes de Participantes (INTACTAS) ---
-    nombres: (v) => (v.trim().length < 2 ? 'Escribe tus nombres.' : ''),
-    apellidoPaterno: (v) => (v.trim().length < 2 ? 'Escribe tu apellido paterno.' : ''),
-    apellidoMaterno: (v) => (v.trim().length < 2 ? 'Escribe tu apellido materno.' : ''),
-    edad: (v) => {
-      if (!v) return 'Escribe tu edad.';
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 1 && n <= 120 ? '' : 'Escribe tu edad en números.';
-    },
-    colegio: (v) => (v.trim().length < 2 ? 'Escribe tu colegio o institución.' : ''),
-    celular: (v) => (celularOk(v) ? '' : 'Escribe un celular de 9 dígitos que empiece con 9.'),
-
-    // --- Reglas de Aliados (3 bloques) ---
+  type ReglaAliado = (v: string, f: HTMLFormElement) => string;
+  const reglasAliado: Record<string, ReglaAliado> = {
     categoria: (v) => (!v ? 'Selecciona una categoría de aliado.' : ''),
     nombre_contacto: (v) => (v.trim().length < 2 ? 'Escribe el nombre de la persona de contacto.' : ''),
     email: (v) => (!v.trim() ? 'Escribe un correo de contacto.' : correoOk(v.trim()) ? '' : 'Revisa el correo, parece incompleto.'),
@@ -441,21 +378,19 @@ const motivoNota = cells('flor');
     },
   };
 
-  const checks: Record<string, (f: HTMLFormElement) => string> = {
-    consentimiento: () => 'Necesitamos tu autorización para guardar tus datos.',
-    autorizacionAdulto: () => 'Confirma que un adulto responsable sabe que vienes.',
-    autorizacion_publicacion: () => 'Necesitamos tu autorización para continuar con la postulación.',
-  };
-
-  type Campo = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   function validar(c: Campo, f: HTMLFormElement) {
+    if (f.dataset.form === 'inscripciones') {
+      return validarParticipante(c);
+    }
     let msg = '';
     if (c instanceof HTMLInputElement && c.type === 'file') {
       msg = validarArchivo(c);
     } else if (c instanceof HTMLInputElement && c.type === 'checkbox') {
-      msg = !c.checked && checks[c.name] ? checks[c.name](f) : '';
-    } else if (reglas[c.name]) {
-      msg = reglas[c.name](c.value, f);
+      msg = !c.checked && c.name === 'autorizacion_publicacion'
+        ? 'Necesitamos tu autorización para continuar con la postulación.'
+        : '';
+    } else if (reglasAliado[c.name]) {
+      msg = reglasAliado[c.name](c.value, f);
     }
     const err = document.getElementById(`${c.id}-e`);
     if (err) { err.textContent = msg; c.setAttribute('aria-describedby', err.id); }
@@ -463,10 +398,7 @@ const motivoNota = cells('flor');
     return !msg;
   }
 
-  const camposDe = (f: HTMLFormElement) =>
-    [...f.querySelectorAll<Campo>('input:not([name=web]), select, textarea')].filter((c) => !c.closest('[hidden]'));
-
-  // Menores de 14 (Participantes — lógica existente intacta)
+  // Menores de 14 (Participantes — lógica de a8b7792)
   const edadInput = document.getElementById('i-edad') as HTMLInputElement | null;
   const adultoWrap = document.getElementById('i-adulto-wrap');
   const revisarEdad = () => {
@@ -491,9 +423,8 @@ const motivoNota = cells('flor');
     if (tel && (tel.value || tel.getAttribute('aria-invalid') === 'true')) validar(tel, formAliado);
   });
 
-  // ---------- Envío a Firestore (Participantes intacto + Aliados con JSONB detalles_categoria + Storage) ----------
-  modal.querySelectorAll<HTMLFormElement>('.form').forEach((f) => {
-    // Escuchar todos los campos (incluidos los condicionales) para limpiar errores en vivo
+  // ---------- Envío directo a Firestore (Participantes directo a8b7792 + Aliados con detalles_categoria y Storage) ----------
+  document.querySelectorAll<HTMLFormElement>('.modal .form').forEach((f) => {
     f.querySelectorAll<Campo>('input:not([name=web]), select, textarea').forEach((c) => {
       if (c instanceof HTMLInputElement && c.type === 'file') return;
       c.addEventListener('blur', () => trasElClic(() => {
@@ -521,7 +452,7 @@ const motivoNota = cells('flor');
 
       try {
         if (coleccion === 'inscripciones') {
-          // --- Lógica exacta existente de Participantes ---
+          // --- Envío directo de Participantes (a8b7792, sin login obligatorio con Google) ---
           const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
           const datos: Record<string, unknown> = {
             nombres: v('nombres'),
@@ -545,7 +476,7 @@ const motivoNota = cells('flor');
           f.reset();
           f.querySelectorAll<Campo>('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
         } else {
-          // --- Nueva lógica de Aliados con detalles_categoria (JSONB) y subida de archivos ---
+          // --- Envío de Aliados con detalles_categoria (JSONB) y subida de archivos ---
           const categoria = selectCategoria.value as CategoriaAliado;
           const bloqueActivo = bloquesCategoria.find((b) => b.dataset.catBloque === categoria)!;
           const valEn = (root: ParentNode, sel: string) =>
@@ -558,7 +489,6 @@ const motivoNota = cells('flor');
           const detalles: Record<string, string | string[]> = {};
           let archivoPendiente: { file: File; campo: 'logo_url' | 'foto_perfil_url'; kind: 'logo' | 'foto' } | null = null;
 
-          // Recolectar campos condicionales del bloque activo
           bloqueActivo.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea').forEach((el) => {
             if (el instanceof HTMLInputElement && el.type === 'checkbox') {
               if (!el.checked) return;
@@ -637,15 +567,13 @@ const motivoNota = cells('flor');
     box-shadow: 0 30px 60px -20px rgb(29 17 134 / 0.55);
     overflow: auto;
     overscroll-behavior: contain;
-    transition: width 0.25s var(--ease);
   }
-  .modal[data-modo='participante'] {
+  .modal--participante {
     width: min(100% - 2rem, 64rem);
   }
   .modal::backdrop { background: rgb(20 12 90 / 0.62); }
   .modal__band { line-height: 0; position: sticky; top: 0; z-index: 2; }
   .modal__in { padding: clamp(1.4rem, 3.2vw, 2.35rem); display: grid; gap: 1.5rem; }
-  .modal__vista { display: grid; gap: 1.5rem; }
   .modal__hd { position: relative; display: grid; gap: 0.5rem; padding-right: 3.25rem; justify-items: start; }
   .modal__t { font-size: clamp(1.9rem, 3.8vw, 2.85rem); }
   .modal__bajada { font-size: clamp(1rem, 1.35vw, 1.15rem); line-height: 1.45; max-width: 52ch; }
@@ -654,103 +582,8 @@ const motivoNota = cells('flor');
     border: 0; border-radius: 50%; background: var(--indigo); color: var(--marfil); cursor: pointer; transition: background-color 0.2s;
   }
   .modal__x:hover { background: var(--magenta); }
-  .modal__volver {
-    font: 700 0.92rem/1 var(--texto);
-    color: var(--indigo);
-    background: var(--marfil);
-    border: 2px solid rgb(42 27 180 / 0.35);
-    border-radius: 999px;
-    padding: 0.45rem 0.95rem;
-    cursor: pointer;
-    transition: background-color 0.18s, color 0.18s, border-color 0.18s;
-  }
-  .modal__volver:hover { background: var(--indigo); color: var(--marfil); border-color: var(--indigo); }
 
-  /* Paso 1: Selector de Perfil (dos tarjetas visuales grandes y diferenciadas) */
-  .selector-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
-  }
-  .selector-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.85rem;
-    text-align: left;
-    padding: clamp(1.4rem, 2.8vw, 2rem);
-    border: 3px solid var(--indigo);
-    border-radius: 1rem;
-    background: var(--marfil);
-    color: var(--indigo);
-    cursor: pointer;
-    transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background-color 0.2s, border-color 0.2s;
-  }
-  .selector-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 32px -18px rgb(29 17 134 / 0.5);
-  }
-  .selector-card--part {
-    background: #fffdf8;
-  }
-  .selector-card--part:hover {
-    border-color: var(--magenta);
-  }
-  .selector-card--ali {
-    background: var(--indigo);
-    color: var(--marfil);
-  }
-  .selector-card--ali:hover {
-    box-shadow: 0 18px 32px -18px rgb(29 17 134 / 0.65);
-  }
-  .selector-card__top {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .selector-card--part svg { fill: var(--magenta); }
-  .selector-card--ali svg { fill: var(--verde); }
-  .selector-card__badge {
-    font: 700 0.76rem/1.2 var(--texto);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    padding: 0.3rem 0.65rem;
-    border-radius: 999px;
-    background: rgb(42 27 180 / 0.1);
-    color: var(--indigo);
-  }
-  .selector-card--ali .selector-card__badge {
-    background: rgb(247 242 233 / 0.14);
-    color: var(--verde);
-  }
-  .selector-card__t {
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
-    line-height: 0.98;
-  }
-  .selector-card__txt {
-    font: 400 1.02rem/1.45 var(--texto);
-    opacity: 0.92;
-    margin-bottom: auto;
-  }
-  .selector-card__cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.5rem;
-    font: 700 1.02rem/1 var(--texto);
-    padding: 0.65rem 1.15rem;
-    border-radius: 999px;
-    background: var(--magenta);
-    color: #fff;
-  }
-  .selector-card--ali .selector-card__cta {
-    background: var(--marfil);
-    color: var(--indigo);
-  }
-
-  /* Paso 2A: Layout de 2 columnas (Formulario de participante + Nota lateral) */
+  /* Participantes: Layout de 2 columnas (Formulario directo + Nota lateral) */
   .participante-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(16.5rem, 1fr);
@@ -768,23 +601,12 @@ const motivoNota = cells('flor');
     color: var(--marfil);
     border: 3px solid var(--indigo);
   }
-  .nota-participante__hd {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
+  .nota-participante__hd { display: flex; align-items: center; gap: 0.65rem; }
   .nota-participante__hd svg { fill: var(--verde); flex: none; }
-  .nota-participante__t {
-    font-size: 1.55rem;
-    color: var(--verde);
-  }
-  .nota-participante__txt {
-    font-size: 1.02rem;
-    line-height: 1.55;
-    color: var(--marfil);
-  }
+  .nota-participante__t { font-size: 1.55rem; color: var(--verde); }
+  .nota-participante__txt { font-size: 1.02rem; line-height: 1.55; color: var(--marfil); }
 
-  /* Paso 2B: Bloques del formulario de Aliado */
+  /* Aliados: Bloques del formulario dinámico */
   .modal .bloque-form {
     display: grid;
     gap: 1rem;
@@ -807,11 +629,18 @@ const motivoNota = cells('flor');
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem 1.15rem;
   }
-  .modal .bloque-form__nota-legal {
-    font-size: 0.88rem;
-    color: rgb(42 27 180 / 0.8);
-  }
+  .modal .bloque-form__nota-legal { font-size: 0.88rem; color: rgb(42 27 180 / 0.8); }
   .modal .bloque-form__nota-legal a { font-weight: 700; text-decoration-color: var(--magenta); }
+  .modal .cat-desc {
+    margin-top: 0.25rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 0.6rem;
+    border-left: 4px solid var(--magenta);
+    background: #fffdf8;
+    font-size: 0.96rem;
+    line-height: 1.48;
+    color: var(--indigo);
+  }
 
   /* Teléfono con selector de código de país */
   .modal .tel-grupo {
@@ -819,19 +648,11 @@ const motivoNota = cells('flor');
     grid-template-columns: minmax(7.25rem, 8.75rem) minmax(0, 1fr);
     gap: 0.5rem;
   }
-  .modal .tel-grupo select {
-    padding-inline: 0.55rem;
-    font-size: 0.94rem;
-  }
+  .modal .tel-grupo select { padding-inline: 0.55rem; font-size: 0.94rem; }
 
   /* Checkboxes tipo chips para multi-select (Media Partner / Academic) */
   .modal .campo__label-txt { font-weight: 700; font-size: 1rem; }
-  .modal .chips-check {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.15rem;
-  }
+  .modal .chips-check { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.15rem; }
   .modal .chip-check {
     display: inline-flex;
     align-items: center;
@@ -845,44 +666,17 @@ const motivoNota = cells('flor');
     cursor: pointer;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
-  .modal .chip-check input {
-    width: 1.05rem;
-    height: 1.05rem;
-    accent-color: var(--magenta);
-    margin: 0;
-  }
-  .modal .chip-check:has(input:checked) {
-    background: var(--indigo);
-    border-color: var(--indigo);
-    color: var(--marfil);
-  }
+  .modal .chip-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--magenta); margin: 0; }
+  .modal .chip-check:has(input:checked) { background: var(--indigo); border-color: var(--indigo); color: var(--marfil); }
 
   /* Contador de caracteres visible (Speaker tema_charla) */
-  .modal .campo__label-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-  .modal .campo__contador {
-    font-size: 0.86rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    color: rgb(42 27 180 / 0.72);
-  }
+  .modal .campo__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  .modal .campo__contador { font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(42 27 180 / 0.72); }
   .modal .campo__contador.is-limite { color: var(--error); }
 
   /* Carga de archivos con vista previa */
-  .modal .archivo-wrap {
-    display: grid;
-    gap: 0.65rem;
-  }
-  .modal input[type='file'] {
-    padding: 0.55rem 0.75rem;
-    background: #fffdf8;
-    font-size: 0.95rem;
-    cursor: pointer;
-  }
+  .modal .archivo-wrap { display: grid; gap: 0.65rem; }
+  .modal input[type='file'] { padding: 0.55rem 0.75rem; background: #fffdf8; font-size: 0.95rem; cursor: pointer; }
   .modal .archivo-prev {
     display: flex;
     align-items: center;
@@ -901,18 +695,8 @@ const motivoNota = cells('flor');
     border: 1px solid rgb(42 27 180 / 0.18);
     flex: none;
   }
-  .modal .archivo-prev__meta {
-    display: grid;
-    min-width: 0;
-    margin-right: auto;
-  }
-  .modal .archivo-prev__nom {
-    font-weight: 700;
-    font-size: 0.9rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .modal .archivo-prev__meta { display: grid; min-width: 0; margin-right: auto; }
+  .modal .archivo-prev__nom { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .modal .archivo-prev__peso { font-size: 0.8rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
   .modal .archivo-prev__quitar {
     font: 700 0.82rem var(--texto);
@@ -977,12 +761,11 @@ const motivoNota = cells('flor');
   }
 
   @media (max-width: 680px) {
-    .selector-grid { grid-template-columns: 1fr; }
     .modal .bloque-form__grid { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 560px) {
-    .modal, .modal[data-modo='participante'] {
+    .modal, .modal--participante {
       width: 100%; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0;
     }
     .modal .form { grid-template-columns: 1fr; }

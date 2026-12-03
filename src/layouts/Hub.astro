@@ -137,6 +137,25 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
       </footer>
     </dialog>
 
+    <!-- «Ver detalles» de cualquier registro: lo llena verDetalles() (src/lib/hub/ui.ts). -->
+    <dialog class="hb-cajon hb-detalle" id="hb-detalle" aria-labelledby="hb-detalle-t">
+      <div class="hb-form">
+        <header class="hb-cajon__h">
+          <div>
+            <p class="hb-detalle__tipo" data-sub></p>
+            <h2 id="hb-detalle-t" data-t></h2>
+          </div>
+          <button class="hb-cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+        </header>
+        <div class="hb-cajon__cuerpo">
+          <dl class="hb-detalle__dl" data-dl></dl>
+        </div>
+        <footer class="hb-cajon__pie" data-pie>
+          <button class="hb-btn hb-btn--s hb-btn--sm" type="button" data-cerrar>Cerrar</button>
+        </footer>
+      </div>
+    </dialog>
+
     <script>
       import { entrar, salir, alCambiarSesion } from '../lib/admin';
       import { toast } from '../lib/hub/ui';

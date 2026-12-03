@@ -9,7 +9,7 @@ Guía para quien construya nuevas funcionalidades sobre el sitio actual. Antes d
 1. Crea `src/components/MiSeccion.astro` con un `<section id="mi-seccion" aria-labelledby="…">` y su `<h2 class="d">`.
 2. Pon sus textos en un bloque nuevo de `src/content/home.ts` (`export const miSeccion = { … }`) e impórtalo en el componente.
 3. Insértala en `src/pages/index.astro` en el orden deseado. Entre secciones de distinto fondo, sepáralas con `<KnitBand />` (Índigo sobre Marfil; `fg/bg` invertidos al entrar a un bloque Índigo).
-4. Si va en el menú, agrega `{ label, href: '#mi-seccion' }` a `nav` en `home.ts`.
+4. Si debe ir en el menú, mejor hazla página propia (ver «Agregar una página nueva») y agrega `{ label, href: '/mi-pagina' }` a `nav` en `home.ts`.
 5. Usa los estilos existentes: `.wrap` (ancho y márgenes), `.d` (titulares en Luckiest Guy), `.btn btn--p` / `.btn btn--s`, `.cinta` y las variables de color de `global.css`.
 
 ### Agregar un campo a un formulario
@@ -32,7 +32,7 @@ Un campo nuevo toca **cuatro lugares**; si falta uno, Firestore rechaza el enví
 
 ### Agregar una página nueva
 
-1. Crea `src/pages/<ruta>.astro` usando `Base.astro` (título y descripción) para heredar SEO y estilos.
+1. Crea `src/pages/<ruta>.astro` usando `Sitio.astro` (título y descripción) para heredar header, cierre, formularios, SEO y estilos. Su primer título debe ser `h1`.
 2. Firebase sirve `/<ruta>` automáticamente (`cleanUrls`). Aparece sola en el sitemap; si no debe indexarse, exclúyela en `astro.config.mjs` y en `public/robots.txt`.
 
 ### Funciones de servidor (correos, numeración, integraciones)

@@ -1,18 +1,33 @@
 ---
-import { nav, hero } from '../content/home';
+import { nav, hero, cuenta } from '../content/home';
+
+// Marca la página actual en el menú (aria-current), con o sin barra final.
+const ruta = Astro.url.pathname.replace(/\/$/, '') || '/';
+const enInicio = ruta === '/';
+const enPerfil = ruta === cuenta.href;
 ---
-<header class="hd">
+<header class="hd" data-inicio={enInicio || undefined}>
   <div class="hd__in wrap">
-    <a href="#inicio" class="hd__logo d" aria-label="Hatun Joven, inicio">
+    <a href="/" class="hd__logo d" aria-label="Hatun Joven, inicio" aria-current={enInicio ? 'page' : undefined}>
       <img src="/img/hatun-joven-wordmark-sm.webp" srcset="/img/hatun-joven-wordmark-210.webp 210w, /img/hatun-joven-wordmark-sm.webp 278w" sizes="7rem" width="278" height="139" alt="" />
     </a>
     <nav aria-label="Principal" class="hd__nav" id="menu">
       <ul>
-        {nav.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {nav.map((l) => <li><a href={l.href} aria-current={ruta === l.href ? 'page' : undefined}>{l.label}</a></li>)}
       </ul>
-      <a class="btn btn--p hd__cta-m" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+      <div class="hd__acc-m">
+        <a class="btn btn--claro" href={cuenta.href}>{cuenta.label}</a>
+        <a class="btn btn--p" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+      </div>
     </nav>
-    <a class="btn btn--p hd__cta" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+    <div class="hd__acc">
+      <!-- Perfil: círculo con ícono de persona; con sesión iniciada muestra la foto de Google. -->
+      <a class="hd__perfil" href={cuenta.href} aria-label={cuenta.label} title={cuenta.label} aria-current={enPerfil ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.75"/><path d="M4.75 20c1.15-3.6 3.95-5.4 7.25-5.4s6.1 1.8 7.25 5.4"/></svg>
+        <img data-foto-perfil alt="" width="48" height="48" referrerpolicy="no-referrer" hidden />
+      </a>
+      <a class="btn btn--p hd__cta" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+    </div>
     <button class="hd__burger" aria-expanded="false" aria-controls="menu">
       <span class="sr-only">Abrir menú</span>
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
@@ -21,6 +36,16 @@ import { nav, hero } from '../content/home';
 </header>
 
 <script>
+  import { FOTO_PERFIL } from '../lib/perfil-local';
+
+  // Foto de la cuenta guardada al entrar (lib/cuenta.ts): así el header no carga Firebase en cada página.
+  const foto = localStorage.getItem(FOTO_PERFIL);
+  const img = document.querySelector<HTMLImageElement>('[data-foto-perfil]');
+  if (foto && img) {
+    img.onerror = () => { img.hidden = true; img.parentElement!.classList.remove('con-foto'); };
+    img.src = foto; img.hidden = false; img.parentElement!.classList.add('con-foto');
+  }
+
   const btn = document.querySelector<HTMLButtonElement>('.hd__burger')!;
   const hd = document.querySelector('.hd')!;
   const toggle = (open: boolean) => {
@@ -32,8 +57,9 @@ import { nav, hero } from '../content/home';
   btn.addEventListener('click', () => toggle(!hd.classList.contains('is-open')));
   hd.querySelectorAll('.hd__nav a').forEach((a) => a.addEventListener('click', () => toggle(false)));
   addEventListener('keydown', (e) => e.key === 'Escape' && toggle(false));
-  // El logo siempre vuelve al tope exacto de la página.
+  // En el Home, el logo vuelve al tope exacto sin recargar; en las demás páginas navega a «/».
   hd.querySelector<HTMLAnchorElement>('.hd__logo')!.addEventListener('click', (e) => {
+    if (!hd.hasAttribute('data-inicio')) return;
     e.preventDefault();
     toggle(false);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,11 +70,14 @@ import { nav, hero } from '../content/home';
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   // En móvil, «Inscríbete» aparece en el header solo cuando los botones del hero ya no se ven.
+  // Las páginas sin hero lo muestran siempre.
   const heroCtas = document.querySelector('.hero__ctas');
   if (heroCtas && 'IntersectionObserver' in window) {
     new IntersectionObserver(([en]) => {
       hd.classList.toggle('show-cta', !en.isIntersecting && en.boundingClientRect.top < 0);
     }).observe(heroCtas);
+  } else {
+    hd.classList.add('show-cta');
   }
 </script>
 
@@ -60,13 +89,24 @@ import { nav, hero } from '../content/home';
   .hd__logo img { display: block; height: 3.25rem; width: auto; }
   .hd__nav ul { display: flex; gap: clamp(1rem, 2vw, 2rem); list-style: none; padding: 0; }
   .hd__nav a:not(.btn) { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; padding: 0.5rem 0; background: linear-gradient(var(--magenta), var(--magenta)) no-repeat 0 100% / 0 3px; transition: background-size 0.3s var(--ease); }
-  .hd__nav a:not(.btn):hover { background-size: 100% 3px; }
-  .hd__cta { min-height: 3rem; padding: 0.6rem 1.35rem; font-size: 1.2rem; }
-  .hd__cta-m, .hd__burger { display: none; }
+  .hd__nav a:not(.btn):hover, .hd__nav a[aria-current='page'] { background-size: 100% 3px; }
+  .hd__acc { display: flex; align-items: center; gap: 0.6rem; }
+  .hd__acc .btn { min-height: 3rem; padding: 0.6rem 1.35rem; font-size: 1.2rem; }
+  .hd__perfil {
+    flex: none; position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+    border: 3px solid var(--indigo); color: var(--indigo); overflow: hidden;
+    transition: background-color 0.2s, color 0.2s, transform 0.25s var(--ease);
+  }
+  .hd__perfil:hover, .hd__perfil[aria-current='page'] { background: var(--indigo); color: var(--marfil); }
+  .hd__perfil:hover { transform: translateY(-2px); }
+  .hd__perfil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hd__perfil.con-foto svg { visibility: hidden; }
+  .hd__acc-m, .hd__burger { display: none; }
 
   @media (max-width: 960px) {
     .hd__in { gap: 0.75rem; }
-    .hd__cta {
+    .hd__perfil { display: none; }
+    .hd__acc .hd__cta {
       min-height: 2.75rem; padding: 0.45rem 1.1rem; font-size: 1.05rem;
       opacity: 0; transform: translateY(-0.5rem); visibility: hidden;
       transition: opacity 0.25s var(--ease), transform 0.25s var(--ease), visibility 0s 0.25s;
@@ -83,6 +123,6 @@ import { nav, hero } from '../content/home';
     .is-open .hd__burger { background: var(--magenta); }
     .hd__nav ul { flex-direction: column; gap: 0.5rem; }
     .hd__nav a:not(.btn) { font: 400 clamp(2.5rem, 11vw, 3.5rem)/1.1 var(--display); letter-spacing: 0.01em; text-transform: none; }
-    .hd__cta-m { display: inline-flex; align-self: flex-start; }
+    .hd__acc-m { display: flex; flex-wrap: wrap; gap: 0.75rem; }
   }
 </style>

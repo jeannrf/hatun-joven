@@ -388,3 +388,13 @@ html[data-sesion='si'] .hb-login { display: none; }
 .hb-det-lista dd { font-size: 0.94rem; margin-top: -0.45rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--hb-linea); overflow-wrap: anywhere; }
 .hb-det-lista dd:last-child { border-bottom: 0; padding-bottom: 0; }
 .hb-det-lista a { font-weight: 700; color: var(--indigo); text-decoration-color: var(--magenta); }
+
+/* ---------- Ver detalles (panel lateral de solo lectura) ---------- */
+.hb-detalle__tipo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hb-suave); margin-bottom: 0.35rem; }
+.hb-detalle__tipo:empty { display: none; }
+.hb-detalle__dl { display: grid; gap: 0; }
+.hb-detalle__fila { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: 0.25rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--hb-linea); }
+.hb-detalle__fila dt { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hb-suave); padding-top: 0.15rem; }
+.hb-detalle__fila dd { margin: 0; overflow-wrap: anywhere; }
+.hb-detalle__largo { white-space: pre-wrap; line-height: 1.5; }
+@media (max-width: 34rem) { .hb-detalle__fila { grid-template-columns: 1fr; } }
