@@ -18,6 +18,11 @@ const hayContacto = contacto.correo || contacto.whatsapp || contacto.redes.lengt
         </details>
       ))}
 
+      <div class="faq__chat">
+        <p class="d">¿No está tu duda?</p>
+        <button class="btn btn--s" type="button" data-chat>Pregúntale al chat</button>
+      </div>
+
       {hayContacto && (
         <div class="faq__contacto">
           <p class="d">¿Otra pregunta? Escríbenos</p>
@@ -36,6 +41,8 @@ const hayContacto = contacto.correo || contacto.whatsapp || contacto.redes.lengt
   .faq { padding-block: clamp(3rem, 7vw, 6rem) clamp(5rem, 10vw, 9rem); }
   .faq__in { display: grid; gap: clamp(2rem, 4vw, 3rem); }
   .faq__t { font-size: clamp(2.75rem, 5.5vw, 5rem); }
+  .faq__chat { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+  .faq__chat .d { font-size: 1.5rem; }
   .faq__lista { border-top: 4px solid var(--indigo); }
 
   details { border-bottom: 2px dashed rgb(42 27 180 / 0.35); }

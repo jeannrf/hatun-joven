@@ -1,0 +1,81 @@
+---
+// Personita tejida punto a punto (12 × 12) para quienes dan su testimonio. Cinco modelos que se turnan.
+interface Props { i: number }
+const { i } = Astro.props;
+
+// S piel · E ojos · M boca · K cabello · H prenda · A adorno · B ropa
+const modelos = [
+  `.....AA.....
+....HHHH....
+...HHHHHH...
+..HAHAHAHH..
+..HHHHHHHH..
+..HSSSSSSH..
+..HSESSESH..
+..HSSSSSSH..
+..ASSMMSSA..
+....SSSS....
+..BBBBBBBB..
+.BBBBAABBBB.`,
+  `............
+....HHHH....
+....HHHH....
+....AAAA....
+.HHHHHHHHHH.
+..KSSSSSSK..
+..KSESSESK..
+...SSSSSS...
+...SSMMSS...
+....SSSS....
+..BBBBBBBB..
+.BBABBBBABB.`,
+  `............
+............
+...KKKKKK...
+..KKKKKKKK..
+..KKSSSSKK..
+..KSSSSSSK..
+..KSESSESK..
+..KSSSSSSK..
+..KSSMMSSK..
+..AK.SS.KA..
+..KBBBBBBK..
+.BKBBAABBKB.`,
+  `............
+............
+...KKKKKK...
+..KKKKKKKK..
+..HHHHHHHH..
+..KSSSSSSK..
+...SESSES...
+...SSSSSS...
+...SSMMSS...
+....SSSS....
+..BBBBBBBB..
+.BBBAABBBBB.`,
+  `............
+....KKKK....
+...KKKKKK...
+..KKHHHHKK..
+..KSSSSSSK..
+..KSSSSSSK..
+..KSESSESK..
+..KSSSSSSK..
+..KSSMMSSK..
+..KK.SS.KK..
+..KBBBBBBK..
+.BBABABABBB.`,
+];
+const paletas = [
+  { H: 'var(--magenta)', A: 'var(--amarillo)', B: 'var(--lavanda)' },
+  { H: 'var(--indigo)', A: 'var(--verde)', B: 'var(--rojo)' },
+  { H: 'var(--magenta)', A: 'var(--magenta)', B: 'var(--amarillo)' },
+  { H: 'var(--rojo)', A: 'var(--amarillo)', B: 'var(--indigo)' },
+  { H: 'var(--lavanda)', A: 'var(--amarillo)', B: 'var(--magenta)' },
+];
+const color: Record<string, string> = { S: '#c98a5e', E: '#24150d', M: '#8c2f35', K: '#2b1a14', ...paletas[i % paletas.length] };
+const puntos = modelos[i % modelos.length].split('\n').flatMap((fila, y) => [...fila.trim()].map((c, x) => ({ c, x, y })).filter((p) => p.c !== '.'));
+---
+<svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">
+  {puntos.map((p) => <rect x={p.x} y={p.y} width="1" height="1" fill={color[p.c]} />)}
+</svg>

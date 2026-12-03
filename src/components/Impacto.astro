@@ -1,10 +1,11 @@
 ---
 import KnitBand from './KnitBand.astro';
 import Manga from './Manga.astro';
+import MiraLoQueHicimos from './MiraLoQueHicimos.astro';
 import { impacto } from '../content/home';
 const fmt = (v: number, dec = 0) => v.toFixed(dec);
 ---
-<section class="imp" aria-labelledby="imp-t">
+<section class="imp" id="impacto" aria-labelledby="imp-t">
   <KnitBand dir="right" motifs={['greca', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
   <div class="imp__body">
     <div class="wrap imp__grid">
@@ -27,6 +28,7 @@ const fmt = (v: number, dec = 0) => v.toFixed(dec);
         </ul>
 
         {impacto.nota && <p class="imp__nota">{impacto.nota}</p>}
+        <MiraLoQueHicimos />
       </div>
       <div class="imp__manga"><Manga /></div>
     </div>

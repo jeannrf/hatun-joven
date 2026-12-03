@@ -1,0 +1,376 @@
+---
+// Sección "Cómo llegar" (#como-llegar): dónde es el encuentro y la ruta desde la ubicación del visitante.
+//
+// - Mapa: Leaflet + teselas de OpenStreetMap. Se carga solo cuando la sección se acerca a la pantalla,
+//   así no pesa en la carga inicial (importante con datos móviles).
+// - Ruta: Valhalla público de FOSSGIS (valhalla1.openstreetmap.de), a pie o en carro, con indicaciones
+//   en español. Respaldo: OSRM de FOSSGIS (routing.openstreetmap.de). Gratis, sin clave.
+// - Ubicación: solo se pide cuando el visitante pulsa "Ver mi ruta". No se guarda ni se manda a Firebase;
+//   solo viaja al servicio de rutas para calcular el camino.
+// - Si algo falla (sin permiso, sin señal, servicio caído), siempre queda el botón de Google Maps.
+import { lugar } from '../content/home';
+
+const destino = `${lugar.lat},${lugar.lng}`;
+const gmaps = (modo: 'walking' | 'driving') =>
+  `https://www.google.com/maps/dir/?api=1&destination=${destino}&travelmode=${modo}`;
+---
+<section class="lleg" id="como-llegar" aria-labelledby="lleg-t">
+  <div class="wrap lleg__in">
+    <div class="lleg__info">
+      <h2 class="lleg__t d" id="lleg-t">{lugar.titulo}</h2>
+      <p class="lleg__bajada">{lugar.bajada}</p>
+
+      <div class="lleg__sitio">
+        <svg class="lleg__pin" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 22s7-6.6 7-12.2A7 7 0 0 0 5 9.8C5 15.4 12 22 12 22Z" fill="var(--magenta)"/><circle cx="12" cy="9.8" r="2.8" fill="var(--marfil)"/></svg>
+        <div>
+          <p class="lleg__nombre d">{lugar.nombre}</p>
+          <p class="lleg__dir">{lugar.direccion}</p>
+          <p class="lleg__ref">{lugar.referencia}</p>
+        </div>
+      </div>
+
+      <div class="lleg__modo" role="group" aria-label="Cómo vas a ir">
+        <button type="button" data-modo="foot" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="13" cy="4" r="2" fill="currentColor"/><path d="M10 21l2-6 3 3v3M9 12l1-4 4 1 2 4 3 1M10 8l-3 2-1 3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          A pie
+        </button>
+        <button type="button" data-modo="car" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="13.5" r="1.3" fill="currentColor"/><circle cx="16" cy="13.5" r="1.3" fill="currentColor"/></svg>
+          En carro
+        </button>
+      </div>
+
+      <button class="btn btn--p lleg__ruta" type="button" data-ruta>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="2" fill="none"/></svg>
+        <span data-ruta-txt>Ver mi ruta</span>
+      </button>
+
+      <p class="lleg__estado" role="status" aria-live="polite" data-estado hidden></p>
+
+      <details class="lleg__pasos" data-pasos hidden>
+        <summary>Ver indicaciones paso a paso</summary>
+        <ol data-lista-pasos></ol>
+      </details>
+
+      <div class="lleg__extra">
+        <a class="btn btn--s" data-gmaps href={gmaps('walking')} data-walking={gmaps('walking')} data-driving={gmaps('driving')} target="_blank" rel="noopener">
+          Abrir en Google Maps ↗
+        </a>
+        <button class="lleg__copiar" type="button" data-copiar={`${lugar.nombre}, ${lugar.direccion}`}>Copiar dirección</button>
+      </div>
+
+      <p class="lleg__privacidad">
+        Solo usamos tu ubicación en este momento, para trazar la ruta. No la guardamos ni la ve el equipo.
+      </p>
+    </div>
+
+    <div class="lleg__mapa" data-mapa data-lat={lugar.lat} data-lng={lugar.lng} data-nombre={lugar.nombre}
+         role="region" aria-label={`Mapa: ${lugar.nombre}, ${lugar.direccion}`}>
+      <p class="lleg__cargando">Cargando mapa…</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import type * as Leaflet from 'leaflet';
+
+  type Modo = 'foot' | 'car';
+  const sec = document.getElementById('como-llegar')!;
+  const caja = sec.querySelector<HTMLElement>('[data-mapa]')!;
+  const btnRuta = sec.querySelector<HTMLButtonElement>('[data-ruta]')!;
+  const txtRuta = sec.querySelector<HTMLElement>('[data-ruta-txt]')!;
+  const estado = sec.querySelector<HTMLElement>('[data-estado]')!;
+  const gmaps = sec.querySelector<HTMLAnchorElement>('[data-gmaps]')!;
+  const pasos = sec.querySelector<HTMLDetailsElement>('[data-pasos]')!;
+  const listaPasos = sec.querySelector<HTMLOListElement>('[data-lista-pasos]')!;
+  const botonesModo = [...sec.querySelectorAll<HTMLButtonElement>('[data-modo]')];
+  const DEST: [number, number] = [Number(caja.dataset.lat), Number(caja.dataset.lng)];
+  let pinEvento: Leaflet.Marker | undefined;
+  const LEJOS_A_PIE_KM = 6; // más que esto a pie no es realista: pasamos a carro
+
+  let L: typeof Leaflet;
+  let mapa: Leaflet.Map | undefined;
+  let capaRuta: Leaflet.Layer | undefined;
+  let marcaYo: Leaflet.Marker | undefined;
+  let yo: [number, number] | undefined;
+  let modo: Modo = 'foot';
+  let cargando: Promise<void> | undefined;
+
+  function decir(texto: string, tipo: 'info' | 'ok' | 'error' = 'info') {
+    estado.hidden = false;
+    estado.dataset.tipo = tipo;
+    estado.innerHTML = texto;
+  }
+
+  // ---------- Mapa (carga diferida) ----------
+  function cargarMapa() {
+    cargando ??= (async () => {
+      const [mod] = await Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]);
+      L = (mod as unknown as { default: typeof Leaflet }).default ?? (mod as unknown as typeof Leaflet);
+      caja.innerHTML = '';
+      const tactil = matchMedia('(pointer: coarse)').matches;
+      mapa = L.map(caja, {
+        center: DEST, zoom: 16,
+        scrollWheelZoom: false, // que la rueda siga bajando la página
+        dragging: !tactil,      // en celular, un dedo hace scroll de la página; el mapa se mueve con los botones
+        attributionControl: true,
+      });
+      mapa.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Rutas: <a href="https://fossgis.de" target="_blank" rel="noopener">FOSSGIS</a>',
+      }).addTo(mapa);
+      pinEvento = L.marker(DEST, {
+        icon: L.divIcon({ className: 'pin-evento', html: '<span></span>', iconSize: [40, 48], iconAnchor: [20, 46] }),
+        title: caja.dataset.nombre,
+        keyboard: false,
+      }).addTo(mapa).bindTooltip(caja.dataset.nombre ?? '', { permanent: true, direction: 'top', offset: [0, -44], className: 'pin-evento__tip' });
+    })().catch((e) => {
+      // Sin esto, un fallo de red dejaba "Cargando mapa…" para siempre.
+      console.error('[mapa]', e);
+      cargando = undefined;
+      caja.innerHTML = '<p class="lleg__cargando">No se pudo cargar el mapa. <button type="button" class="lleg__reintentar">Reintentar</button></p>';
+      caja.querySelector('button')!.addEventListener('click', () => {
+        caja.innerHTML = '<p class="lleg__cargando">Cargando mapa…</p>';
+        cargarMapa().catch(() => {});
+      });
+      throw e;
+    });
+    return cargando;
+  }
+
+  new IntersectionObserver((entradas, obs) => {
+    if (entradas.some((e) => e.isIntersecting)) { obs.disconnect(); cargarMapa().catch(() => {}); }
+  }, { rootMargin: '400px' }).observe(caja);
+
+  // ---------- Modo a pie / en carro ----------
+  function ponerModo(m: Modo) {
+    modo = m;
+    botonesModo.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modo === m)));
+    gmaps.href = (m === 'foot' ? gmaps.dataset.walking : gmaps.dataset.driving)!;
+  }
+  botonesModo.forEach((b) => b.addEventListener('click', () => {
+    ponerModo(b.dataset.modo as Modo);
+    if (yo) trazar(); // ya tenemos la ubicación: recalcula sin volver a pedir permiso
+  }));
+
+  // ---------- Ubicación ----------
+  function pedirUbicacion(): Promise<[number, number]> {
+    return new Promise((ok, mal) => {
+      if (!('geolocation' in navigator)) return mal({ code: 0 });
+      navigator.geolocation.getCurrentPosition(
+        (p) => ok([p.coords.latitude, p.coords.longitude]),
+        (e) => mal(e),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      );
+    });
+  }
+
+  const ERRORES: Record<number, string> = {
+    0: 'Tu navegador no puede darnos tu ubicación.',
+    1: 'No nos diste permiso para ver tu ubicación. Puedes activarlo en el candado de la barra de direcciones y volver a intentar.',
+    2: 'No pudimos encontrar tu ubicación. Revisa que el GPS esté prendido.',
+    3: 'Tu ubicación tardó demasiado. Intenta otra vez, mejor al aire libre.',
+  };
+
+  btnRuta.addEventListener('click', async () => {
+    if (!window.isSecureContext) {
+      decir('El mapa necesita una conexión segura (https) para pedir tu ubicación.', 'error');
+      return;
+    }
+    btnRuta.disabled = true;
+    txtRuta.textContent = 'Buscando dónde estás…';
+    decir('Tu navegador te va a preguntar si nos dejas ver tu ubicación.');
+    try {
+      await cargarMapa();
+      yo = await pedirUbicacion();
+      await trazar();
+    } catch (e) {
+      const code = (e as GeolocationPositionError)?.code ?? 0;
+      decir(`${ERRORES[code] ?? ERRORES[0]} También puedes abrir la ruta en Google Maps.`, 'error');
+    } finally {
+      btnRuta.disabled = false;
+      txtRuta.textContent = yo ? 'Actualizar mi ruta' : 'Ver mi ruta';
+    }
+  });
+
+  // ---------- Ruta ----------
+  const km = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+  const minutos = (s: number) => {
+    const min = Math.max(1, Math.round(s / 60));
+    return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+  };
+
+  interface Ruta { puntos: [number, number][]; metros: number; segundos: number; indicaciones: string[] }
+
+  /** Decodifica la línea de Valhalla (polyline con 6 decimales). */
+  function decodificar(txt: string): [number, number][] {
+    const pts: [number, number][] = [];
+    let i = 0, lat = 0, lng = 0;
+    while (i < txt.length) {
+      for (const eje of [0, 1]) {
+        let res = 0, despl = 0, b: number;
+        do { b = txt.charCodeAt(i++) - 63; res |= (b & 0x1f) << despl; despl += 5; } while (b >= 0x20);
+        const d = res & 1 ? ~(res >> 1) : res >> 1;
+        if (eje === 0) lat += d; else lng += d;
+      }
+      pts.push([lat / 1e6, lng / 1e6]);
+    }
+    return pts;
+  }
+
+  // Valhalla de FOSSGIS: gratis, sin clave, permite pedidos desde el navegador y habla español.
+  async function rutaValhalla(desde: [number, number]): Promise<Ruta> {
+    const pedido = {
+      locations: [{ lat: desde[0], lon: desde[1] }, { lat: DEST[0], lon: DEST[1] }],
+      costing: modo === 'foot' ? 'pedestrian' : 'auto',
+      language: 'es-ES',
+      units: 'kilometers',
+    };
+    const r = await fetch(`https://valhalla1.openstreetmap.de/route?json=${encodeURIComponent(JSON.stringify(pedido))}`, { signal: AbortSignal.timeout(12000) });
+    const datos = await r.json();
+    const tramo = datos?.trip?.legs?.[0];
+    if (!r.ok || !tramo) throw new Error(String(r.status));
+    return {
+      puntos: decodificar(tramo.shape),
+      metros: datos.trip.summary.length * 1000,
+      segundos: datos.trip.summary.time,
+      indicaciones: (tramo.maneuvers ?? []).map((m: { instruction: string }) => m.instruction).filter(Boolean),
+    };
+  }
+
+  // Respaldo: OSRM de FOSSGIS (solo distancia, tiempo y línea).
+  async function rutaOsrm(desde: [number, number]): Promise<Ruta> {
+    const perfil = modo === 'foot' ? 'routed-foot' : 'routed-car';
+    const r = await fetch(`https://routing.openstreetmap.de/${perfil}/route/v1/driving/${desde[1]},${desde[0]};${DEST[1]},${DEST[0]}?overview=full&geometries=geojson`, { signal: AbortSignal.timeout(12000) });
+    const datos = await r.json();
+    const ruta = datos?.routes?.[0];
+    if (!r.ok || datos.code !== 'Ok' || !ruta) throw new Error(String(r.status));
+    return {
+      puntos: (ruta.geometry.coordinates as [number, number][]).map(([lng, lat]) => [lat, lng]),
+      metros: ruta.distance,
+      segundos: ruta.duration,
+      indicaciones: [],
+    };
+  }
+
+  /** En celular el mapa queda debajo de los botones: si no se ve, bajamos hasta él. */
+  function verMapa() {
+    const r = caja.getBoundingClientRect();
+    if (r.top > innerHeight * 0.6 || r.bottom < 0) {
+      caja.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    }
+  }
+
+  async function trazar() {
+    if (!mapa || !yo) return;
+    const map = mapa;
+
+    let aviso = '';
+    if (modo === 'foot' && map.distance(yo, DEST) / 1000 > LEJOS_A_PIE_KM) {
+      ponerModo('car');
+      aviso = 'Estás lejos para ir a pie, así que te mostramos la ruta en carro. ';
+    }
+
+    marcaYo?.remove();
+    marcaYo = L.marker(yo, {
+      icon: L.divIcon({ className: 'pin-yo', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      title: 'Tú estás aquí', keyboard: false,
+    }).addTo(map);
+
+    decir('Calculando la ruta más corta…');
+    capaRuta?.remove();
+    pasos.hidden = true;
+    try {
+      // Primero Valhalla (trae indicaciones en español); si falla, OSRM.
+      const ruta = await rutaValhalla(yo).catch(() => rutaOsrm(yo!));
+      capaRuta = L.layerGroup([
+        L.polyline(ruta.puntos, { color: '#1d1186', weight: 9, opacity: 0.35 }),
+        L.polyline(ruta.puntos, { color: '#f22e9a', weight: 5, opacity: 1 }),
+      ]).addTo(map);
+      map.fitBounds(L.latLngBounds([...ruta.puntos, yo, DEST]), { paddingTopLeft: [40, 80], paddingBottomRight: [40, 40] });
+
+      const como = modo === 'foot' ? 'a pie' : 'en carro';
+      decir(`${aviso}<strong>${km(ruta.metros)} · ${minutos(ruta.segundos)} ${como}</strong>. Sigue la línea rosada en el mapa.`, 'ok');
+      if (ruta.indicaciones.length) {
+        listaPasos.replaceChildren(...ruta.indicaciones.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+        pasos.hidden = false;
+      }
+      verMapa();
+    } catch {
+      // Sin servicio de rutas: al menos la línea recta y la distancia.
+      capaRuta = L.polyline([yo, DEST], { color: '#f22e9a', weight: 4, dashArray: '8 10' }).addTo(map);
+      map.fitBounds(L.latLngBounds([yo, DEST]), { paddingTopLeft: [40, 80], paddingBottomRight: [40, 40] });
+      decir(`${aviso}No pudimos calcular la ruta ahora. Estás a unos <strong>${km(map.distance(yo, DEST))}</strong> en línea recta; ábrela en Google Maps para ir paso a paso.`, 'error');
+      verMapa();
+    }
+  }
+
+  // ---------- Copiar dirección ----------
+  const btnCopiar = sec.querySelector<HTMLButtonElement>('[data-copiar]')!;
+  btnCopiar.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btnCopiar.dataset.copiar!);
+      btnCopiar.textContent = '¡Copiada!';
+    } catch {
+      btnCopiar.textContent = btnCopiar.dataset.copiar!;
+    }
+    setTimeout(() => (btnCopiar.textContent = 'Copiar dirección'), 2500);
+  });
+</script>
+
+<style>
+  .lleg { padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); }
+  .lleg__in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); align-items: stretch; }
+  .lleg__info { display: grid; gap: clamp(1rem, 1.8vw, 1.4rem); align-content: center; }
+  .lleg__t { font-size: clamp(2.5rem, 5.5vw, 5rem); }
+  .lleg__bajada { font-size: clamp(1.15rem, 1.6vw, 1.4rem); line-height: 1.4; max-width: 34ch; }
+
+  .lleg__sitio { display: flex; gap: 0.85rem; align-items: flex-start; padding: 1.1rem 1.25rem; border-radius: 1rem; background: var(--indigo); color: var(--marfil); }
+  .lleg__pin { flex: none; margin-top: 0.1rem; }
+  .lleg__nombre { font-size: clamp(1.3rem, 2vw, 1.65rem); line-height: 1.1; }
+  .lleg__dir { font-weight: 700; font-size: 1.1rem; margin-top: 0.3rem; }
+  .lleg__ref { opacity: 0.85; margin-top: 0.15rem; }
+
+  .lleg__modo { display: inline-flex; width: fit-content; padding: 4px; gap: 4px; border-radius: 999px; border: 3px solid var(--indigo); }
+  .lleg__modo button { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border: 0; border-radius: 999px; background: none; color: var(--indigo); font: inherit; font-weight: 700; cursor: pointer; }
+  .lleg__modo button[aria-pressed='true'] { background: var(--indigo); color: var(--marfil); }
+  .lleg__modo button:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+
+  .lleg__ruta { width: fit-content; display: inline-flex; align-items: center; gap: 0.55rem; }
+  .lleg__ruta:disabled { opacity: 0.75; cursor: progress; }
+
+  .lleg__estado { max-width: 38ch; padding: 0.8rem 1rem; border-radius: 0.8rem; border-left: 5px solid var(--indigo); background: var(--marfil-hondo); line-height: 1.45; }
+  .lleg__estado[data-tipo='ok'] { border-color: var(--verde); }
+  .lleg__estado[data-tipo='error'] { border-color: var(--magenta); color: var(--error); }
+
+  .lleg__pasos { width: 100%; max-width: 38ch; text-align: left; }
+  .lleg__pasos summary { cursor: pointer; font-weight: 700; color: var(--indigo); }
+  .lleg__pasos ol { margin: 0.6rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.4rem; line-height: 1.4; max-height: 16rem; overflow: auto; }
+  .lleg__pasos li::marker { color: var(--magenta); font-weight: 700; }
+  .lleg__extra { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+  .lleg__copiar { border: 0; background: none; padding: 0.25rem 0; font: inherit; font-weight: 700; color: var(--indigo); text-decoration: underline; text-decoration-color: var(--magenta); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+  .lleg__privacidad { font-size: 0.92rem; opacity: 0.8; max-width: 42ch; }
+
+  .lleg__mapa { position: relative; min-height: 28rem; border-radius: 1.25rem; overflow: hidden; border: 4px solid var(--indigo); background: var(--marfil-hondo); box-shadow: 0 18px 40px -22px rgb(29 17 134 / 0.55); z-index: 0; }
+  .lleg__cargando { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: var(--indigo); opacity: 0.7; }
+  :global(.lleg__reintentar) { margin-left: 0.5rem; padding: 0.3rem 0.8rem; border: 2px solid currentColor; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+
+  /* Marcadores (Leaflet los crea fuera del árbol de Astro: estilos globales) */
+  :global(.pin-evento span) { display: block; width: 40px; height: 48px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cpath d='M20 47S37 31 37 18A17 17 0 0 0 3 18c0 13 17 29 17 29Z' fill='%23f22e9a' stroke='%231d1186' stroke-width='3'/%3E%3Ccircle cx='20' cy='18' r='6.5' fill='%23f7f2e9'/%3E%3C/svg%3E"); filter: drop-shadow(0 4px 4px rgb(29 17 134 / 0.35)); }
+  :global(.pin-evento__tip) { font-family: var(--texto); font-weight: 700; color: var(--indigo); border: 2px solid var(--indigo); border-radius: 0.5rem; }
+  :global(.pin-yo span) { display: block; width: 22px; height: 22px; border-radius: 50%; background: #2a1bb4; border: 4px solid #fff; box-shadow: 0 0 0 0 rgb(42 27 180 / 0.5); animation: yo-pulso 2s infinite; }
+  @keyframes yo-pulso { 70% { box-shadow: 0 0 0 16px rgb(42 27 180 / 0); } 100% { box-shadow: 0 0 0 0 rgb(42 27 180 / 0); } }
+  :global(.lleg__mapa .leaflet-control-attribution) { font-size: 0.7rem; }
+
+  @media (max-width: 860px) {
+    .lleg__in { grid-template-columns: 1fr; }
+    .lleg__info { text-align: center; justify-items: center; }
+    .lleg__sitio { text-align: left; width: 100%; }
+    .lleg__extra { justify-content: center; }
+    .lleg__mapa { min-height: 22rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.pin-yo span) { animation: none; }
+  }
+</style>

@@ -3,6 +3,7 @@ import Sitio from '../layouts/Sitio.astro';
 import Evento from '../components/Evento.astro';
 import Cronograma from '../components/Cronograma.astro';
 import KnitBand from '../components/KnitBand.astro';
+import Mapa from '../components/Mapa.astro';
 ---
 <Sitio
   title="El encuentro · 6 de marzo de 2027 · Hatun Joven"
@@ -10,6 +11,7 @@ import KnitBand from '../components/KnitBand.astro';
   ld
 >
   <Evento />
+  <Mapa />
   <KnitBand motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
   <Cronograma />
 </Sitio>

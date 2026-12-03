@@ -118,6 +118,69 @@ export const encuentro = {
   ],
 };
 
+// Sección "Cómo llegar" (#como-llegar): dónde es y el mapa con ruta.
+// Datos del documento del director (Hatun_Joven_Panorama_Actual.pdf). Coordenadas de OpenStreetMap:
+// confírmalas en el mapa antes de publicar.
+export const lugar = {
+  titulo: 'Cómo llegar',
+  bajada: 'Mira dónde es y deja que te armemos la ruta desde donde estás.',
+  nombre: 'Auditorio IEP Pitágoras',
+  direccion: 'Jr. Huáscar, Jauja, Junín',
+  referencia: 'El auditorio está en el 4.º piso.',
+  lat: -11.7684208,
+  lng: -75.496641,
+};
+
+// Página /testimonios (no está en el menú; se llega desde «Ya lo hicimos antes» y desde el Hero).
+// EJEMPLOS INVENTADOS: los equipos, eventos, nombres y citas son de muestra. Para reemplazarlos
+// edita este objeto y pon las fotos reales (4:3) en public/img/testimonios.
+// `mes` (AAAA-MM) ordena los eventos en el quipu y le pone sus nudos.
+export const testimonios = {
+  titulo: 'Lo que ya hicimos',
+  bajada: 'Eventos que ya organizamos y lo que cuentan quienes fueron.',
+  equipos: [
+    {
+      nombre: 'Jauja Tech',
+      descripcion: 'Comunidad de jóvenes que aprenden a programar y crean soluciones para su provincia.',
+      eventos: [
+        { titulo: 'Hackathon Xauxa', fecha: 'Octubre 2025', mes: '2025-10', lugar: 'Jauja', imagen: '/img/testimonios/hackathon-xauxa.webp' },
+        { titulo: 'Taller de apps para colegios', fecha: 'Junio 2025', mes: '2025-06', lugar: 'Sausa', imagen: '/img/testimonios/taller-apps.webp' },
+      ],
+    },
+    {
+      nombre: 'Emprende Mantaro',
+      descripcion: 'Red de jóvenes emprendedores del valle que se juntan para vender, aprender y crecer.',
+      eventos: [
+        { titulo: 'Feria de emprendedores jóvenes', fecha: 'Agosto 2025', mes: '2025-08', lugar: 'Plaza de Armas de Jauja', imagen: '/img/testimonios/feria-emprendedores.webp' },
+        { titulo: 'Pitch Day Mantaro', fecha: 'Noviembre 2024', mes: '2024-11', lugar: 'Huancayo', imagen: '/img/testimonios/pitch-day.webp' },
+      ],
+    },
+    {
+      nombre: 'Wayra Verde',
+      descripcion: 'Colectivo ambiental que cuida lagunas, ríos y bosques de queñua con las comunidades.',
+      eventos: [
+        { titulo: 'Reforestación en la laguna de Paca', fecha: 'Marzo 2025', mes: '2025-03', lugar: 'Paca', imagen: '/img/testimonios/reforestacion-paca.webp' },
+        { titulo: 'Limpieza del río Mantaro', fecha: 'Julio 2024', mes: '2024-07', lugar: 'Huertas', imagen: '/img/testimonios/limpieza-mantaro.webp' },
+      ],
+    },
+    {
+      nombre: 'Club de Ciencia Xauxa',
+      descripcion: 'Estudiantes que acercan la ciencia a los colegios con experimentos, charlas y noches de observación.',
+      eventos: [
+        { titulo: 'Noche de estrellas', fecha: 'Septiembre 2025', mes: '2025-09', lugar: 'Mirador de Jauja', imagen: '/img/testimonios/noche-estrellas.webp' },
+        { titulo: 'Congreso Joven de Ciencia', fecha: 'Mayo 2025', mes: '2025-05', lugar: 'Jauja', imagen: '/img/testimonios/congreso-ciencia.webp' },
+      ],
+    },
+  ],
+  citas: [
+    { texto: 'Fui al hackathon sin saber programar y salí con mi primer proyecto y amigos de otros distritos.', nombre: 'Lucía M.', detalle: '17 años · Sausa' },
+    { texto: 'Ver a jóvenes de Jauja que estudian en Lima me hizo pensar que yo también puedo.', nombre: 'Diego R.', detalle: '16 años · Yauyos' },
+    { texto: 'En la feria vendí todos mis tejidos y conocí a otras chicas que también emprenden.', nombre: 'Rosa H.', detalle: '19 años · Huertas' },
+    { texto: 'Plantamos 300 queñuas en un día. Fue la primera vez que sentí que mi comunidad me escuchaba.', nombre: 'Kevin P.', detalle: '15 años · Paca' },
+    { texto: 'Después de la Noche de estrellas decidí que quiero estudiar física.', nombre: 'Ana Q.', detalle: '14 años · Jauja' },
+  ],
+};
+
 // SRS 4 y 9: sección informativa de Aliados en el Home (metas + 5 categorías interactivas).
 export const aliados = {
   titulo: 'Llega a la juventud de Jauja',
