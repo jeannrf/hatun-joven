@@ -1,6 +1,6 @@
 ---
 import KnitBand from './KnitBand.astro';
-import { evento, hero } from '../content/home';
+import { evento, hero, testimonios } from '../content/home';
 import { cells } from './motifs';
 
 // Fondo tejido del hero: rombos y flores en Índigo muy tenue, en la retícula de 8 px.
@@ -32,6 +32,13 @@ const tejido = `url("data:image/svg+xml,${encodeURIComponent(
         <a class="btn btn--p" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
         <a class="btn btn--s" href={hero.ctaSecundario.href} data-modal={hero.ctaSecundario.modal}>{hero.ctaSecundario.label}</a>
       </div>
+      <a class="hero__mira" href="/testimonios">
+        <span class="hero__minis" aria-hidden="true">
+          {testimonios.equipos.slice(0, 3).map((e) => <img src={e.eventos[0].imagen} width="960" height="720" alt="" decoding="async" />)}
+        </span>
+        <span class="hero__mira-t">Mira lo que hicimos</span>
+        <span class="hero__flecha" aria-hidden="true">→</span>
+      </a>
     </div>
   </div>
   <KnitBand weave motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
@@ -83,6 +90,15 @@ const tejido = `url("data:image/svg+xml,${encodeURIComponent(
   .hero__cinta .cinta { font-size: clamp(1.5rem, 2.6vw, 2.5rem); }
   .hero__ctas .btn { font-size: clamp(1.25rem, 1.5vw, 1.45rem); min-height: clamp(3.5rem, 4.2vw, 4.25rem); padding-inline: clamp(1.75rem, 2.2vw, 2.25rem); }
   .hero__ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  /* Puerta a /testimonios: fotos de eventos pasados apiladas como en un álbum. */
+  .hero__mira { justify-self: start; display: inline-flex; align-items: center; gap: 0.9rem; padding: 0.45rem 1.25rem 0.45rem 0.5rem; border-radius: 999px; background: var(--indigo); color: var(--marfil); text-decoration: none; font: 700 clamp(1.1rem, 1.35vw, 1.3rem)/1 var(--texto); box-shadow: 0 8px 18px -8px rgb(29 17 134 / 0.55); transition: transform 0.25s var(--ease), background-color 0.2s; }
+  .hero__mira:hover { transform: translateY(-2px); background: var(--indigo-hondo); }
+  .hero__minis { display: flex; }
+  .hero__minis img { width: 2.75rem; height: 2.75rem; object-fit: cover; border-radius: 50%; border: 3px solid var(--marfil); image-rendering: pixelated; transition: margin 0.3s var(--ease); }
+  .hero__minis img + img { margin-left: -0.9rem; }
+  .hero__mira:hover .hero__minis img + img { margin-left: -0.4rem; }
+  .hero__flecha { color: var(--verde); font-size: 1.3em; transition: transform 0.25s var(--ease); }
+  .hero__mira:hover .hero__flecha { transform: translateX(5px); }
 
   .cd { display: grid; gap: 0.4rem; }
   .cd__label { font-weight: 700; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -111,5 +127,6 @@ const tejido = `url("data:image/svg+xml,${encodeURIComponent(
     .cd__grid { width: 100%; margin-inline: auto; }
     /* Inscríbete a la derecha: más cerca del pulgar. */
     .hero__ctas { justify-content: center; flex-direction: row-reverse; }
+    .hero__mira { justify-self: center; }
   }
 </style>

@@ -1,0 +1,435 @@
+---
+// Chatbot de dudas: botón flotante con el Chuto y panel tipo conversación.
+// RAG: recupera con src/lib/rag.ts (corpus: src/content/chatbot.ts, armado con home.ts)
+// y, si hay Worker (PUBLIC_CHAT_API), redacta la respuesta con Claude.
+// Cualquier botón con [data-chat] en la página también lo abre.
+import KnitBand from './KnitBand.astro';
+import { contacto } from '../content/home';
+const conWsp = Boolean(contacto.whatsapp);
+---
+<div class:list={['chat', { 'chat--wsp': conWsp }]} data-chat-root>
+  <section class="chat__panel" id="chat-panel" role="dialog" aria-modal="false" aria-labelledby="chat-t" hidden>
+    <div class="chat__band"><KnitBand cell={4} motifs={['rombo', 'llama', 'rombo', 'flor']} accents={['var(--marfil)', 'var(--verde)', 'var(--marfil)', 'var(--amarillo)']} /></div>
+    <header class="chat__hd">
+      <img class="chat__avatar" src="/img/chuto-rostro.webp" width="284" height="292" alt="" loading="lazy" decoding="async" />
+      <div>
+        <h2 class="chat__t d" id="chat-t">Pregúntanos</h2>
+        <p class="chat__sub"><span class="chat__punto" aria-hidden="true"></span>Respondo al toque</p>
+      </div>
+      <button class="chat__x" type="button" data-chat-cerrar aria-label="Cerrar chat">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="chat__log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="Conversación"></div>
+
+    <form class="chat__form" autocomplete="off">
+      <label class="sr-only" for="chat-in">Escribe tu pregunta</label>
+      <input id="chat-in" name="q" maxlength="300" placeholder="Escribe tu duda…" enterkeyhint="send" />
+      <button class="chat__enviar" type="submit" aria-label="Enviar">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+      </button>
+    </form>
+  </section>
+
+  <button class="chat__lanzar" type="button" aria-controls="chat-panel" aria-expanded="false">
+    <span class="chat__cinta d" aria-hidden="true">¿Dudas?</span>
+    <span class="chat__bola">
+      <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" decoding="async" />
+      <svg class="chat__bola-x" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    </span>
+    <span class="sr-only">Abrir chat de preguntas</span>
+  </button>
+</div>
+
+<script>
+  // RAG: 1) recupera (BM25 en el navegador, src/lib/rag.ts), 2) genera con Claude vía el Worker
+  // (chatbot-worker/) si PUBLIC_CHAT_API está configurada. Sin Worker, o si falla, responde con
+  // el fragmento recuperado: el chat nunca se queda mudo.
+  import { bienvenida, noEntendi, fueraDeTema, temas, RECORRIDO, type Respuesta, type Tema, type Seccion } from '../content/chatbot';
+  import { social, temaLocal, fueraDeTema as esFueraDeTema } from '../lib/rag';
+
+  const API = import.meta.env.PUBLIC_CHAT_API as string | undefined;
+  const ESPERA_MAX = 9000;
+
+  const root = document.querySelector<HTMLElement>('[data-chat-root]')!;
+  const panel = root.querySelector<HTMLElement>('.chat__panel')!;
+  const lanzar = root.querySelector<HTMLButtonElement>('.chat__lanzar')!;
+  const log = root.querySelector<HTMLElement>('.chat__log')!;
+  const form = root.querySelector<HTMLFormElement>('.chat__form')!;
+  const input = form.querySelector<HTMLInputElement>('input')!;
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const porId = new Map(temas.map((t) => [t.id, t]));
+  const historial: { rol: 'yo' | 'bot'; texto: string }[] = [];
+  const vistos = new Set<string>(); // temas ya respondidos: no se vuelven a sugerir
+  const seccionesVistas = new Set<string>(); // secciones ya recomendadas: se priorizan otras
+  const movil = matchMedia('(max-width: 640px)');
+  let iniciado = false;
+  let ocupado = false;
+
+  // ---------- Recuperar ----------
+  function recuperar(texto: string): Tema | null {
+    const r = temaLocal(texto);
+    if (r) return r.doc.tema;
+    if (esFueraDeTema(texto)) return null;
+    // Pregunta de seguimiento ("¿y a qué hora?"): se apoya en la anterior.
+    const previa = [...historial].slice(0, -1).reverse().find((t) => t.rol === 'yo')?.texto;
+    return previa ? temaLocal(`${previa} ${texto}`)?.doc.tema ?? null : null;
+  }
+
+  // ---------- Generar (opcional) ----------
+  interface Generada { relacionada: boolean; respuesta: string | null; temas: string[] }
+  async function generar(texto: string): Promise<Generada | null> {
+    if (!API) return null;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ESPERA_MAX);
+    try {
+      const r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        // historial sin la pregunta actual (ya va en `pregunta`)
+        body: JSON.stringify({ pregunta: texto, historial: historial.slice(0, -1).slice(-6) }),
+        signal: ctrl.signal,
+      });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch { return null; } finally { clearTimeout(t); }
+  }
+
+  async function responder(texto: string): Promise<Respuesta> {
+    const cortesia = social(texto);
+    const local = recuperar(texto);
+    if (cortesia && !local) return cortesia.r; // "hola", "gracias": al toque y sin gastar IA
+
+    // 1) Con Claude: entiende la pregunta, decide si es del evento y responde con sus palabras.
+    const gen = await generar(texto);
+    if (gen?.respuesta) {
+      if (!gen.relacionada) return { texto: [gen.respuesta], sigue: fueraDeTema.sigue };
+      // Botones y sugerencias del tema que Claude usó (las acciones no se generan).
+      const base = (gen.temas?.[0] && porId.get(gen.temas[0])) || local;
+      if (base) vistos.add(base.id);
+      return { texto: [gen.respuesta], acciones: base?.r.acciones, revisa: base?.r.revisa, sigue: base?.r.sigue };
+    }
+
+    // 2) Sin Claude (no configurado o falló): buscador local.
+    if (local) { vistos.add(local.id); return local.r; }
+    return esFueraDeTema(texto) && texto.trim().split(/\s+/).length > 1 ? fueraDeTema : noEntendi;
+  }
+
+  // ---------- Pintar mensajes (solo textContent: nada de HTML del usuario) ----------
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, txt?: string) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt) e.textContent = txt;
+    return e;
+  };
+  const bajar = () => log.scrollTo({ top: log.scrollHeight, behavior: quieto ? 'auto' : 'smooth' });
+
+  function deUsuario(texto: string) {
+    log.querySelectorAll('.chat__chips').forEach((c) => c.remove());
+    log.append(el('p', 'msj msj--yo', texto));
+    historial.push({ rol: 'yo', texto });
+    bajar();
+  }
+
+  function deBot(r: Respuesta, guardar = true) {
+    const b = el('div', 'msj msj--bot');
+    r.texto.filter(Boolean).forEach((t) => b.append(el('p', '', t)));
+    if (r.lista?.length) {
+      const ul = el('ul');
+      r.lista.forEach((li) => ul.append(el('li', '', li)));
+      b.append(ul);
+    }
+    if (r.acciones?.length) {
+      const fila = el('div', 'msj__acc');
+      r.acciones.forEach((a, i) => {
+        const clase = `mini ${i === 0 ? 'mini--p' : 'mini--s'}`;
+        if (a.modal) {
+          const btn = el('button', clase, a.label);
+          btn.type = 'button';
+          btn.dataset.modal = a.modal; // lo abre el script de Modales.astro
+          btn.addEventListener('click', () => cerrar(false));
+          fila.append(btn);
+        } else if (a.href) {
+          const link = el('a', clase, a.label);
+          link.href = destinoDe(a.href);
+          if (/^[#/]/.test(a.href)) link.addEventListener('click', () => cerrar(false));
+          else { link.target = '_blank'; link.rel = 'noopener'; }
+          fila.append(link);
+        }
+      });
+      b.append(fila);
+    }
+    if (r.revisa) { b.append(enlaceSeccion(r.revisa)); seccionesVistas.add(r.revisa.href); }
+    log.append(b);
+    if (guardar) historial.push({ rol: 'bot', texto: [...r.texto, ...(r.lista ?? [])].join(' ') });
+
+    const sigue = sugerencias(r);
+    if (sigue.length) {
+      const chips = el('div', 'chat__chips');
+      sigue.forEach((t) => {
+        const c = el('button', 'chip', t.chip);
+        c.type = 'button';
+        c.addEventListener('click', () => { vistos.add(t.id); preguntar(t.chip!, t.r); });
+        chips.append(c);
+      });
+      log.append(chips);
+    }
+    bajar();
+  }
+
+  /** Hasta 3 temas nuevos: primero los que llevan a secciones que aún no se mostraron,
+   *  así la conversación recorre la página en vez de quedarse en un mismo apartado. */
+  function sugerencias(r: Respuesta): Tema[] {
+    const ids = [...(r.sigue ?? []), ...RECORRIDO].filter((id, i, a) => a.indexOf(id) === i && !vistos.has(id));
+    const lista = ids.map((id) => porId.get(id)).filter((t): t is Tema => Boolean(t?.chip));
+    const nueva = (t: Tema) => !t.r.revisa || !seccionesVistas.has(t.r.revisa.href);
+    return [...lista.filter(nueva), ...lista.filter((t) => !nueva(t))].slice(0, 3);
+  }
+
+  /** #x que no está en esta página → /#x (portada). /pagina#x estando ya en /pagina → #x. */
+  const sinBarra = (r: string) => r.replace(/\/$/, '');
+  const destinoDe = (href: string) => {
+    if (href.startsWith('#')) return document.querySelector(href) ? href : `/${href}`;
+    if (href.startsWith('/')) {
+      const u = new URL(href, location.href);
+      if (sinBarra(u.pathname) === sinBarra(location.pathname) && u.hash && document.querySelector(u.hash)) return u.hash;
+    }
+    return href;
+  };
+
+  /** "Revisa en la página: X". Si es una sección de esta página, baja hasta ella y la resalta. */
+  function enlaceSeccion(sec: Seccion) {
+    const href = destinoDe(sec.href);
+    const interna = href.startsWith('#');
+    const a = el('a', 'msj__ir');
+    a.href = href;
+    a.append(el('span', 'msj__ir-txt', 'Revisa en la página'), el('strong', '', `${sec.nombre} ${interna ? '↓' : href.startsWith('/') ? '→' : '↗'}`));
+    if (href.startsWith('/')) return a;
+    if (!interna) { a.target = '_blank'; a.rel = 'noopener'; return a; }
+    a.addEventListener('click', () => {
+      if (movil.matches) cerrar(false);
+      const destino = document.querySelector<HTMLElement>(href);
+      if (!destino || quieto) return;
+      destino.classList.remove('chat-foco');
+      void destino.offsetWidth; // reinicia la animación si se pide dos veces
+      destino.classList.add('chat-foco');
+      setTimeout(() => destino.classList.remove('chat-foco'), 2200);
+    });
+    return a;
+  }
+
+  /** `fija`: respuesta ya conocida (chips); si no, pasa por el RAG. */
+  async function preguntar(texto: string, fija?: Respuesta) {
+    if (ocupado) return;
+    ocupado = true;
+    deUsuario(texto);
+    const escribiendo = el('div', 'msj msj--bot escribiendo');
+    escribiendo.setAttribute('aria-label', 'Escribiendo');
+    escribiendo.append(el('span'), el('span'), el('span'));
+    log.append(escribiendo);
+    bajar();
+    const pausa = new Promise((ok) => setTimeout(ok, quieto ? 150 : 500 + Math.random() * 300));
+    const [r] = await Promise.all([fija ? Promise.resolve(fija) : responder(texto), pausa]);
+    escribiendo.remove();
+    deBot(r);
+    ocupado = false;
+  }
+
+  // ---------- Abrir / cerrar ----------
+  const titulo = root.querySelector<HTMLElement>('.chat__t')!;
+  const TITULO = titulo.textContent!;
+  const libre: Respuesta = {
+    texto: ['¡Pregunta lo que sea!', 'Sobre el encuentro, la inscripción, cómo llegar o cómo sumarte. Escríbelo como te salga, yo te entiendo.'],
+    sigue: bienvenida.sigue,
+  };
+
+  /** `modo` 'libre' (botón «Preguntas» del menú): saluda con «Pregunta lo que sea». */
+  function abrir(modo?: string) {
+    panel.hidden = false;
+    root.classList.add('is-open');
+    lanzar.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('con-chat');
+    titulo.textContent = modo === 'libre' ? 'Pregunta lo que sea' : TITULO;
+    if (modo === 'libre') {
+      if (!log.lastElementChild?.classList.contains('msj--libre')) {
+        iniciado = true;
+        deBot(libre, false);
+        [...log.querySelectorAll('.msj--bot')].at(-1)?.classList.add('msj--libre');
+      }
+      input.placeholder = 'Pregunta lo que sea…';
+      form.classList.remove('is-guia'); void form.offsetWidth; form.classList.add('is-guia');
+      input.focus({ preventScroll: true });
+      return;
+    }
+    if (!iniciado) { iniciado = true; deBot(bienvenida, false); }
+    if (matchMedia('(hover: hover)').matches) input.focus();
+  }
+
+  /** El Chuto vuela desde el botón que se tocó hasta el chat, y recién ahí se abre. */
+  function guiar(desde: HTMLElement) {
+    const a = desde.getBoundingClientRect();
+    const b = lanzar.querySelector('.chat__bola')!.getBoundingClientRect();
+    if (quieto || !panel.hidden || !a.width || !b.width) return abrir('libre');
+    const v = document.createElement('img');
+    v.src = '/img/chuto-rostro.webp'; v.alt = ''; v.className = 'chat__vuelo';
+    document.body.append(v);
+    const x0 = a.left + a.width / 2 - 28, y0 = a.top + a.height / 2 - 28;
+    const x1 = b.left + b.width / 2 - 28, y1 = b.top + b.height / 2 - 28;
+    v.animate([
+      { transform: `translate(${x0}px, ${y0}px) scale(0.4) rotate(-20deg)`, opacity: 0 },
+      { transform: `translate(${(x0 + x1) / 2}px, ${(y0 + y1) / 2 - 60}px) scale(1.4) rotate(14deg)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${x1}px, ${y1}px) scale(1) rotate(0deg)`, opacity: 1 },
+    ], { duration: 800, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }).finished.then(() => { v.remove(); abrir('libre'); });
+  }
+  function cerrar(volverFoco = true) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    root.classList.remove('is-open');
+    lanzar.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('con-chat');
+    if (volverFoco) lanzar.focus();
+  }
+
+  lanzar.addEventListener('click', () => (panel.hidden ? abrir() : cerrar()));
+  if (location.hash === '#preguntas' && !document.getElementById('preguntas')) abrir('libre'); // «Preguntas» sin JS de por medio
+  root.querySelector('[data-chat-cerrar]')!.addEventListener('click', () => cerrar());
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) cerrar(); });
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-chat]');
+    if (!t) return;
+    e.preventDefault();
+    if (t.dataset.chat === 'libre') setTimeout(() => guiar(t), 60); // deja que se cierre el menú móvil
+    else abrir();
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q || ocupado) return;
+    input.value = '';
+    preguntar(q);
+  });
+</script>
+
+<style>
+  .chat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60; display: grid; justify-items: end; gap: 0.9rem; }
+  /* Si está el botón de WhatsApp (Preguntas.astro), el chat sube para no taparlo. */
+  .chat--wsp { bottom: 6rem; }
+
+  /* ---------- Botón flotante: el Chuto con su cinta ---------- */
+  .chat__lanzar { display: flex; align-items: center; gap: 0.25rem; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+  .chat__cinta {
+    background: var(--indigo); color: var(--marfil); font-size: 1.15rem; padding: 0.5em 0.7em 0.32em;
+    border-radius: 0.3rem; transform: rotate(-4deg) translateX(0.4rem); box-shadow: 0 8px 20px -10px rgb(29 17 134 / 0.6);
+    transition: transform 0.3s var(--ease), opacity 0.2s;
+  }
+  .chat__bola {
+    position: relative; width: 4.25rem; height: 4.25rem; border-radius: 50%; display: grid; place-items: center;
+    background: var(--magenta); border: 3px solid var(--marfil); box-shadow: 0 10px 22px -8px rgb(29 17 134 / 0.6);
+    transition: transform 0.3s var(--ease), background-color 0.2s;
+  }
+  .chat__bola img { width: 3.1rem; height: auto; transition: opacity 0.2s, transform 0.3s var(--ease); }
+  .chat__bola-x { position: absolute; color: #fff; opacity: 0; transform: rotate(-90deg); transition: opacity 0.2s, transform 0.3s var(--ease); }
+  .chat__lanzar:hover .chat__bola { background: var(--magenta-hondo); transform: translateY(-2px) rotate(-6deg); }
+  .chat__lanzar:hover .chat__cinta { transform: rotate(0deg) translateX(0.4rem) translateY(-2px); }
+  .is-open .chat__cinta { opacity: 0; pointer-events: none; }
+  :global(.chat__vuelo) { position: fixed; left: 0; top: 0; z-index: 200; width: 56px; height: 56px; border-radius: 50%; background: var(--marfil); border: 3px solid var(--magenta); box-shadow: 0 10px 24px -8px rgb(10 5 60 / 0.6); pointer-events: none; }
+  :global(.chat__form.is-guia) { animation: guia 1.1s var(--ease) 2; }
+  @keyframes guia { 0%, 100% { box-shadow: 0 0 0 0 rgb(242 46 154 / 0); } 40% { box-shadow: 0 0 0 6px rgb(242 46 154 / 0.6); } }
+  .is-open .chat__bola { background: var(--indigo); }
+  .is-open .chat__bola img { opacity: 0; transform: scale(0.6); }
+  .is-open .chat__bola-x { opacity: 1; transform: none; }
+  :global(html.con-modal) .chat, :global(body:has(.hd.is-open)) .chat { visibility: hidden; }
+
+  /* ---------- Panel ---------- */
+  .chat__panel {
+    width: min(25rem, calc(100vw - 2.5rem)); height: min(38rem, calc(100dvh - 7.5rem));
+    display: grid; grid-template-rows: auto auto 1fr auto;
+    background: var(--marfil); border: 3px solid var(--indigo); border-radius: 1rem; overflow: hidden;
+    box-shadow: 0 24px 48px -20px rgb(29 17 134 / 0.65); transform-origin: bottom right;
+  }
+  .chat__panel:not([hidden]) { animation: chat-in 0.4s var(--ease); }
+  @keyframes chat-in { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+  .chat__band { line-height: 0; }
+  .chat__hd { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem 0.8rem; background: var(--indigo); color: var(--marfil); }
+  .chat__avatar { width: 2.9rem; height: auto; transform: rotate(-6deg); }
+  .chat__t { font-size: 1.6rem; line-height: 1; }
+  .chat__sub { font-size: 0.92rem; display: flex; align-items: center; gap: 0.45rem; margin-top: 0.15rem; }
+  .chat__punto { width: 8px; height: 8px; background: var(--verde); }
+  .chat__x { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 2px solid var(--marfil); background: none; color: var(--marfil); display: grid; place-items: center; cursor: pointer; transition: background-color 0.2s; }
+  .chat__x:hover { background: var(--magenta); border-color: var(--magenta); }
+
+  /* ---------- Conversación ---------- */
+  .chat__log { overflow-y: auto; overscroll-behavior: contain; padding: 1rem 0.9rem; display: flex; flex-direction: column; gap: 0.7rem; scrollbar-width: thin; }
+  .chat__log:focus-visible { outline-offset: -3px; }
+  .chat__log :global(.msj) { max-width: 88%; font-size: 1.02rem; line-height: 1.45; padding: 0.7rem 0.9rem; border-radius: 1rem; animation: msj-in 0.3s var(--ease); }
+  @keyframes msj-in { from { opacity: 0; transform: translateY(6px); } }
+  .chat__log :global(.msj--bot) { align-self: flex-start; background: #fff; border: 2px solid rgb(42 27 180 / 0.18); border-bottom-left-radius: 0.3rem; display: grid; gap: 0.5rem; }
+  .chat__log :global(.msj--yo) { align-self: flex-end; background: var(--indigo); color: var(--marfil); border-bottom-right-radius: 0.3rem; overflow-wrap: anywhere; }
+  .chat__log :global(.msj ul) { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+  .chat__log :global(.msj li) { position: relative; padding-left: 1.1rem; font-size: 0.96rem; }
+  /* Viñeta: un punto tejido de 8 px. */
+  .chat__log :global(.msj li::before) { content: ''; position: absolute; left: 0; top: 0.5em; width: 8px; height: 8px; background: var(--magenta); }
+  /* "Revisa en la página": la sugerencia de sección, separada con puntada. */
+  .chat__log :global(.msj__ir) {
+    display: grid; gap: 0.1rem; margin-top: 0.15rem; padding-top: 0.55rem; border-top: 2px dashed rgb(42 27 180 / 0.25);
+    color: var(--indigo); text-decoration: none;
+  }
+  .chat__log :global(.msj__ir-txt) { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; display: flex; align-items: center; gap: 0.4rem; }
+  .chat__log :global(.msj__ir-txt::before) { content: ''; width: 8px; height: 8px; background: var(--magenta); }
+  .chat__log :global(.msj__ir strong) { font-size: 1.02rem; text-decoration: underline; text-decoration-color: var(--magenta); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+  .chat__log :global(.msj__ir:hover strong) { color: var(--magenta-hondo); }
+  /* Sección resaltada al llegar desde el chat. */
+  :global(.chat-foco) { animation: chat-foco 2.2s var(--ease); }
+  @keyframes chat-foco { 0%, 60% { box-shadow: inset 0 0 0 4px var(--magenta); } 100% { box-shadow: inset 0 0 0 4px transparent; } }
+  .chat__log :global(.msj__acc) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.2rem; }
+
+  .chat__log :global(.mini) {
+    display: inline-flex; align-items: center; min-height: 2.6rem; padding: 0.5rem 1.1rem; border-radius: 999px; border: 2px solid transparent;
+    font: 700 1rem/1 var(--texto); text-decoration: none; cursor: pointer; transition: transform 0.25s var(--ease), background-color 0.2s;
+  }
+  .chat__log :global(.mini--p) { background: var(--magenta); color: #fff; }
+  .chat__log :global(.mini--p:hover) { background: var(--magenta-hondo); transform: translateY(-2px); }
+  .chat__log :global(.mini--s) { border-color: var(--indigo); color: var(--indigo); background: none; }
+  .chat__log :global(.mini--s:hover) { background: var(--indigo); color: var(--marfil); }
+
+  .chat__log :global(.chat__chips) { display: flex; flex-wrap: wrap; gap: 0.45rem; padding-top: 0.15rem; }
+  .chat__log :global(.chip) {
+    font: 700 0.95rem/1.1 var(--texto); color: var(--indigo); background: var(--marfil-hondo); border: 2px dashed rgb(42 27 180 / 0.45);
+    padding: 0.55rem 0.85rem; border-radius: 999px; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--ease);
+  }
+  .chat__log :global(.chip:hover) { background: var(--indigo); color: var(--marfil); border-style: solid; border-color: var(--indigo); transform: translateY(-2px) rotate(-1.5deg); }
+
+  /* Escribiendo: tres puntos tejidos que saltan. */
+  .chat__log :global(.escribiendo) { display: flex !important; gap: 6px; padding: 0.95rem 1rem; }
+  .chat__log :global(.escribiendo span) { width: 8px; height: 8px; background: var(--indigo); animation: punto 0.9s infinite steps(2, jump-none); }
+  .chat__log :global(.escribiendo span:nth-child(2)) { animation-delay: 0.15s; background: var(--magenta); }
+  .chat__log :global(.escribiendo span:nth-child(3)) { animation-delay: 0.3s; }
+  @keyframes punto { 50% { transform: translateY(-8px); } }
+
+  /* ---------- Escribir ---------- */
+  .chat__form { display: flex; gap: 0.5rem; padding: 0.75rem 0.9rem 0.9rem; border-top: 2px dashed rgb(42 27 180 / 0.3); }
+  .chat__form input {
+    flex: 1; min-width: 0; height: 3rem; padding: 0 1.1rem; border-radius: 999px; border: 2px solid rgb(42 27 180 / 0.45);
+    background: #fff; color: var(--indigo); font: 400 1.05rem var(--texto);
+  }
+  .chat__form input::placeholder { color: rgb(42 27 180 / 0.6); }
+  .chat__form input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+  .chat__enviar { flex: none; width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: var(--magenta); color: #fff; display: grid; place-items: center; cursor: pointer; transition: background-color 0.2s, transform 0.25s var(--ease); }
+  .chat__enviar:hover { background: var(--magenta-hondo); transform: translateX(2px); }
+
+  /* Móvil: el chat ocupa la pantalla, como los modales. */
+  @media (max-width: 640px) {
+    .chat { right: 1rem; bottom: 1rem; }
+    .chat--wsp { bottom: 5.5rem; }
+    .chat__cinta { font-size: 1rem; }
+    .chat__panel { position: fixed; inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+    .is-open .chat__lanzar { display: none; }
+    :global(html.con-chat) { overflow: hidden; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat *, .chat__log :global(*) { animation: none !important; transition: none !important; }
+  }
+</style>
