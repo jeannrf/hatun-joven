@@ -8,9 +8,9 @@ export const evento = {
   ciudad: 'Jauja',
 };
 
-// Cada enlace del menú es una página propia (src/pages/<ruta>.astro).
+// Cada enlace del menú es una página propia o sección del Home.
 export const nav = [
-  { label: 'Nosotros', href: '/nosotros' },
+  { label: 'Nosotros', href: '/#nosotros' },
   { label: 'Evento', href: '/evento' },
   { label: 'Preguntas', href: '/preguntas' },
 ];
@@ -23,7 +23,7 @@ export const hero = {
     'Un movimiento de liderazgo e impacto social juvenil en la Primera Capital Histórica del Perú.',
   // `modal` abre el formulario; `href` es el destino si no hay JavaScript.
   ctaPrimario: { label: 'Inscríbete', href: '#inscribete', modal: 'inscripcion' },
-  ctaSecundario: { label: 'Sé aliado', href: '/#aliados', modal: 'aliado' },
+  ctaSecundario: { label: 'Sé aliado', href: '#aliado', modal: 'aliado' },
 };
 
 export const nosotros = {

@@ -3,6 +3,7 @@
 // y el Chuto, sobre el estallido de pétalos de la marca, cosido en la costura entre los dos: el puente.
 // Cada panel enlaza a su página (/nosotros, /evento).
 import { evento, encuentro, nosotros } from '../content/home';
+import Redes from './Redes.astro';
 
 // Inclinación leve: en la cuadrícula las etiquetas son anchas y un giro mayor se ve desordenado.
 const rotaciones = [-1.5, 1, -1, 1.2, -0.8];
@@ -18,7 +19,9 @@ const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i %
       <ul class="res__campos" aria-label="Campos en los que abrimos oportunidades">
         {nosotros.campos.map((c, i) => <li class="d" style={`--r:${rotaciones[i]}deg`}>{c}</li>)}
       </ul>
-      <a class="mas" href={nosotros.mas.href}>{nosotros.mas.label}</a>
+      <div class="res__redes-wrap">
+        <Redes tono="oscuro" etiquetas class="res__redes" />
+      </div>
     </div>
 
     <div class="res__panel res__evt" id="evento">
@@ -98,6 +101,10 @@ const petalos = Array.from({ length: 12 }, (_, i) => ({ giro: i * 30, largo: i %
   }
   .res__campos li:nth-child(even) { background: var(--magenta); color: #fff; }
   .res__campos li:hover { transform: rotate(0deg) translateY(-3px); }
+  .res__redes-wrap { width: 100%; max-width: 34rem; margin-top: 0.25rem; }
+  @media (max-width: 900px) {
+    .res__redes-wrap :global(.redes) { justify-content: center; }
+  }
 
   /* Panel Índigo: el encuentro. */
   .res__evt { background: var(--indigo); color: var(--marfil); border-radius: 0 1rem 1rem 0; padding-left: var(--costura); }

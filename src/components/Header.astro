@@ -13,7 +13,10 @@ const enPerfil = ruta === cuenta.href;
     </a>
     <nav aria-label="Principal" class="hd__nav" id="menu">
       <ul>
-        {nav.map((l) => <li><a href={l.href} aria-current={ruta === l.href ? 'page' : undefined}>{l.label}</a></li>)}
+        {nav.map((l) => {
+          const destino = enInicio && l.href.startsWith('/#') ? l.href.slice(1) : l.href;
+          return <li><a href={destino} aria-current={ruta === l.href ? 'page' : undefined}>{l.label}</a></li>;
+        })}
       </ul>
       <div class="hd__acc-m">
         <a class="btn btn--claro" href={cuenta.href}>{cuenta.label}</a>
