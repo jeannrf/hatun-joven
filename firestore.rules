@@ -1,7 +1,39 @@
 rules_version = '2';
 
-// La web solo puede CREAR registros válidos. Solo la cuenta del panel /admin puede leerlos
-// y borrarlos; nadie puede editarlos.
+// ===============================================================
+// Modelo de datos asumido (Hatun Joven)
+// ===============================================================
+//
+// Colección: inscripciones/{id}
+//   - Registro público de participantes (solo creación pública; lectura y borrado en /admin).
+//
+// Colección: aliados/{id}
+//   - Postulación pública de aliados con esquema escalable por categoría y flujo editorial en /admin.
+//   - Campos en creación (público):
+//     * categoria: string (enum de 5 categorías) — inmutable
+//     * nombre_contacto: string (1..120) — inmutable
+//     * email: string (1..120, formato correo válido) — inmutable
+//     * telefono: string (1..25) — inmutable
+//     * vinculo_jauja: string | null (enum de 4 vínculos o null) — inmutable
+//     * detalles_categoria: map (<= 10 claves; campos validados según categoría) — inmutable
+//     * autorizacion_publicacion: bool (siempre true) — inmutable
+//     * estado: string (en creación siempre 'pendiente')
+//     * created_at: timestamp (request.time) — inmutable
+//     * creado: timestamp (request.time) — inmutable
+//   - Campos editables en /admin (en línea, acoplados a `historial` en el mismo batch):
+//     * estado: string ('pendiente' | 'en_revision' | 'aprobado' | 'publicado' | 'rechazado')
+//     * actualizado: timestamp (request.time)
+//     * cambio: string (1..100, ID de entrada nueva en `historial`)
+//
+// Colección: ponentes/{id}
+//   - Data room del Event Hub (solo lectura y escritura desde /admin con trazabilidad en `historial`).
+//
+// Colección: historial/{id}
+//   - Bitácora inmutable de auditoría de /admin (solo creación y lectura por /admin; sin edición ni borrado).
+// ===============================================================
+
+// La web solo puede CREAR registros válidos. Solo la cuenta del panel /admin puede leerlos,
+// borrarlos y actualizar el estado editorial de aliados (así como gestionar ponentes).
 // Trazabilidad: todo cambio hecho desde /admin debe crear, en el mismo batch, su entrada en
 // `historial`. Sin esa entrada el cambio se rechaza, y el historial no se edita ni se borra.
 service cloud.firestore {
@@ -10,7 +42,13 @@ service cloud.firestore {
     function texto(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function textoOpcional(v, max) { return v == null || (v is string && v.size() <= max); }
     function celularPeru(v) { return v is string && v.matches('^9[0-9]{8}$'); }
-    // Panel /admin: solo la cuenta del equipo puede leer y borrar registros.
+    function correoValido(v) { return texto(v, 120) && v.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$'); }
+    function urlValida(v, max) { return texto(v, max) && v.lower().matches('^https?://.+'); }
+    function urlOpcional(v, max) { return v == null || urlValida(v, max); }
+    function listaOpcional(m, k, permitidos, max) {
+      return !(k in m) || m[k] == null || (m[k] is list && m[k].size() <= max && m[k].hasOnly(permitidos));
+    }
+    // Panel /admin: solo la cuenta del equipo puede leer, moderar y borrar registros.
     function esAdmin() {
       return request.auth != null && request.auth.token.email == 'admin@hatun-joven.web.app';
     }
@@ -19,6 +57,104 @@ service cloud.firestore {
     function borradoConHistorial(col, id) {
       let h = ruta('historial', 'borrar_' + col + '_' + id);
       return !exists(h) && existsAfter(h);
+    }
+
+    // Validación por categoría del mapa `detalles_categoria` de una postulación de aliado.
+    function detallesAliadoValidos(cat, det) {
+      return det is map
+        && det.size() <= 10
+        && (
+          (cat == 'Sponsor Financiero'
+            && det.keys().hasOnly(['nombre_empresa', 'cargo', 'rango_aporte', 'web_redes', 'logo_url'])
+            && det.keys().hasAll(['nombre_empresa', 'cargo'])
+            && texto(det.nombre_empresa, 120)
+            && texto(det.cargo, 80)
+            && (det.get('rango_aporte', null) == null
+                || det.get('rango_aporte', null) in ['Semilla', 'Impulso', 'Principal'])
+            && urlOpcional(det.get('web_redes', null), 500)
+            && urlOpcional(det.get('logo_url', null), 1000))
+          || (cat == 'Media Partner'
+            && det.keys().hasOnly(['nombre_medio', 'alcance_estimado', 'tipo_medio', 'propuesta_difusion', 'logo_url'])
+            && det.keys().hasAll(['nombre_medio'])
+            && texto(det.nombre_medio, 120)
+            && textoOpcional(det.get('alcance_estimado', null), 120)
+            && listaOpcional(det, 'tipo_medio', ['Radio', 'TV', 'Prensa escrita', 'Medio digital', 'Podcast/Creador'], 5)
+            && textoOpcional(det.get('propuesta_difusion', null), 1500)
+            && urlOpcional(det.get('logo_url', null), 1000))
+          || (cat == 'Partner in Kind'
+            && det.keys().hasOnly(['nombre_empresa', 'tipo_aporte', 'descripcion_aporte', 'logo_url'])
+            && det.keys().hasAll(['nombre_empresa', 'descripcion_aporte'])
+            && texto(det.nombre_empresa, 120)
+            && texto(det.descripcion_aporte, 1500)
+            && (det.get('tipo_aporte', null) == null
+                || det.get('tipo_aporte', null) in [
+                  'Alimentación/Catering', 'Transporte', 'Local/Infraestructura',
+                  'Merchandising', 'Tecnología/Equipos', 'Otro'])
+            && urlOpcional(det.get('logo_url', null), 1000))
+          || (cat == 'Academic/Institucional'
+            && det.keys().hasOnly(['nombre_institucion', 'area_facultad', 'tipo_respaldo', 'web_institucional', 'logo_url'])
+            && det.keys().hasAll(['nombre_institucion'])
+            && texto(det.nombre_institucion, 120)
+            && textoOpcional(det.get('area_facultad', null), 120)
+            && listaOpcional(det, 'tipo_respaldo', [
+                'Aval institucional', 'Convocatoria de jóvenes',
+                'Presentación de proyectos/investigación', 'Mentores'], 4)
+            && urlOpcional(det.get('web_institucional', null), 500)
+            && urlOpcional(det.get('logo_url', null), 1000))
+          || (cat == 'Speaker'
+            && det.keys().hasOnly([
+                'linkedin_url', 'profesion_especialidad', 'empresa_proyecto',
+                'formato_participacion', 'tema_charla', 'foto_perfil_url'])
+            && det.keys().hasAll(['linkedin_url', 'profesion_especialidad', 'empresa_proyecto', 'tema_charla'])
+            && urlValida(det.linkedin_url, 500)
+            && texto(det.profesion_especialidad, 120)
+            && texto(det.empresa_proyecto, 120)
+            && texto(det.tema_charla, 300)
+            && (det.get('formato_participacion', null) == null
+                || det.get('formato_participacion', null) in [
+                  'Ponencia individual', 'Panel/Conversatorio', 'Taller práctico'])
+            && urlOpcional(det.get('foto_perfil_url', null), 1000))
+        );
+    }
+
+    // Validador de dominio para creación pública de aliados.
+    function esAliadoValido(d) {
+      return d.keys().hasOnly([
+            'categoria', 'nombre_contacto', 'email', 'telefono', 'vinculo_jauja',
+            'detalles_categoria', 'autorizacion_publicacion', 'estado', 'created_at', 'creado'])
+        && d.keys().hasAll([
+            'categoria', 'nombre_contacto', 'email', 'telefono',
+            'detalles_categoria', 'autorizacion_publicacion', 'estado', 'created_at', 'creado'])
+        && d.categoria in [
+            'Sponsor Financiero', 'Media Partner', 'Partner in Kind',
+            'Academic/Institucional', 'Speaker']
+        && texto(d.nombre_contacto, 120)
+        && correoValido(d.email)
+        && texto(d.telefono, 25)
+        && (d.get('vinculo_jauja', null) == null
+            || d.get('vinculo_jauja', null) in [
+              'Vivo en Jauja', 'Soy de Jauja y vivo fuera',
+              'Tengo raíces jaujinas', 'Aliado externo'])
+        && detallesAliadoValidos(d.categoria, d.detalles_categoria)
+        && d.autorizacion_publicacion == true
+        // Un visitante nunca puede autoaprobarse ni publicarse.
+        && d.estado == 'pendiente'
+        && d.created_at == request.time
+        && d.creado == request.time;
+    }
+
+    // Validador de dominio para cambio de estado editorial de aliados desde /admin.
+    // Solo permite tocar `estado`, `actualizado` y `cambio` (todos los demás campos son inmutables).
+    function esCambioEstadoAliadoValido() {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado', 'cambio'])
+        && d.keys().hasAll(['estado', 'actualizado', 'cambio'])
+        && d.estado in ['pendiente', 'en_revision', 'aprobado', 'publicado', 'rechazado']
+        && d.actualizado == request.time
+        // `cambio` = id de la entrada de historial creada en este mismo batch.
+        && texto(d.cambio, 100)
+        && !exists(ruta('historial', d.cambio))
+        && existsAfter(ruta('historial', d.cambio));
     }
 
     // RF-04: inscripción de participantes. Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
@@ -44,23 +180,12 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // RF-06: postulación de aliados (sponsors o comunidades).
+    // RF-06: postulación de aliados (5 categorías con detalles dinámicos y estado editorial en /admin).
     match /aliados/{id} {
-      allow create: if request.resource.data.keys().hasOnly([
-            'organizacion', 'contacto', 'cargo', 'correo', 'celular', 'tipo', 'mensaje',
-            'consentimiento', 'creado'])
-        && texto(request.resource.data.organizacion, 120)
-        && texto(request.resource.data.contacto, 120)
-        && textoOpcional(request.resource.data.get('cargo', null), 80)
-        && texto(request.resource.data.correo, 120)
-        && texto(request.resource.data.celular, 20)
-        && request.resource.data.tipo in ['sponsor', 'comunidad']
-        && textoOpcional(request.resource.data.get('mensaje', null), 2000)
-        && request.resource.data.consentimiento == true
-        && request.resource.data.creado == request.time;
+      allow create: if esAliadoValido(request.resource.data);
       allow read: if esAdmin();
+      allow update: if esAdmin() && esCambioEstadoAliadoValido();
       allow delete: if esAdmin() && borradoConHistorial('aliados', id);
-      allow update: if false;
     }
 
     // Event Hub · Ponentes y dinámicas (data room). Solo la cuenta del panel lee y escribe.
@@ -109,10 +234,14 @@ service cloud.firestore {
         && (
           // Inicio de sesión: no toca datos.
           (h().accion == 'entrar' && h().seccion == 'hub' && h().registroId == request.auth.uid)
-          // Alta o edición: el registro queda apuntando a esta entrada (no se puede inventar un cambio).
+          // Alta o edición de ponentes: el registro queda apuntando a esta entrada (no se puede inventar un cambio).
           || (h().accion in ['crear', 'editar'] && h().seccion == 'ponentes'
               && getAfter(ruta('ponentes', h().registroId)).data.cambio == id
               && exists(ruta('ponentes', h().registroId)) == (h().accion == 'editar'))
+          // Edición de estado de aliados: el registro existe y queda apuntando a esta entrada.
+          || (h().accion == 'editar' && h().seccion == 'aliados'
+              && exists(ruta('aliados', h().registroId))
+              && getAfter(ruta('aliados', h().registroId)).data.cambio == id)
           // Borrado: id fijo y el registro deja de existir en este mismo batch.
           || (h().accion == 'borrar' && h().seccion in ['ponentes', 'inscripciones', 'aliados']
               && id == 'borrar_' + h().seccion + '_' + h().registroId

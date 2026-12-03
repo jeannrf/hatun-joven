@@ -102,6 +102,41 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
       </form>
     </dialog>
 
+    <!-- Vista previa de logotipos y fotos de perfil de aliados con descarga directa -->
+    <dialog class="hb-modal" id="hb-media-modal" aria-labelledby="hb-media-t">
+      <header class="hb-modal__h">
+        <div>
+          <h2 id="hb-media-t" data-media-t>Vista previa</h2>
+          <p class="hb-modal__sub" data-media-sub></p>
+        </div>
+        <button class="hb-cerrar" type="button" data-cerrar-modal aria-label="Cerrar">×</button>
+      </header>
+      <div class="hb-modal__media">
+        <img data-media-img src="" alt="" />
+      </div>
+      <footer class="hb-modal__pie">
+        <a class="hb-btn hb-btn--s hb-btn--sm" data-media-abrir href="#" target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
+        <button class="hb-btn hb-btn--p hb-btn--sm" type="button" data-media-descargar>Descargar archivo</button>
+      </footer>
+    </dialog>
+
+    <!-- Ficha completa de detalles_categoria del aliado -->
+    <dialog class="hb-modal" id="hb-detalle-modal" aria-labelledby="hb-det-t">
+      <header class="hb-modal__h">
+        <div>
+          <h2 id="hb-det-t" data-det-t>Ficha de aliado</h2>
+          <p class="hb-modal__sub" data-det-sub></p>
+        </div>
+        <button class="hb-cerrar" type="button" data-cerrar-modal aria-label="Cerrar">×</button>
+      </header>
+      <div class="hb-modal__cuerpo">
+        <dl class="hb-det-lista" data-det-lista></dl>
+      </div>
+      <footer class="hb-modal__pie">
+        <button class="hb-btn hb-btn--s hb-btn--sm" type="button" data-cerrar-modal>Cerrar</button>
+      </footer>
+    </dialog>
+
     <script>
       import { entrar, salir, alCambiarSesion } from '../lib/admin';
       import { toast } from '../lib/hub/ui';
@@ -146,6 +181,12 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
           e.preventDefault();
           toast('Vista previa: guardar se habilita cuando este módulo se conecte.', 'info');
         });
+      });
+
+      // Modales de vista previa multimedia y ficha completa de aliados
+      document.querySelectorAll<HTMLDialogElement>('dialog.hb-modal').forEach((d) => {
+        d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+        d.querySelectorAll('[data-cerrar-modal]').forEach((b) => b.addEventListener('click', () => d.close()));
       });
     </script>
   </body>

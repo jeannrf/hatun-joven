@@ -1,6 +1,7 @@
 // Datos reales que ya existen en Firestore (formularios de la web) y las métricas que salen de ellos.
 // Todo lo demás del Hub se mostrará como «—» hasta que su módulo se conecte.
 import { listar, type Registro } from '../admin';
+import { CATEGORIAS_ALIADO, ESTADOS_ALIADO, type EstadoAliado } from '../../content/aliados';
 
 export type Datos = { inscripciones: Registro[]; aliados: Registro[] };
 
@@ -17,6 +18,20 @@ export const edadDe = (r: Registro) => Number(r.edad);
 export const enRango = (r: Registro) => edadDe(r) >= 14 && edadDe(r) <= 20;
 const DIA = 864e5;
 
+/** Normaliza la categoría de un aliado (esquema nuevo o registros heredados). */
+export function categoriaAliadoDe(r: Registro): string {
+  if (typeof r.categoria === 'string' && r.categoria) return r.categoria;
+  if (r.tipo === 'sponsor') return 'Sponsor Financiero';
+  if (r.tipo === 'comunidad') return 'Academic/Institucional';
+  return 'Sin categoría';
+}
+
+/** Normaliza el estado editorial de un aliado (pendiente por defecto). */
+export function estadoAliadoDe(r: Registro): EstadoAliado {
+  const e = String(r.estado ?? '');
+  return (ESTADOS_ALIADO as readonly string[]).includes(e) ? (e as EstadoAliado) : 'pendiente';
+}
+
 /** Métricas por clave (las mismas que `vivo` en src/content/hub.ts). */
 export function metricas(d: Datos): Record<string, number> {
   const i = d.inscripciones, a = d.aliados;
@@ -29,8 +44,10 @@ export function metricas(d: Datos): Record<string, number> {
     semana: i.filter(reciente).length,
     comparten: i.filter((r) => r.compartirAliados).length,
     postulaciones: a.length,
-    sponsors: a.filter((x) => x.tipo === 'sponsor').length,
-    comunidades: a.filter((x) => x.tipo === 'comunidad').length,
+    aliadosPendientes: a.filter((x) => estadoAliadoDe(x) === 'pendiente').length,
+    aliadosAprobados: a.filter((x) => estadoAliadoDe(x) === 'aprobado').length,
+    aliadosPublicados: a.filter((x) => estadoAliadoDe(x) === 'publicado').length,
+    aliadosSpeakers: a.filter((x) => categoriaAliadoDe(x) === 'Speaker').length,
     postulacionesSemana: a.filter(reciente).length,
   };
 }
@@ -66,10 +83,10 @@ export function series(d: Datos): Record<string, Par[]> {
     ],
     semanas: porSemana(i),
     postulacionesSemanas: porSemana(d.aliados),
-    postulacionesTipo: [
-      ['Sponsor', d.aliados.filter((x) => x.tipo === 'sponsor').length],
-      ['Comunidad aliada', d.aliados.filter((x) => x.tipo === 'comunidad').length],
-    ],
+    postulacionesCategoria: CATEGORIAS_ALIADO.map((cat) => [
+      cat,
+      d.aliados.filter((x) => categoriaAliadoDe(x) === cat).length,
+    ]),
   };
 }
 

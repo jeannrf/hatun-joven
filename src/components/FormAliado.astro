@@ -1,48 +1,266 @@
 ---
-// Formulario de aliado (RF-06). El tipo (sponsor o comunidad) viene fijo por el modal que lo abre.
-import { modales } from '../content/home';
-interface Props { tipo: 'sponsor' | 'comunidad' }
-const { tipo } = Astro.props;
-const p = tipo === 'sponsor' ? 's' : 'c';
-const orgLabel = tipo === 'sponsor' ? 'Organización' : 'Nombre de la comunidad';
+// Formulario dinámico de Aliado (Paso 2B): 3 bloques (Datos generales, Campos condicionales por categoría, Consentimiento legal).
+import {
+  ALIADOS_CATEGORIAS_INFO,
+  AUTORIZACION_PUBLICACION_TEXTO,
+  CODIGOS_PAIS,
+  FORMATOS_SPEAKER,
+  RANGOS_APORTE,
+  TIPOS_APORTE_KIND,
+  TIPOS_MEDIO,
+  TIPOS_RESPALDO_ACADEMICO,
+  VINCULOS_JAUJA,
+} from '../content/aliados';
 ---
-<form class="form" data-form="aliados" data-tipo={tipo} novalidate>
-  <div class="campo campo--full">
-    <label for={`${p}-org`}>{orgLabel}</label>
-    <input id={`${p}-org`} name="organizacion" autocomplete="organization" required maxlength="120" />
-    <p class="campo__error" id={`${p}-org-e`} aria-live="polite"></p>
-  </div>
-  <div class="campo">
-    <label for={`${p}-contacto`}>Nombre de contacto</label>
-    <input id={`${p}-contacto`} name="contacto" autocomplete="name" required maxlength="120" />
-    <p class="campo__error" id={`${p}-contacto-e`} aria-live="polite"></p>
-  </div>
-  <div class="campo">
-    <label for={`${p}-cargo`}>Cargo <span class="opc">(opcional)</span></label>
-    <input id={`${p}-cargo`} name="cargo" autocomplete="organization-title" maxlength="80" />
-    <p class="campo__error" id={`${p}-cargo-e`} aria-live="polite"></p>
-  </div>
-  <div class="campo">
-    <label for={`${p}-correo`}>Correo</label>
-    <input id={`${p}-correo`} name="correo" type="email" autocomplete="email" required maxlength="120" />
-    <p class="campo__error" id={`${p}-correo-e`} aria-live="polite"></p>
-  </div>
-  <div class="campo">
-    <label for={`${p}-celular`}>Celular</label>
-    <input id={`${p}-celular`} name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
-    <p class="campo__error" id={`${p}-celular-e`} aria-live="polite"></p>
-  </div>
-  <div class="campo campo--full">
-    <label for={`${p}-mensaje`}>Cuéntanos cómo te gustaría sumar <span class="opc">(opcional)</span></label>
-    <textarea id={`${p}-mensaje`} name="mensaje" rows="3" maxlength="2000"></textarea>
-    <p class="campo__error" id={`${p}-mensaje-e`} aria-live="polite"></p>
-  </div>
-  <div class="check campo--full">
-    <input id={`${p}-consentimiento`} name="consentimiento" type="checkbox" required />
-    <label for={`${p}-consentimiento`}>{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</label>
-    <p class="campo__error" id={`${p}-consentimiento-e`} aria-live="polite"></p>
-  </div>
+<form class="form form--aliado" id="form-aliado" data-form="aliados" novalidate>
+  <!-- Bloque 1: Datos Generales (Siempre visibles) -->
+  <fieldset class="bloque-form campo--full">
+    <legend class="bloque-form__t">1. Datos generales</legend>
+    <div class="bloque-form__grid">
+      <div class="campo campo--full">
+        <label for="a-categoria">Categoría de aliado</label>
+        <select id="a-categoria" name="categoria" required>
+          <option value="">Selecciona una categoría…</option>
+          {ALIADOS_CATEGORIAS_INFO.map((c) => (
+            <option value={c.id}>{c.titulo}</option>
+          ))}
+        </select>
+        <p class="campo__error" id="a-categoria-e" aria-live="polite"></p>
+      </div>
+
+      <div class="campo">
+        <label for="a-contacto">Nombre de contacto</label>
+        <input id="a-contacto" name="nombre_contacto" autocomplete="name" required maxlength="120" />
+        <p class="campo__error" id="a-contacto-e" aria-live="polite"></p>
+      </div>
+
+      <div class="campo">
+        <label for="a-email">Correo electrónico</label>
+        <input id="a-email" name="email" type="email" autocomplete="email" required maxlength="120" placeholder="nombre@organizacion.com" />
+        <p class="campo__error" id="a-email-e" aria-live="polite"></p>
+      </div>
+
+      <div class="campo">
+        <label for="a-telefono">Teléfono / WhatsApp</label>
+        <div class="tel-grupo">
+          <select id="a-codigo-pais" name="codigo_pais" aria-label="Código de país">
+            {CODIGOS_PAIS.map((p) => (
+              <option value={p.codigo}>{p.pais}</option>
+            ))}
+          </select>
+          <input id="a-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="9XX XXX XXX" required maxlength="20" />
+        </div>
+        <p class="campo__error" id="a-telefono-e" aria-live="polite"></p>
+      </div>
+
+      <div class="campo">
+        <label for="a-vinculo">Vínculo con Jauja <span class="opc">(opcional)</span></label>
+        <select id="a-vinculo" name="vinculo_jauja">
+          <option value="">Selecciona una opción…</option>
+          {VINCULOS_JAUJA.map((v) => <option value={v}>{v}</option>)}
+        </select>
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Bloque 2: Campos Condicionales según categoría -->
+  <fieldset class="bloque-form campo--full" id="a-bloque-condicional" hidden>
+    <legend class="bloque-form__t" id="a-condicional-legend">2. Detalles de la categoría</legend>
+
+    <!-- Sponsor Financiero -->
+    <div class="bloque-form__grid" data-cat-bloque="Sponsor Financiero" hidden>
+      <div class="campo">
+        <label for="a-sf-empresa">Nombre de empresa u organización</label>
+        <input id="a-sf-empresa" name="nombre_empresa" required maxlength="120" />
+        <p class="campo__error" id="a-sf-empresa-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-sf-cargo">Cargo</label>
+        <input id="a-sf-cargo" name="cargo" required maxlength="80" />
+        <p class="campo__error" id="a-sf-cargo-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-sf-rango">Rango de aporte <span class="opc">(opcional)</span></label>
+        <select id="a-sf-rango" name="rango_aporte">
+          <option value="">Selecciona un rango…</option>
+          {RANGOS_APORTE.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="a-sf-web">Web o redes sociales <span class="opc">(opcional)</span></label>
+        <input id="a-sf-web" name="web_redes" type="url" placeholder="https://tuempresa.com" maxlength="300" />
+        <p class="campo__error" id="a-sf-web-e" aria-live="polite"></p>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-sf-logo">Logotipo <span class="opc">(SVG o PNG, máx. 5 MB · opcional)</span></label>
+        <div class="archivo-wrap" data-archivo-wrap>
+          <input id="a-sf-logo" name="logo_url" type="file" accept=".svg,.png,image/svg+xml,image/png" data-file-kind="logo" />
+          <div class="archivo-prev" data-archivo-prev hidden></div>
+        </div>
+        <p class="campo__error" id="a-sf-logo-e" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- Media Partner -->
+    <div class="bloque-form__grid" data-cat-bloque="Media Partner" hidden>
+      <div class="campo">
+        <label for="a-mp-medio">Nombre del medio o canal</label>
+        <input id="a-mp-medio" name="nombre_medio" required maxlength="120" />
+        <p class="campo__error" id="a-mp-medio-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-mp-alcance">Alcance estimado <span class="opc">(opcional)</span></label>
+        <input id="a-mp-alcance" name="alcance_estimado" maxlength="120" placeholder="Ej. 20k seguidores / audiencia local" />
+      </div>
+      <div class="campo campo--full">
+        <span class="campo__label-txt">Tipo de medio <span class="opc">(puedes marcar varios)</span></span>
+        <div class="chips-check">
+          {TIPOS_MEDIO.map((t, idx) => (
+            <label class="chip-check" for={`a-mp-tipo-${idx}`}>
+              <input id={`a-mp-tipo-${idx}`} type="checkbox" name="tipo_medio" value={t} />
+              <span>{t}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-mp-propuesta">Propuesta de difusión <span class="opc">(opcional)</span></label>
+        <textarea id="a-mp-propuesta" name="propuesta_difusion" rows="3" maxlength="1500" placeholder="Cuéntanos cómo podrían cubrir o difundir el encuentro…"></textarea>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-mp-logo">Logotipo del medio <span class="opc">(SVG o PNG, máx. 5 MB · opcional)</span></label>
+        <div class="archivo-wrap" data-archivo-wrap>
+          <input id="a-mp-logo" name="logo_url" type="file" accept=".svg,.png,image/svg+xml,image/png" data-file-kind="logo" />
+          <div class="archivo-prev" data-archivo-prev hidden></div>
+        </div>
+        <p class="campo__error" id="a-mp-logo-e" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- Partner in Kind -->
+    <div class="bloque-form__grid" data-cat-bloque="Partner in Kind" hidden>
+      <div class="campo">
+        <label for="a-pk-empresa">Nombre de empresa u organización</label>
+        <input id="a-pk-empresa" name="nombre_empresa" required maxlength="120" />
+        <p class="campo__error" id="a-pk-empresa-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-pk-tipo">Tipo de aporte <span class="opc">(opcional)</span></label>
+        <select id="a-pk-tipo" name="tipo_aporte">
+          <option value="">Selecciona un tipo…</option>
+          {TIPOS_APORTE_KIND.map((t) => <option value={t}>{t}</option>)}
+        </select>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-pk-desc">Descripción del aporte</label>
+        <textarea id="a-pk-desc" name="descripcion_aporte" rows="3" required maxlength="1500" placeholder="Detalla los productos, servicios o espacios que podrían aportar…"></textarea>
+        <p class="campo__error" id="a-pk-desc-e" aria-live="polite"></p>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-pk-logo">Logotipo <span class="opc">(SVG o PNG, máx. 5 MB · opcional)</span></label>
+        <div class="archivo-wrap" data-archivo-wrap>
+          <input id="a-pk-logo" name="logo_url" type="file" accept=".svg,.png,image/svg+xml,image/png" data-file-kind="logo" />
+          <div class="archivo-prev" data-archivo-prev hidden></div>
+        </div>
+        <p class="campo__error" id="a-pk-logo-e" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- Academic / Institucional -->
+    <div class="bloque-form__grid" data-cat-bloque="Academic/Institucional" hidden>
+      <div class="campo">
+        <label for="a-ai-inst">Nombre de la institución</label>
+        <input id="a-ai-inst" name="nombre_institucion" required maxlength="120" />
+        <p class="campo__error" id="a-ai-inst-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-ai-area">Área o facultad <span class="opc">(opcional)</span></label>
+        <input id="a-ai-area" name="area_facultad" maxlength="120" />
+      </div>
+      <div class="campo campo--full">
+        <span class="campo__label-txt">Tipo de respaldo <span class="opc">(puedes marcar varios)</span></span>
+        <div class="chips-check">
+          {TIPOS_RESPALDO_ACADEMICO.map((t, idx) => (
+            <label class="chip-check" for={`a-ai-resp-${idx}`}>
+              <input id={`a-ai-resp-${idx}`} type="checkbox" name="tipo_respaldo" value={t} />
+              <span>{t}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-ai-web">Web institucional <span class="opc">(opcional)</span></label>
+        <input id="a-ai-web" name="web_institucional" type="url" placeholder="https://institucion.edu.pe" maxlength="300" />
+        <p class="campo__error" id="a-ai-web-e" aria-live="polite"></p>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-ai-logo">Logotipo institucional <span class="opc">(SVG o PNG, máx. 5 MB · opcional)</span></label>
+        <div class="archivo-wrap" data-archivo-wrap>
+          <input id="a-ai-logo" name="logo_url" type="file" accept=".svg,.png,image/svg+xml,image/png" data-file-kind="logo" />
+          <div class="archivo-prev" data-archivo-prev hidden></div>
+        </div>
+        <p class="campo__error" id="a-ai-logo-e" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- Speaker -->
+    <div class="bloque-form__grid" data-cat-bloque="Speaker" hidden>
+      <div class="campo campo--full">
+        <label for="a-sp-linkedin">Perfil de LinkedIn</label>
+        <input id="a-sp-linkedin" name="linkedin_url" type="url" required maxlength="300" placeholder="https://www.linkedin.com/in/tu-perfil" />
+        <p class="campo__error" id="a-sp-linkedin-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-sp-profesion">Profesión o especialidad</label>
+        <input id="a-sp-profesion" name="profesion_especialidad" required maxlength="120" />
+        <p class="campo__error" id="a-sp-profesion-e" aria-live="polite"></p>
+      </div>
+      <div class="campo">
+        <label for="a-sp-empresa">Empresa o proyecto actual</label>
+        <input id="a-sp-empresa" name="empresa_proyecto" required maxlength="120" />
+        <p class="campo__error" id="a-sp-empresa-e" aria-live="polite"></p>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-sp-formato">Formato de participación <span class="opc">(opcional)</span></label>
+        <select id="a-sp-formato" name="formato_participacion">
+          <option value="">Selecciona un formato…</option>
+          {FORMATOS_SPEAKER.map((f) => <option value={f}>{f}</option>)}
+        </select>
+      </div>
+      <div class="campo campo--full">
+        <div class="campo__label-row">
+          <label for="a-sp-tema">Tema de tu charla o propuesta</label>
+          <span class="campo__contador" id="a-sp-tema-count" aria-live="polite">0 / 300</span>
+        </div>
+        <textarea id="a-sp-tema" name="tema_charla" rows="3" required maxlength="300" placeholder="Resume en máximo 300 caracteres la experiencia o mensaje que te gustaría compartir en Jauja…"></textarea>
+        <p class="campo__error" id="a-sp-tema-e" aria-live="polite"></p>
+      </div>
+      <div class="campo campo--full">
+        <label for="a-sp-foto">Foto de perfil <span class="opc">(JPG, PNG o WEBP, máx. 5 MB · opcional)</span></label>
+        <div class="archivo-wrap" data-archivo-wrap>
+          <input id="a-sp-foto" name="foto_perfil_url" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-file-kind="foto" />
+          <div class="archivo-prev" data-archivo-prev hidden></div>
+        </div>
+        <p class="campo__error" id="a-sp-foto-e" aria-live="polite"></p>
+      </div>
+    </div>
+  </fieldset>
+
+  <!-- Bloque 3: Consentimiento Legal para Publicación (Siempre visible) -->
+  <fieldset class="bloque-form campo--full">
+    <legend class="bloque-form__t">3. Autorización para publicación</legend>
+    <div class="check">
+      <input id="a-autorizacion" name="autorizacion_publicacion" type="checkbox" required />
+      <label for="a-autorizacion">{AUTORIZACION_PUBLICACION_TEXTO}</label>
+      <p class="campo__error" id="a-autorizacion-e" aria-live="polite"></p>
+    </div>
+    <p class="bloque-form__nota-legal">
+      Tus datos de contacto se tratan de forma confidencial conforme a la <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.
+    </p>
+  </fieldset>
+
   <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
+
   <div class="form__pie campo--full">
     <button class="btn btn--p" type="submit">Enviar postulación</button>
     <p class="form__estado" role="status" aria-live="polite"></p>

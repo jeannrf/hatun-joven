@@ -21,7 +21,7 @@ export const hero = {
     'Un movimiento de liderazgo e impacto social juvenil en la Primera Capital Histórica del Perú.',
   // `modal` abre el formulario; `href` es el destino si no hay JavaScript.
   ctaPrimario: { label: 'Inscríbete', href: '#inscribete', modal: 'inscripcion' },
-  ctaSecundario: { label: 'Sé aliado', href: '#aliados', modal: 'sponsor' },
+  ctaSecundario: { label: 'Sé aliado', href: '#aliados', modal: 'aliado' },
 };
 
 export const nosotros = {
@@ -67,24 +67,28 @@ export const cierre = {
 };
 
 export const modales = {
+  selector: {
+    titulo: '¿Cómo quieres sumarte?',
+    bajada: 'Elige tu perfil para abrir el formulario de inscripción a Hatun Joven.',
+    participante: {
+      titulo: 'Inscribirme como Participante',
+      bajada: 'Asistentes y jóvenes interesados en conversatorios, proyectos locales y networking en Jauja.',
+    },
+    aliado: {
+      titulo: 'Inscribirme como Aliado',
+      bajada: 'Sponsors financieros, medios, partners en especie, instituciones y speakers.',
+    },
+  },
   inscripcion: {
-    titulo: 'Inscríbete al encuentro',
+    titulo: 'Inscríbete como Participante',
     exitoTitulo: '¡Nos vemos en Jauja!',
     exito: 'Ya estás inscrito. El equipo de Hatun Joven se comunicará contigo con los detalles.',
   },
-  sponsor: {
-    titulo: 'Postula como sponsor',
-    bajada: 'Para organizaciones que quieren apoyar el encuentro y llegar a la juventud de Jauja.',
+  aliado: {
+    titulo: 'Postula como Aliado',
+    bajada: 'Cuéntanos desde qué rol quieres sumar al encuentro en Jauja.',
     exitoTitulo: '¡Gracias por sumarte!',
-    exito: 'Recibimos tu postulación. El equipo de Hatun Joven se comunicará contigo muy pronto.',
-    cruce: '¿Eres una agrupación estudiantil o juvenil? Postula como comunidad aliada',
-  },
-  comunidad: {
-    titulo: '¿Quieres ser comunidad aliada?',
-    bajada: 'Para agrupaciones estudiantiles o juveniles que quieren sumarse al movimiento y ser parte del encuentro.',
-    exitoTitulo: '¡Gracias por sumarte!',
-    exito: 'Recibimos tu postulación. El equipo de Hatun Joven se comunicará contigo muy pronto.',
-    cruce: '¿Representas a una organización? Postula como sponsor',
+    exito: 'Recibimos tu postulación como aliado. El equipo de Hatun Joven revisará tu propuesta y se comunicará contigo muy pronto.',
   },
   // Va seguido del enlace a la Política de privacidad.
   consentimiento:
@@ -117,10 +121,8 @@ export const aliados = {
     { valor: '89', texto: 'comunidades campesinas y centros poblados' },
     { valor: '34', texto: 'distritos: toda la provincia de Jauja' },
   ],
-  caminos: [
-    { modal: 'sponsor', titulo: 'Sponsor', texto: 'Para organizaciones que quieren apoyar el encuentro y llegar a la juventud de Jauja.', cta: 'Postula como sponsor' },
-    { modal: 'comunidad', titulo: 'Comunidad aliada', texto: 'Para agrupaciones estudiantiles o juveniles que quieren sumarse al movimiento y ser parte del encuentro.', cta: 'Postula como comunidad' },
-  ],
+  subtituloRoles: 'Formas de sumarte como aliado',
+  ayudaRoles: 'Pasa el cursor o toca una categoría para conocer el rol y postular.',
 };
 
 // RF-14: preguntas frecuentes pensadas para jóvenes de Jauja que quieren participar.

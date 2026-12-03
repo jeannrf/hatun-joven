@@ -3,6 +3,12 @@
 // Fase 1: solo estructura. Lo marcado con `vivo` ya lee datos reales de Firestore
 // (inscripciones y postulaciones de la web); el resto se conectará en la siguiente fase.
 // Diseño completo y modelo de datos: docs/07-event-hub.md.
+import {
+  CATEGORIAS_ALIADO,
+  ESTADOS_ALIADO,
+  ESTADO_ALIADO_LABELS,
+  VINCULOS_JAUJA,
+} from './aliados';
 
 export const hubEvento = {
   id: 'hj-2027',
@@ -14,7 +20,7 @@ export const hubEvento = {
 
 // ---------- Tipos ----------
 /** Fuentes que ya existen en Firestore y se leen de verdad. */
-export type Vivo = 'inscripciones' | 'sponsor' | 'comunidad';
+export type Vivo = 'inscripciones' | 'aliados';
 
 export type Kpi = {
   label: string;
@@ -158,22 +164,34 @@ export const modulos: Modulo[] = [
   },
   {
     slug: 'postulaciones',
-    titulo: 'Postulaciones',
-    nav: 'Postulaciones',
-    descripcion: 'Lo que llega desde el formulario «Sé aliado» de la web. Aquí solo se revisa: los montos y acuerdos se registran en Sponsors y Organizaciones.',
+    titulo: 'Aliados y postulaciones',
+    nav: 'Aliados CMS',
+    descripcion: 'Base de aliados que postulan desde la web (Sponsors, Medios, Partners in Kind, Instituciones y Speakers). Gestiona su estado editorial para el futuro CMS de Marketing.',
     kpis: [
-      { label: 'Postulaciones', vivo: 'postulaciones' },
-      { label: 'Sponsors', detalle: 'quieren aportar', vivo: 'sponsors' },
-      { label: 'Comunidades', detalle: 'quieren ser aliadas', vivo: 'comunidades' },
+      { label: 'Total aliados', vivo: 'postulaciones' },
+      { label: 'Pendientes', detalle: 'por revisar', vivo: 'aliadosPendientes' },
+      { label: 'Aprobados', detalle: 'listos para difusión', vivo: 'aliadosAprobados' },
+      { label: 'Publicados', detalle: 'visibles en CMS', vivo: 'aliadosPublicados' },
+      { label: 'Speakers', detalle: 'con perfil LinkedIn', vivo: 'aliadosSpeakers' },
       { label: 'Últimos 7 días', vivo: 'postulacionesSemana' },
     ],
     paneles: [
       { tipo: 'serie', titulo: 'Postulaciones por semana', vivo: 'postulacionesSemanas', vacio: 'Aún no hay postulaciones.', ancho: 2 },
-      { tipo: 'barras', titulo: 'Por tipo', items: ['Sponsor', 'Comunidad aliada'], vivo: 'postulacionesTipo' },
+      { tipo: 'barras', titulo: 'Por categoría', items: [...CATEGORIAS_ALIADO], vivo: 'postulacionesCategoria' },
     ],
     tablas: [
-      { id: 'post-sponsors', titulo: 'Sponsors', vivo: 'sponsor', buscar: 'Buscar por organización o contacto…', vacio: 'Nadie ha postulado como sponsor todavía.' },
-      { id: 'post-comunidades', titulo: 'Comunidades', vivo: 'comunidad', buscar: 'Buscar por organización o contacto…', vacio: 'Nadie ha postulado como comunidad aliada todavía.' },
+      {
+        id: 'post-aliados',
+        titulo: 'Directorio de aliados',
+        vivo: 'aliados',
+        buscar: 'Buscar por contacto, empresa, medio, institución, correo o tema…',
+        filtros: [
+          { label: 'Categoría', opciones: [...CATEGORIAS_ALIADO] },
+          { label: 'Estado', opciones: ESTADOS_ALIADO.map((e) => ESTADO_ALIADO_LABELS[e]) },
+          { label: 'Vínculo con Jauja', opciones: [...VINCULOS_JAUJA] },
+        ],
+        vacio: 'Nadie ha postulado como aliado todavía.',
+      },
     ],
   },
   {
@@ -379,7 +397,7 @@ export const rolesInfo: { rol: string; quien: string; puede: string[]; proximame
 export const navegacion: { grupo: string; items: { slug: string; label: string; vivo?: boolean; pronto?: boolean }[] }[] = [
   { grupo: '', items: [{ slug: '', label: 'Dashboard' }] },
   { grupo: 'Evento', items: [{ slug: 'ponentes', label: 'Ponentes' }, { slug: 'participantes', label: 'Participantes', vivo: true }] },
-  { grupo: 'Alianzas y dinero', items: [{ slug: 'postulaciones', label: 'Postulaciones', vivo: true }, { slug: 'organizaciones', label: 'Organizaciones' }, { slug: 'sponsors', label: 'Sponsors' }, { slug: 'finanzas', label: 'Finanzas' }] },
+  { grupo: 'Alianzas y dinero', items: [{ slug: 'postulaciones', label: 'Aliados CMS', vivo: true }, { slug: 'organizaciones', label: 'Organizaciones' }, { slug: 'sponsors', label: 'Sponsors' }, { slug: 'finanzas', label: 'Finanzas' }] },
   { grupo: 'Web', items: [{ slug: 'contenido', label: 'Contenido', pronto: true }] },
   { grupo: 'Sistema', items: [{ slug: 'equipo', label: 'Equipo y roles' }, { slug: 'historial', label: 'Historial' }] },
 ];
