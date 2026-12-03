@@ -1,248 +1,404 @@
 ---
-// Modales de inscripción (RF-04/05), sponsor y comunidad aliada (RF-06). Guardan en Firestore (RF-08).
+// Modales directos de inscripción (Participantes) y postulación (Aliados).
+// Sin selector intermedio: «Inscríbete» abre #modal-inscripcion y «Sé aliado» (o cualquier tarjeta) abre #modal-aliado.
 import KnitBand from './KnitBand.astro';
 import FormAliado from './FormAliado.astro';
 import { modales } from '../content/home';
+import { NOTA_PARTICIPANTE_TEXTO } from '../content/aliados';
+import { cells } from './motifs';
 
-// Logo «G» de Google con sus colores oficiales (requisito de marca del botón de acceso).
-const google = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
+const motivoNota = cells('flor');
 ---
-<!-- Inscripción -->
-<dialog class="modal" id="modal-inscripcion" aria-labelledby="mi-t">
-  <div class="modal__band"><KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} /></div>
+<!-- Inscripción directa de Participantes (2 columnas: formulario a8b7792 + Nota lateral) -->
+<dialog class="modal modal--participante" id="modal-inscripcion" aria-labelledby="mi-t">
+  <div class="modal__band">
+    <KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} />
+  </div>
   <div class="modal__in">
     <header class="modal__hd">
       <h2 class="modal__t d" id="mi-t">{modales.inscripcion.titulo}</h2>
       <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
     </header>
 
-    <!-- Pasos previos: la inscripción va ligada a la cuenta de Google de cada asistente. -->
-    <p class="paso paso--cargando" data-paso="cargando" role="status">Cargando…</p>
-    <div class="paso" data-paso="acceso" hidden>
-      <p class="paso__t d">{modales.inscripcion.accesoTitulo}</p>
-      <p>{modales.inscripcion.acceso}</p>
-      <button class="btn btn--google" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
-      <p class="form__estado" data-acceso-estado role="status" aria-live="polite"></p>
-    </div>
-    <div class="paso" data-paso="ya" hidden tabindex="-1">
-      <p class="exito__t d">{modales.inscripcion.yaTitulo}</p>
-      <p>{modales.inscripcion.ya}</p>
-      <a class="btn btn--p" href="/cuenta">Ver mi perfil</a>
+    <div class="participante-grid" data-contenido-participante>
+      <form class="form" data-form="inscripciones" novalidate>
+        <div class="campo campo--full">
+          <label for="i-nombres">Nombres</label>
+          <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
+          <p class="campo__error" id="i-nombres-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-paterno">Apellido paterno</label>
+          <input id="i-paterno" name="apellidoPaterno" autocomplete="family-name" required maxlength="60" />
+          <p class="campo__error" id="i-paterno-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-materno">Apellido materno</label>
+          <input id="i-materno" name="apellidoMaterno" autocomplete="additional-name" required maxlength="60" />
+          <p class="campo__error" id="i-materno-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-edad">Edad</label>
+          <input id="i-edad" name="edad" type="number" inputmode="numeric" min="1" max="120" required />
+          <p class="campo__error" id="i-edad-e" aria-live="polite"></p>
+        </div>
+        <div class="campo">
+          <label for="i-celular">Celular (WhatsApp)</label>
+          <input id="i-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
+          <p class="campo__error" id="i-celular-e" aria-live="polite"></p>
+        </div>
+        <div class="campo campo--full">
+          <label for="i-colegio">Colegio o institución</label>
+          <input id="i-colegio" name="colegio" autocomplete="organization" required maxlength="120" />
+          <p class="campo__error" id="i-colegio-e" aria-live="polite"></p>
+        </div>
+
+        <div class="check campo--full">
+          <input id="i-consentimiento" name="consentimiento" type="checkbox" required />
+          <label for="i-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y acepto las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de participación</a>.</label>
+          <p class="campo__error" id="i-consentimiento-e" aria-live="polite"></p>
+        </div>
+        <!-- Solo se muestra si la edad es menor de 14. -->
+        <div class="check campo--full" id="i-adulto-wrap" hidden>
+          <input id="i-adulto" name="autorizacionAdulto" type="checkbox" required />
+          <label for="i-adulto">{modales.autorizacionAdulto}</label>
+          <p class="campo__error" id="i-adulto-e" aria-live="polite"></p>
+        </div>
+        <div class="check campo--full">
+          <input id="i-compartir" name="compartirAliados" type="checkbox" />
+          <label for="i-compartir">{modales.compartirAliados}</label>
+        </div>
+        <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
+        <div class="form__pie campo--full">
+          <button class="btn btn--p" type="submit">Inscribirme</button>
+          <p class="form__estado" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+
+      <!-- Recuadro lateral "Nota:" (desktop: derecha; móvil: arriba) -->
+      <aside class="nota-participante" aria-label="Nota sobre participación">
+        <div class="nota-participante__hd">
+          <svg viewBox="0 0 10 10" width="28" height="28" aria-hidden="true" shape-rendering="crispEdges">
+            {motivoNota.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
+          </svg>
+          <h3 class="nota-participante__t d">Nota:</h3>
+        </div>
+        <p class="nota-participante__txt">{NOTA_PARTICIPANTE_TEXTO}</p>
+      </aside>
     </div>
 
-    <form class="form" data-form="inscripciones" data-paso="form" hidden novalidate>
-      <p class="form__quien campo--full">Te inscribes como <strong data-quien></strong> · <button type="button" data-cambiar>Usar otra cuenta</button></p>
-      <div class="campo campo--full">
-        <label for="i-nombres">Nombres</label>
-        <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
-        <p class="campo__error" id="i-nombres-e" aria-live="polite"></p>
-      </div>
-      <div class="campo">
-        <label for="i-paterno">Apellido paterno</label>
-        <input id="i-paterno" name="apellidoPaterno" autocomplete="family-name" required maxlength="60" />
-        <p class="campo__error" id="i-paterno-e" aria-live="polite"></p>
-      </div>
-      <div class="campo">
-        <label for="i-materno">Apellido materno</label>
-        <input id="i-materno" name="apellidoMaterno" autocomplete="additional-name" required maxlength="60" />
-        <p class="campo__error" id="i-materno-e" aria-live="polite"></p>
-      </div>
-      <div class="campo">
-        <label for="i-edad">Edad</label>
-        <input id="i-edad" name="edad" type="number" inputmode="numeric" min="1" max="120" required />
-        <p class="campo__error" id="i-edad-e" aria-live="polite"></p>
-      </div>
-      <div class="campo">
-        <label for="i-celular">Celular (WhatsApp)</label>
-        <input id="i-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
-        <p class="campo__error" id="i-celular-e" aria-live="polite"></p>
-      </div>
-      <div class="campo campo--full">
-        <label for="i-colegio">Colegio o institución</label>
-        <input id="i-colegio" name="colegio" autocomplete="organization" required maxlength="120" />
-        <p class="campo__error" id="i-colegio-e" aria-live="polite"></p>
-      </div>
-
-      <div class="check campo--full">
-        <input id="i-consentimiento" name="consentimiento" type="checkbox" required />
-        <label for="i-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y acepto las <a href="/condiciones" target="_blank" rel="noopener">Condiciones de participación</a>.</label>
-        <p class="campo__error" id="i-consentimiento-e" aria-live="polite"></p>
-      </div>
-      <!-- Solo se muestra si la edad es menor de 14. -->
-      <div class="check campo--full" id="i-adulto-wrap" hidden>
-        <input id="i-adulto" name="autorizacionAdulto" type="checkbox" required />
-        <label for="i-adulto">{modales.autorizacionAdulto}</label>
-        <p class="campo__error" id="i-adulto-e" aria-live="polite"></p>
-      </div>
-      <div class="check campo--full">
-        <input id="i-compartir" name="compartirAliados" type="checkbox" />
-        <label for="i-compartir">{modales.compartirAliados}</label>
-      </div>
-      <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
-      <div class="form__pie campo--full">
-        <button class="btn btn--p" type="submit">Inscribirme</button>
-        <p class="form__estado" role="status" aria-live="polite"></p>
-      </div>
-    </form>
-    <div class="exito" hidden tabindex="-1">
+    <div class="exito" data-exito="participante" hidden tabindex="-1">
       <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
       <p>{modales.inscripcion.exito}</p>
-      <p class="exito__acc"><a class="btn btn--p" href="/cuenta">Ver mi perfil</a><button class="btn btn--s" type="button" data-cerrar>Cerrar</button></p>
+      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
   </div>
 </dialog>
 
-<!-- Sponsor -->
-<dialog class="modal" id="modal-sponsor" aria-labelledby="ms-t">
-  <div class="modal__band"><KnitBand cell={4} motifs={['rombo', 'greca']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--magenta)', 'var(--indigo)']} /></div>
-  <div class="modal__in">
-    <header class="modal__hd">
-      <h2 class="modal__t d" id="ms-t">{modales.sponsor.titulo}</h2>
-      <p class="modal__bajada">{modales.sponsor.bajada}</p>
-      <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
-    </header>
-    <FormAliado tipo="sponsor" />
-    <div class="exito" hidden tabindex="-1">
-      <p class="exito__t d">{modales.sponsor.exitoTitulo}</p>
-      <p>{modales.sponsor.exito}</p>
-      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
-    </div>
-    <p class="modal__cruce"><button type="button" data-modal="comunidad">{modales.sponsor.cruce}</button></p>
+<!-- Postulación directa de Aliados (3 bloques dinámicos + preselección por categoría) -->
+<dialog class="modal" id="modal-aliado" aria-labelledby="ma-t">
+  <div class="modal__band">
+    <KnitBand cell={4} motifs={['rombo', 'greca']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--magenta)', 'var(--indigo)']} />
   </div>
-</dialog>
-
-<!-- Comunidad aliada -->
-<dialog class="modal" id="modal-comunidad" aria-labelledby="mc-t">
-  <div class="modal__band"><KnitBand cell={4} motifs={['flor', 'llama']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--magenta)', 'var(--indigo)']} /></div>
   <div class="modal__in">
     <header class="modal__hd">
-      <h2 class="modal__t d" id="mc-t">{modales.comunidad.titulo}</h2>
-      <p class="modal__bajada">{modales.comunidad.bajada}</p>
+      <h2 class="modal__t d" id="ma-t">{modales.aliado.titulo}</h2>
+      <p class="modal__bajada">{modales.aliado.bajada}</p>
       <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
     </header>
-    <FormAliado tipo="comunidad" />
-    <div class="exito" hidden tabindex="-1">
-      <p class="exito__t d">{modales.comunidad.exitoTitulo}</p>
-      <p>{modales.comunidad.exito}</p>
+
+    <FormAliado />
+
+    <div class="exito" data-exito="aliado" hidden tabindex="-1">
+      <p class="exito__t d">{modales.aliado.exitoTitulo}</p>
+      <p>{modales.aliado.exito}</p>
       <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
-    <p class="modal__cruce"><button type="button" data-modal="sponsor">{modales.comunidad.cruce}</button></p>
   </div>
 </dialog>
 
 <script>
-  import type * as CuentaMod from '../lib/cuenta';
-  import { limpiarCel, validar, camposDe } from '../lib/validacion';
+  import { limpiarCel, correoOk, validar as validarParticipante, camposDe, type Campo } from '../lib/validacion';
+  import { ALIADOS_CATEGORIAS_INFO, MAX_ARCHIVO_BYTES, type CategoriaAliado, type VinculoJauja } from '../content/aliados';
 
-  // ---------- Abrir / cerrar ----------
-  const dialogos: Record<string, HTMLDialogElement> = {
-    inscripcion: document.getElementById('modal-inscripcion') as HTMLDialogElement,
-    sponsor: document.getElementById('modal-sponsor') as HTMLDialogElement,
-    comunidad: document.getElementById('modal-comunidad') as HTMLDialogElement,
-  };
-  // Enlaces sin data-modal que igual abren un formulario (también al llegar con ese #hash desde otra página).
-  const porHref: Record<string, string> = { '#inscribete': 'inscripcion', '#comunidad': 'comunidad' };
+  // ---------- Abrir / cerrar modales ----------
+  const modalInscripcion = document.getElementById('modal-inscripcion') as HTMLDialogElement;
+  const modalAliado = document.getElementById('modal-aliado') as HTMLDialogElement;
+  const todosModales = [modalInscripcion, modalAliado];
 
-  function reiniciar(d: HTMLDialogElement) {
-    const f = d.querySelector<HTMLFormElement>('form')!;
-    const exito = d.querySelector<HTMLElement>('.exito')!;
-    if (!exito.hidden) { exito.hidden = true; f.hidden = false; f.reset(); }
-  }
-  const primerCampo = (el: ParentNode) => el.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])');
-  function abrir(cual: string) {
-    Object.values(dialogos).forEach((d) => d.open && d.close());
-    const d = dialogos[cual];
-    if (!d) return;
-    reiniciar(d);
-    d.showModal();
-    document.documentElement.classList.add('con-modal');
-    if (cual === 'inscripcion') prepararInscripcion();
-    else primerCampo(d)?.focus();
-  }
+  const formParticipante = modalInscripcion.querySelector<HTMLFormElement>('form[data-form="inscripciones"]')!;
+  const contParticipante = modalInscripcion.querySelector<HTMLElement>('[data-contenido-participante]')!;
+  const exitoParticipante = modalInscripcion.querySelector<HTMLElement>('[data-exito="participante"]')!;
 
-  // ---------- Inscripción con cuenta ----------
-  // Firebase Auth se descarga solo al abrir la inscripción (no pesa en la carga de la página).
-  const mi = dialogos.inscripcion;
-  const formI = mi.querySelector<HTMLFormElement>('form')!;
-  const exitoI = mi.querySelector<HTMLElement>('.exito')!;
-  const estadoAcceso = mi.querySelector<HTMLElement>('[data-acceso-estado]')!;
-  let cuentaMod: typeof CuentaMod | undefined;
-  const cuenta = async () => (cuentaMod ??= await import('../lib/cuenta'));
-  // Si el navegador bloquea la ventana de Google, se va y vuelve por redirección: al volver, se reabre la inscripción.
-  const VOLVER = 'hj-volver-inscripcion';
+  const formAliado = modalAliado.querySelector<HTMLFormElement>('form[data-form="aliados"]')!;
+  const exitoAliado = modalAliado.querySelector<HTMLElement>('[data-exito="aliado"]')!;
+  const selectCategoria = document.getElementById('a-categoria') as HTMLSelectElement;
+  const catDesc = document.getElementById('a-cat-desc') as HTMLElement | null;
+  const bloqueCondicional = document.getElementById('a-bloque-condicional') as HTMLElement;
+  const legendCondicional = document.getElementById('a-condicional-legend') as HTMLElement;
+  const bloquesCategoria = [...formAliado.querySelectorAll<HTMLElement>('[data-cat-bloque]')];
+  const temaInput = document.getElementById('a-sp-tema') as HTMLTextAreaElement | null;
+  const temaCount = document.getElementById('a-sp-tema-count') as HTMLElement | null;
 
-  function paso(nombre: 'cargando' | 'acceso' | 'ya' | 'form') {
-    mi.querySelectorAll<HTMLElement>('[data-paso]').forEach((el) => { el.hidden = el.dataset.paso !== nombre; });
-    exitoI.hidden = true;
-  }
+  const descPorCategoria = Object.fromEntries(
+    ALIADOS_CATEGORIAS_INFO.map((c) => [c.id, c.descripcion]),
+  );
 
-  async function prepararInscripcion() {
-    paso('cargando');
-    estadoAcceso.textContent = '';
-    try {
-      const c = await cuenta();
-      const u = await c.cuentaActual();
-      if (!u) { paso('acceso'); mi.querySelector<HTMLElement>('[data-google]')!.focus(); return; }
-      const [ins, perfil] = await Promise.all([c.miInscripcion(u.uid), c.leerPerfil(u.uid)]);
-      if (ins) { paso('ya'); mi.querySelector<HTMLElement>('[data-paso="ya"]')!.focus(); return; }
-      formI.reset();
-      // Con perfil guardado, el formulario llega lleno: solo revisa y confirma.
-      if (perfil) {
-        for (const k of ['nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular'] as const) {
-          const campo = formI.elements.namedItem(k) as HTMLInputElement | null;
-          if (campo) campo.value = String(perfil[k] ?? '');
-        }
-        edadInput?.dispatchEvent(new Event('input'));
-      }
-      mi.querySelector('[data-quien]')!.textContent = u.email ?? '';
-      paso('form');
-      primerCampo(formI)?.focus();
-    } catch (e) {
-      console.error(e);
-      paso('acceso');
-      estadoAcceso.textContent = 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.';
+  function sincronizarCategoria() {
+    const cat = selectCategoria.value;
+    bloqueCondicional.hidden = !cat;
+    if (catDesc) {
+      const desc = descPorCategoria[cat];
+      catDesc.textContent = desc ?? '';
+      catDesc.hidden = !desc;
     }
-  }
-
-  async function entrarYSeguir(cambiar = false) {
-    estadoAcceso.textContent = '';
-    const c = await cuenta();
-    try {
-      sessionStorage.setItem(VOLVER, '1');
-      if (cambiar) await c.salirCuenta();
-      await c.entrarConGoogle();
-      sessionStorage.removeItem(VOLVER);
-      await prepararInscripcion();
-    } catch (e) {
-      sessionStorage.removeItem(VOLVER);
-      if (c.cancelado(e)) { if (cambiar) await prepararInscripcion(); return; }
-      console.error(e);
-      paso('acceso');
-      estadoAcceso.textContent = 'No pudimos entrar con Google. Inténtalo de nuevo.';
+    if (cat) {
+      const label = selectCategoria.selectedOptions[0]?.textContent?.trim() || cat;
+      legendCondicional.textContent = `2. Detalles de ${label}`;
     }
-  }
-  mi.querySelector('[data-google]')!.addEventListener('click', () => entrarYSeguir());
-  mi.querySelector('[data-cambiar]')!.addEventListener('click', () => entrarYSeguir(true));
-  Object.values(dialogos).forEach((d) => {
-    d.addEventListener('close', () => {
-      if (!Object.values(dialogos).some((x) => x.open)) document.documentElement.classList.remove('con-modal');
+    bloquesCategoria.forEach((b) => {
+      b.hidden = b.dataset.catBloque !== cat;
     });
-    // Clic fuera de la tarjeta (en el fondo) cierra.
+  }
+
+  function actualizarContadorTema() {
+    if (!temaInput || !temaCount) return;
+    const len = temaInput.value.length;
+    temaCount.textContent = `${len} / 300`;
+    temaCount.classList.toggle('is-limite', len >= 270);
+  }
+
+  selectCategoria.addEventListener('change', () => {
+    sincronizarCategoria();
+    if (selectCategoria.getAttribute('aria-invalid') === 'true') validar(selectCategoria, formAliado);
+  });
+  temaInput?.addEventListener('input', actualizarContadorTema);
+
+  function abrirInscripcion() {
+    todosModales.forEach((d) => d.open && d.close());
+    if (!exitoParticipante.hidden) {
+      exitoParticipante.hidden = true;
+      contParticipante.hidden = false;
+      formParticipante.hidden = false;
+      formParticipante.reset();
+    }
+    modalInscripcion.showModal();
+    modalInscripcion.scrollTop = 0;
+    document.documentElement.classList.add('con-modal');
+    formParticipante.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])')?.focus();
+  }
+
+  function abrirAliado(categoriaPreseleccionada?: string) {
+    todosModales.forEach((d) => d.open && d.close());
+    if (!exitoAliado.hidden) {
+      exitoAliado.hidden = true;
+      formAliado.hidden = false;
+      formAliado.reset();
+      limpiarPreviewsArchivo();
+      actualizarContadorTema();
+    }
+    if (categoriaPreseleccionada) {
+      selectCategoria.value = categoriaPreseleccionada;
+    }
+    sincronizarCategoria();
+    modalAliado.showModal();
+    modalAliado.scrollTop = 0;
+    document.documentElement.classList.add('con-modal');
+    if (categoriaPreseleccionada) {
+      document.getElementById('a-contacto')?.focus();
+    } else {
+      selectCategoria.focus();
+    }
+  }
+
+  todosModales.forEach((d) => {
+    d.addEventListener('close', () => {
+      if (!todosModales.some((x) => x.open)) document.documentElement.classList.remove('con-modal');
+    });
     d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
     d.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => d.close()));
   });
+
+  // Delegación global de triggers: Inscríbete (directo a Participantes), Sé aliado / tarjetas (directo a Aliados)
   document.addEventListener('click', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-modal], a[href="#inscribete"], a[href="#comunidad"]');
     if (!el) return;
-    const cual = el.dataset.modal ?? porHref[el.getAttribute('href')!];
-    if (!cual) return;
-    e.preventDefault();
-    abrir(cual);
+    const cual = el.dataset.modal;
+    const cat = el.dataset.categoria;
+    const href = el.getAttribute('href');
+
+    if (cual === 'aliado') {
+      e.preventDefault();
+      abrirAliado(cat);
+    } else if (cual === 'sponsor') {
+      e.preventDefault();
+      abrirAliado('Sponsor Financiero');
+    } else if (cual === 'comunidad' || href === '#comunidad') {
+      e.preventDefault();
+      abrirAliado();
+    } else if (cual === 'inscripcion' || href === '#inscribete') {
+      e.preventDefault();
+      abrirInscripcion();
+    }
   });
 
-  // ---------- Validación (RF-07) ----------
-  // Menores de 14: aparece la casilla de conocimiento de un adulto responsable.
+  if (location.hash === '#inscribete') abrirInscripcion();
+  else if (location.hash === '#comunidad') abrirAliado();
+
+  // ---------- Previsualización y validación de archivos (SVG/PNG logos, JPG/PNG/WEBP foto) ----------
+  const MIMES_LOGO = ['image/svg+xml', 'image/png'];
+  const EXTS_LOGO = ['.svg', '.png'];
+  const MIMES_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+  const EXTS_FOTO = ['.jpg', '.jpeg', '.png', '.webp'];
+
+  function validarArchivo(input: HTMLInputElement): string {
+    const file = input.files?.[0];
+    if (!file) return '';
+    const kind = input.dataset.fileKind;
+    const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+    const mimes = kind === 'foto' ? MIMES_FOTO : MIMES_LOGO;
+    const exts = kind === 'foto' ? EXTS_FOTO : EXTS_LOGO;
+    if (!mimes.includes(file.type) && !exts.includes(ext)) {
+      return kind === 'foto'
+        ? 'Usa una imagen JPG, PNG o WEBP.'
+        : 'Usa un archivo en formato SVG o PNG.';
+    }
+    if (file.size > MAX_ARCHIVO_BYTES) {
+      return 'El archivo supera el límite de 5 MB.';
+    }
+    return '';
+  }
+
+  function limpiarPreviewsArchivo() {
+    formAliado.querySelectorAll<HTMLElement>('[data-archivo-prev]').forEach((prev) => {
+      prev.replaceChildren();
+      prev.hidden = true;
+    });
+  }
+
+  function pintarPreviewArchivo(input: HTMLInputElement) {
+    const wrap = input.closest('[data-archivo-wrap]');
+    const prev = wrap?.querySelector<HTMLElement>('[data-archivo-prev]');
+    if (!prev) return;
+    prev.replaceChildren();
+    const file = input.files?.[0];
+    const err = validarArchivo(input);
+    const errEl = document.getElementById(`${input.id}-e`);
+    if (errEl) { errEl.textContent = err; input.setAttribute('aria-describedby', errEl.id); }
+    input.setAttribute('aria-invalid', String(!!err));
+
+    if (!file || err) {
+      prev.hidden = true;
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = 'Vista previa';
+    img.className = 'archivo-prev__img';
+    img.onload = () => URL.revokeObjectURL(url);
+
+    const meta = document.createElement('div');
+    meta.className = 'archivo-prev__meta';
+    const nombre = document.createElement('span');
+    nombre.className = 'archivo-prev__nom';
+    nombre.textContent = file.name;
+    const peso = document.createElement('span');
+    peso.className = 'archivo-prev__peso';
+    peso.textContent = `${(file.size / 1024).toFixed(0)} KB`;
+    meta.append(nombre, peso);
+
+    const quitar = document.createElement('button');
+    quitar.type = 'button';
+    quitar.className = 'archivo-prev__quitar';
+    quitar.textContent = 'Quitar';
+    quitar.addEventListener('click', () => {
+      input.value = '';
+      prev.replaceChildren();
+      prev.hidden = true;
+      if (errEl) errEl.textContent = '';
+      input.removeAttribute('aria-invalid');
+    });
+
+    prev.append(img, meta, quitar);
+    prev.hidden = false;
+  }
+
+  formAliado.querySelectorAll<HTMLInputElement>('input[type="file"]').forEach((inp) => {
+    inp.addEventListener('change', () => pintarPreviewArchivo(inp));
+  });
+
+  // ---------- Validación (Participantes vía src/lib/validacion.ts + Aliados dinámico) ----------
+  const linkedinOk = (v: string) => /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+\/?(\?.*)?$/i.test(v.trim());
+  const urlOpcionalOk = (v: string) => {
+    const s = v.trim();
+    if (!s) return true;
+    try {
+      const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+      return u.hostname.includes('.');
+    } catch {
+      return false;
+    }
+  };
+  const normalizarUrl = (v: string) => {
+    const s = v.trim();
+    if (!s) return '';
+    return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  };
+
+  type ReglaAliado = (v: string, f: HTMLFormElement) => string;
+  const reglasAliado: Record<string, ReglaAliado> = {
+    categoria: (v) => (!v ? 'Selecciona una categoría de aliado.' : ''),
+    nombre_contacto: (v) => (v.trim().length < 2 ? 'Escribe el nombre de la persona de contacto.' : ''),
+    email: (v) => (!v.trim() ? 'Escribe un correo de contacto.' : correoOk(v.trim()) ? '' : 'Revisa el correo, parece incompleto.'),
+    telefono: (v, f) => {
+      const digitos = v.replace(/\D/g, '');
+      const cod = (f.elements.namedItem('codigo_pais') as HTMLSelectElement | null)?.value ?? '+51';
+      if (!digitos) return 'Escribe un teléfono de contacto.';
+      if (cod === '+51') return /^9\d{8}$/.test(digitos) ? '' : 'Para Perú (+51), escribe un celular de 9 dígitos que empiece con 9.';
+      return digitos.length >= 6 && digitos.length <= 15 ? '' : 'Escribe un número telefónico válido (6 a 15 dígitos).';
+    },
+    nombre_empresa: (v) => (v.trim().length < 2 ? 'Escribe el nombre de la empresa u organización.' : ''),
+    cargo: (v) => (v.trim().length < 2 ? 'Escribe tu cargo.' : ''),
+    web_redes: (v) => (urlOpcionalOk(v) ? '' : 'Ingresa un enlace válido (ej. https://tuempresa.com).'),
+    nombre_medio: (v) => (v.trim().length < 2 ? 'Escribe el nombre del medio o canal.' : ''),
+    descripcion_aporte: (v) => (v.trim().length < 5 ? 'Describe brevemente el aporte en especie.' : ''),
+    nombre_institucion: (v) => (v.trim().length < 2 ? 'Escribe el nombre de la institución.' : ''),
+    web_institucional: (v) => (urlOpcionalOk(v) ? '' : 'Ingresa una URL institucional válida.'),
+    linkedin_url: (v) => (!v.trim() ? 'Ingresa tu enlace de LinkedIn.' : linkedinOk(v) ? '' : 'Usa un perfil válido de LinkedIn (linkedin.com/in/...).'),
+    profesion_especialidad: (v) => (v.trim().length < 2 ? 'Escribe tu profesión o especialidad.' : ''),
+    empresa_proyecto: (v) => (v.trim().length < 2 ? 'Escribe tu empresa o proyecto actual.' : ''),
+    tema_charla: (v) => {
+      const s = v.trim();
+      if (s.length < 5) return 'Cuéntanos brevemente el tema de tu charla.';
+      if (s.length > 300) return 'El tema no puede superar los 300 caracteres.';
+      return '';
+    },
+  };
+
+  function validar(c: Campo, f: HTMLFormElement) {
+    if (f.dataset.form === 'inscripciones') {
+      return validarParticipante(c);
+    }
+    let msg = '';
+    if (c instanceof HTMLInputElement && c.type === 'file') {
+      msg = validarArchivo(c);
+    } else if (c instanceof HTMLInputElement && c.type === 'checkbox') {
+      msg = !c.checked && c.name === 'autorizacion_publicacion'
+        ? 'Necesitamos tu autorización para continuar con la postulación.'
+        : '';
+    } else if (reglasAliado[c.name]) {
+      msg = reglasAliado[c.name](c.value, f);
+    }
+    const err = document.getElementById(`${c.id}-e`);
+    if (err) { err.textContent = msg; c.setAttribute('aria-describedby', err.id); }
+    c.setAttribute('aria-invalid', String(!!msg));
+    return !msg;
+  }
+
+  // Menores de 14 (Participantes — lógica de a8b7792)
   const edadInput = document.getElementById('i-edad') as HTMLInputElement | null;
   const adultoWrap = document.getElementById('i-adulto-wrap');
   const revisarEdad = () => {
@@ -252,9 +408,7 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   edadInput?.addEventListener('input', revisarEdad);
   edadInput?.closest('form')?.addEventListener('reset', () => setTimeout(revisarEdad));
 
-  // Validar al salir de un campo muestra u oculta su mensaje y mueve lo que está debajo.
-  // Si eso pasa entre que se presiona y se suelta el mouse, el clic cae en otro sitio y se pierde
-  // (p. ej. el botón «Inscribirme» o una casilla). Por eso se espera a que termine el clic.
+  // Esperar fin del clic al validar en blur (evita saltos de layout al pulsar submit/checkbox)
   let punteroAbajo = false;
   const pendientes: (() => void)[] = [];
   const soltar = () => setTimeout(() => { punteroAbajo = false; pendientes.splice(0).forEach((fn) => fn()); });
@@ -263,89 +417,297 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   addEventListener('pointercancel', soltar, true);
   const trasElClic = (fn: () => void) => (punteroAbajo ? pendientes.push(fn) : fn());
 
-  // ---------- Envío a Firestore (RF-08) ----------
+  // Revalidar teléfono al cambiar código de país
+  document.getElementById('a-codigo-pais')?.addEventListener('change', () => {
+    const tel = document.getElementById('a-telefono') as HTMLInputElement | null;
+    if (tel && (tel.value || tel.getAttribute('aria-invalid') === 'true')) validar(tel, formAliado);
+  });
+
+  // ---------- Envío directo a Firestore (Participantes directo a8b7792 + Aliados con detalles_categoria y Storage) ----------
   document.querySelectorAll<HTMLFormElement>('.modal .form').forEach((f) => {
-    camposDe(f).forEach((c) => {
-      c.addEventListener('blur', () => trasElClic(() => { if (c.value || c.hasAttribute('aria-invalid')) validar(c); }));
-      // Mientras corrige, el error se quita al momento (sin esperar a que salga del campo).
-      c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
-      c.addEventListener('change', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
+    f.querySelectorAll<Campo>('input:not([name=web]), select, textarea').forEach((c) => {
+      if (c instanceof HTMLInputElement && c.type === 'file') return;
+      c.addEventListener('blur', () => trasElClic(() => {
+        if (!c.closest('[hidden]') && (c.value || c.hasAttribute('aria-invalid'))) validar(c, f);
+      }));
+      c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c, f); });
+      c.addEventListener('change', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c, f); });
     });
 
     const estado = f.querySelector<HTMLElement>('.form__estado')!;
     const boton = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    const exito = f.closest('.modal')!.querySelector<HTMLElement>('.exito')!;
     const textoBoton = boton.textContent ?? '';
+    const coleccion = f.dataset.form as 'inscripciones' | 'aliados';
 
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       estado.textContent = '';
-      const malos = camposDe(f).filter((c) => !validar(c));
+      const malos = camposDe(f).filter((c) => !validar(c, f));
       if (malos.length) { malos[0].focus(); estado.textContent = 'Revisa los campos marcados.'; return; }
 
-      const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
-      const esInscripcion = f.dataset.form === 'inscripciones';
+      const honeypot = (f.elements.namedItem('web') as HTMLInputElement | null)?.value.trim() ?? '';
 
-      boton.disabled = true; boton.textContent = 'Enviando…';
+      boton.disabled = true;
+      boton.textContent = 'Enviando…';
+
       try {
-        if (esInscripcion) {
-          const c = await cuenta();
-          const u = await c.cuentaActual();
-          if (!u) { paso('acceso'); return; }
-          const edad = Number(v('edad'));
-          const perfil = { nombres: v('nombres'), apellidoPaterno: v('apellidoPaterno'), apellidoMaterno: v('apellidoMaterno'), edad, colegio: v('colegio'), celular: limpiarCel(v('celular')) };
-          try {
-            await c.inscribirme(u, perfil, { compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked, autorizacionAdulto: edad < 14 });
-          } catch (err) {
-            // Si ya estaba inscrito (p. ej. desde otra pestaña), las reglas rechazan el duplicado.
-            if (await c.miInscripcion(u.uid)) { paso('ya'); return; }
-            throw err;
+        if (coleccion === 'inscripciones') {
+          // --- Envío directo de Participantes (a8b7792, sin login obligatorio con Google) ---
+          const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
+          const datos: Record<string, unknown> = {
+            nombres: v('nombres'),
+            apellidoPaterno: v('apellidoPaterno'),
+            apellidoMaterno: v('apellidoMaterno'),
+            edad: Number(v('edad')),
+            colegio: v('colegio'),
+            celular: limpiarCel(v('celular')),
+            consentimiento: true,
+            compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked,
+          };
+          if (Number(v('edad')) < 14) datos.autorizacionAdulto = true;
+
+          if (!honeypot) {
+            const { guardar } = await import('../lib/firebase');
+            await guardar('inscripciones', datos);
           }
-        } else if (!v('web')) { // honeypot vacío = persona real (RNF-09)
-          const datos: Record<string, unknown> = { tipo: f.dataset.tipo, organizacion: v('organizacion'), contacto: v('contacto'), correo: v('correo'), celular: limpiarCel(v('celular')), consentimiento: true };
-          if (v('cargo')) datos.cargo = v('cargo');
-          if (v('mensaje')) datos.mensaje = v('mensaje');
-          const { guardar } = await import('../lib/firebase'); // Firebase se descarga solo al enviar
-          await guardar('aliados', datos);
+          contParticipante.hidden = true;
+          exitoParticipante.hidden = false;
+          exitoParticipante.focus();
+          f.reset();
+          f.querySelectorAll<Campo>('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+        } else {
+          // --- Envío de Aliados con detalles_categoria (JSONB) y subida de archivos ---
+          const categoria = selectCategoria.value as CategoriaAliado;
+          const bloqueActivo = bloquesCategoria.find((b) => b.dataset.catBloque === categoria)!;
+          const valEn = (root: ParentNode, sel: string) =>
+            (root.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(sel)?.value ?? '').trim();
+
+          const codigoPais = (document.getElementById('a-codigo-pais') as HTMLSelectElement).value;
+          const telefonoLimpio = valEn(f, '#a-telefono').replace(/\D/g, '');
+          const telefonoCompleto = `${codigoPais} ${telefonoLimpio}`;
+
+          const detalles: Record<string, string | string[]> = {};
+          let archivoPendiente: { file: File; campo: 'logo_url' | 'foto_perfil_url'; kind: 'logo' | 'foto' } | null = null;
+
+          bloqueActivo.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea').forEach((el) => {
+            if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+              if (!el.checked) return;
+              const actual = (detalles[el.name] as string[] | undefined) ?? [];
+              actual.push(el.value);
+              detalles[el.name] = actual;
+            } else if (el instanceof HTMLInputElement && el.type === 'file') {
+              const file = el.files?.[0];
+              if (file) {
+                archivoPendiente = {
+                  file,
+                  campo: el.name as 'logo_url' | 'foto_perfil_url',
+                  kind: (el.dataset.fileKind as 'logo' | 'foto') ?? 'logo',
+                };
+              }
+            } else {
+              const val = el.value.trim();
+              if (!val) return;
+              detalles[el.name] = el.type === 'url' ? normalizarUrl(val) : val;
+            }
+          });
+
+          if (!honeypot) {
+            const { guardarAliado, subirArchivoAliado } = await import('../lib/firebase');
+            if (archivoPendiente) {
+              boton.textContent = 'Subiendo archivo…';
+              const { file, campo, kind } = archivoPendiente;
+              detalles[campo] = await subirArchivoAliado(file, categoria, kind);
+              boton.textContent = 'Guardando…';
+            }
+
+            await guardarAliado({
+              categoria,
+              nombre_contacto: valEn(f, '#a-contacto'),
+              email: valEn(f, '#a-email'),
+              telefono: telefonoCompleto,
+              vinculo_jauja: valEn(f, '#a-vinculo') as VinculoJauja | '',
+              detalles_categoria: detalles,
+              autorizacion_publicacion: true,
+              estado: 'pendiente',
+            });
+          }
+
+          f.hidden = true;
+          exitoAliado.hidden = false;
+          exitoAliado.focus();
+          f.reset();
+          sincronizarCategoria();
+          limpiarPreviewsArchivo();
+          actualizarContadorTema();
+          f.querySelectorAll<Campo>('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
         }
-        f.hidden = true; exito.hidden = false; exito.focus();
-        f.reset();
-        camposDe(f).forEach((c) => c.removeAttribute('aria-invalid'));
       } catch (err) {
         console.error(err);
         estado.textContent = 'No pudimos enviar tus datos. Revisa tu conexión e inténtalo de nuevo.';
       } finally {
-        boton.disabled = false; boton.textContent = textoBoton;
+        boton.disabled = false;
+        boton.textContent = textoBoton;
       }
     });
   });
-
-  // Al llegar desde la redirección de Google o con #inscribete / #comunidad, se abre el formulario.
-  if (sessionStorage.getItem(VOLVER)) { sessionStorage.removeItem(VOLVER); abrir('inscripcion'); }
-  else if (porHref[location.hash]) abrir(porHref[location.hash]);
 </script>
 
 <style is:global>
   html.con-modal { overflow: hidden; }
 
   .modal {
-    width: min(100% - 2rem, 46rem); max-height: min(100dvh - 2rem, 58rem); padding: 0; margin: auto;
-    border: 3px solid var(--indigo); border-radius: 1rem; background: #fffdf8; color: var(--indigo);
-    box-shadow: 0 30px 60px -20px rgb(10 5 60 / 0.6); overflow: auto; overscroll-behavior: contain;
+    width: min(100% - 2rem, 52rem);
+    max-height: min(100dvh - 2rem, 60rem);
+    padding: 0;
+    margin: auto;
+    border: 3px solid var(--indigo);
+    border-radius: 1rem;
+    background: #fffdf8;
+    color: var(--indigo);
+    box-shadow: 0 30px 60px -20px rgb(29 17 134 / 0.55);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .modal--participante {
+    width: min(100% - 2rem, 64rem);
   }
   .modal::backdrop { background: rgb(20 12 90 / 0.62); }
-  .modal__band { line-height: 0; position: sticky; top: 0; z-index: 1; }
-  .modal__in { padding: clamp(1.5rem, 3.5vw, 2.5rem); display: grid; gap: 1.5rem; }
-  .modal__hd { position: relative; display: grid; gap: 0.6rem; padding-right: 3rem; }
-  .modal__t { font-size: clamp(2rem, 4.2vw, 3rem); }
-  .modal__bajada { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.45; }
+  .modal__band { line-height: 0; position: sticky; top: 0; z-index: 2; }
+  .modal__in { padding: clamp(1.4rem, 3.2vw, 2.35rem); display: grid; gap: 1.5rem; }
+  .modal__hd { position: relative; display: grid; gap: 0.5rem; padding-right: 3.25rem; justify-items: start; }
+  .modal__t { font-size: clamp(1.9rem, 3.8vw, 2.85rem); }
+  .modal__bajada { font-size: clamp(1rem, 1.35vw, 1.15rem); line-height: 1.45; max-width: 52ch; }
   .modal__x {
-    position: absolute; top: -0.25rem; right: -0.25rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
+    position: absolute; top: -0.15rem; right: -0.15rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center;
     border: 0; border-radius: 50%; background: var(--indigo); color: var(--marfil); cursor: pointer; transition: background-color 0.2s;
   }
   .modal__x:hover { background: var(--magenta); }
-  .modal__cruce { border-top: 2px dashed rgb(42 27 180 / 0.3); padding-top: 1.1rem; }
-  .modal__cruce button { font: 700 1rem/1.4 var(--texto); color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 2px; text-decoration-color: var(--magenta); }
+
+  /* Participantes: Layout de 2 columnas (Formulario directo + Nota lateral) */
+  .participante-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(16.5rem, 1fr);
+    gap: clamp(1.25rem, 2.8vw, 2rem);
+    align-items: start;
+  }
+  .nota-participante {
+    position: sticky;
+    top: 4.5rem;
+    display: grid;
+    gap: 0.85rem;
+    padding: 1.4rem 1.5rem;
+    border-radius: 0.9rem;
+    background: var(--indigo);
+    color: var(--marfil);
+    border: 3px solid var(--indigo);
+  }
+  .nota-participante__hd { display: flex; align-items: center; gap: 0.65rem; }
+  .nota-participante__hd svg { fill: var(--verde); flex: none; }
+  .nota-participante__t { font-size: 1.55rem; color: var(--verde); }
+  .nota-participante__txt { font-size: 1.02rem; line-height: 1.55; color: var(--marfil); }
+
+  /* Aliados: Bloques del formulario dinámico */
+  .modal .bloque-form {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 2px solid rgb(42 27 180 / 0.22);
+    border-radius: 0.85rem;
+    background: var(--marfil);
+  }
+  .modal .bloque-form__t {
+    font: 700 0.88rem/1.2 var(--texto);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--indigo);
+    padding: 0 0.45rem;
+    background: #fffdf8;
+    border-radius: 0.3rem;
+  }
+  .modal .bloque-form__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.15rem;
+  }
+  .modal .bloque-form__nota-legal { font-size: 0.88rem; color: rgb(42 27 180 / 0.8); }
+  .modal .bloque-form__nota-legal a { font-weight: 700; text-decoration-color: var(--magenta); }
+  .modal .cat-desc {
+    margin-top: 0.25rem;
+    padding: 0.75rem 0.95rem;
+    border-radius: 0.6rem;
+    border-left: 4px solid var(--magenta);
+    background: #fffdf8;
+    font-size: 0.96rem;
+    line-height: 1.48;
+    color: var(--indigo);
+  }
+
+  /* Teléfono con selector de código de país */
+  .modal .tel-grupo {
+    display: grid;
+    grid-template-columns: minmax(7.25rem, 8.75rem) minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .modal .tel-grupo select { padding-inline: 0.55rem; font-size: 0.94rem; }
+
+  /* Checkboxes tipo chips para multi-select (Media Partner / Academic) */
+  .modal .campo__label-txt { font-weight: 700; font-size: 1rem; }
+  .modal .chips-check { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.15rem; }
+  .modal .chip-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.48rem 0.85rem;
+    border-radius: 999px;
+    border: 2px solid rgb(42 27 180 / 0.35);
+    background: #fffdf8;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .modal .chip-check input { width: 1.05rem; height: 1.05rem; accent-color: var(--magenta); margin: 0; }
+  .modal .chip-check:has(input:checked) { background: var(--indigo); border-color: var(--indigo); color: var(--marfil); }
+
+  /* Contador de caracteres visible (Speaker tema_charla) */
+  .modal .campo__label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+  .modal .campo__contador { font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(42 27 180 / 0.72); }
+  .modal .campo__contador.is-limite { color: var(--error); }
+
+  /* Carga de archivos con vista previa */
+  .modal .archivo-wrap { display: grid; gap: 0.65rem; }
+  .modal input[type='file'] { padding: 0.55rem 0.75rem; background: #fffdf8; font-size: 0.95rem; cursor: pointer; }
+  .modal .archivo-prev {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.6rem;
+    border: 2px dashed rgb(42 27 180 / 0.35);
+    background: #fffdf8;
+  }
+  .modal .archivo-prev__img {
+    width: 3rem;
+    height: 3rem;
+    object-fit: contain;
+    border-radius: 0.4rem;
+    background: var(--marfil);
+    border: 1px solid rgb(42 27 180 / 0.18);
+    flex: none;
+  }
+  .modal .archivo-prev__meta { display: grid; min-width: 0; margin-right: auto; }
+  .modal .archivo-prev__nom { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modal .archivo-prev__peso { font-size: 0.8rem; opacity: 0.75; font-variant-numeric: tabular-nums; }
+  .modal .archivo-prev__quitar {
+    font: 700 0.82rem var(--texto);
+    color: var(--error);
+    background: none;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    cursor: pointer;
+  }
+  .modal .archivo-prev__quitar:hover { background: var(--error); color: #fff; }
 
   @media (prefers-reduced-motion: no-preference) {
     .modal[open] { animation: modal-in 0.35s var(--ease); }
@@ -356,16 +718,21 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
 
   .modal .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
   .modal .campo--full { grid-column: 1 / -1; }
-  .modal .campo { display: grid; gap: 0.4rem; align-content: start; }
+  .modal .campo { display: grid; gap: 0.4rem; align-content: start; min-width: 0; }
   .modal .campo label, .modal legend { font-weight: 700; font-size: 1rem; }
   .modal .opc { font-weight: 400; opacity: 0.8; }
   .modal input:not([type=checkbox]), .modal select, .modal textarea {
-    width: 100%; font: 400 1.05rem/1.4 var(--texto); color: var(--indigo);
-    background: var(--marfil); border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem;
-    padding: 0.75rem 0.9rem; min-height: 3rem; transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%; font: 400 1.02rem/1.4 var(--texto); color: var(--indigo);
+    background: #fffdf8; border: 2px solid rgb(42 27 180 / 0.42); border-radius: 0.6rem;
+    padding: 0.7rem 0.85rem; min-height: 2.95rem; transition: border-color 0.2s, box-shadow 0.2s;
   }
-  .modal textarea { resize: vertical; min-height: 6rem; }
-  .modal input::placeholder { color: rgb(42 27 180 / 0.6); }
+  .modal form[data-form='inscripciones'] input:not([type=checkbox]),
+  .modal form[data-form='inscripciones'] select,
+  .modal form[data-form='inscripciones'] textarea {
+    background: var(--marfil);
+  }
+  .modal textarea { resize: vertical; min-height: 5.75rem; }
+  .modal input::placeholder, .modal textarea::placeholder { color: rgb(42 27 180 / 0.58); }
   .modal input:focus-visible, .modal select:focus-visible, .modal textarea:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
   .modal [aria-invalid='true'] { border-color: var(--error) !important; }
   .modal .campo__error, .modal .form__estado { font-size: 0.92rem; font-weight: 700; color: var(--error); }
@@ -377,30 +744,32 @@ const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="tru
   .modal .check label a { font-weight: 700; text-decoration-color: var(--magenta); text-underline-offset: 0.2em; }
   .modal .check .campo__error { grid-column: 2; }
 
-  .modal fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .modal fieldset { min-width: 0; margin: 0; }
 
   .modal .trampa { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .modal .form__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.25rem; }
   .modal .form__pie .btn[disabled] { opacity: 0.7; cursor: progress; }
-
-  /* Pasos de cuenta antes del formulario de inscripción. */
-  .modal .paso { display: grid; gap: 1rem; justify-items: start; }
-  .modal .paso:focus { outline: none; }
-  .modal .paso p { font-size: 1.1rem; line-height: 1.5; max-width: 44ch; }
-  .modal .paso__t { font-size: clamp(1.6rem, 3vw, 2.25rem); }
-  .modal .paso--cargando { font-weight: 700; opacity: 0.8; }
-  .modal .form__quien { font-size: 0.98rem; padding: 0.7rem 0.9rem; border-radius: 0.6rem; background: var(--marfil); overflow-wrap: anywhere; }
-  .modal .form__quien button { font: inherit; font-weight: 700; color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; }
-  .modal .exito__acc { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
   .modal .exito { display: grid; gap: 1rem; justify-items: start; }
   .modal .exito:focus { outline: none; }
   .modal .exito__t { font-size: clamp(2rem, 3.4vw, 2.75rem); color: var(--magenta); }
   .modal .exito p { font-size: 1.15rem; line-height: 1.5; max-width: 44ch; }
 
+  @media (max-width: 860px) {
+    .participante-grid { grid-template-columns: 1fr; }
+    .nota-participante { position: static; order: -1; }
+  }
+
+  @media (max-width: 680px) {
+    .modal .bloque-form__grid { grid-template-columns: 1fr; }
+  }
+
   @media (max-width: 560px) {
-    .modal { width: 100%; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0; }
+    .modal, .modal--participante {
+      width: 100%; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0;
+    }
     .modal .form { grid-template-columns: 1fr; }
+    .modal .tel-grupo { grid-template-columns: minmax(6.5rem, 7.5rem) minmax(0, 1fr); }
     .modal .form__pie .btn { width: 100%; }
   }
 </style>

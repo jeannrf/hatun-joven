@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Reglas de Firebase Storage para logotipos y fotos de perfil de Aliados.
+// Solo se permiten archivos de imagen válidos (<= 5 MB) bajo /aliados/.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@hatun-joven.web.app';
+    }
+
+    match /aliados/{categoria}/{archivo} {
+      allow create: if request.resource != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && (
+          request.resource.contentType == 'image/png'
+          || request.resource.contentType == 'image/svg+xml'
+          || request.resource.contentType == 'image/jpeg'
+          || request.resource.contentType == 'image/webp'
+        );
+      allow read: if true;
+      allow delete: if esAdmin();
+      allow update: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

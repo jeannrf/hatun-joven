@@ -6,6 +6,7 @@
 import { app, ADMIN_EMAIL, EVENTO_ID } from './firebase';
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, type User } from 'firebase/auth';
 import { getFirestore, collection, getDocs, doc, query, orderBy, limit, setDoc, writeBatch, serverTimestamp } from 'firebase/firestore/lite';
+import type { EstadoAliado } from '../content/aliados';
 
 export { ADMIN_EMAIL, EVENTO_ID };
 
@@ -27,11 +28,22 @@ export const alCambiarSesion = (cb: (u: User | null) => void) =>
 export type Registro = { id: string; creado: Date | null } & Record<string, unknown>;
 
 export async function listar(coleccion: 'inscripciones' | 'aliados'): Promise<Registro[]> {
-  const snap = await getDocs(query(collection(db, coleccion), orderBy('creado', 'desc')));
-  return snap.docs.map((d) => {
-    const data = d.data() as Record<string, any>;
-    return { ...data, id: d.id, creado: data.creado?.toDate ? data.creado.toDate() : null };
-  });
+  if (coleccion === 'inscripciones') {
+    const snap = await getDocs(query(collection(db, coleccion), orderBy('creado', 'desc')));
+    return snap.docs.map((d) => {
+      const data = d.data() as Record<string, any>;
+      return { ...data, id: d.id, creado: data.creado?.toDate ? data.creado.toDate() : null };
+    });
+  }
+  const snap = await getDocs(collection(db, coleccion));
+  return snap.docs
+    .map((d) => {
+      const data = d.data() as Record<string, any>;
+      const fechaRaw = data.created_at ?? data.creado;
+      const fecha = fechaRaw?.toDate ? fechaRaw.toDate() : null;
+      return { ...data, id: d.id, creado: fecha, created_at: fecha };
+    })
+    .sort((a, b) => (b.creado?.getTime() ?? 0) - (a.creado?.getTime() ?? 0));
 }
 
 // ---------- Historial (colección `historial`) ----------
@@ -92,6 +104,30 @@ export async function listarHistorial(max = 500): Promise<Movimiento[]> {
 
 /** `registro`: cómo se verá en el historial (sin datos personales de menores). */
 export const borrar = (coleccion: 'inscripciones' | 'aliados', id: string, registro: string) => borrarConHistorial(coleccion, id, registro);
+
+/** Cambia el estado editorial de un aliado en línea y registra la auditoría en el mismo batch. */
+export async function actualizarEstadoAliado(
+  id: string,
+  estadoAnterior: string,
+  nuevoEstado: EstadoAliado,
+  registro: string,
+): Promise<void> {
+  const ref = doc(db, 'aliados', id);
+  const log = doc(collection(db, 'historial'));
+  const b = writeBatch(db);
+  b.update(ref, { estado: nuevoEstado, actualizado: serverTimestamp(), cambio: log.id });
+  b.set(
+    log,
+    asiento({
+      accion: 'editar',
+      seccion: 'aliados',
+      registroId: id,
+      registro,
+      cambios: [{ campo: 'estado', antes: estadoAnterior, despues: nuevoEstado }],
+    }),
+  );
+  await b.commit();
+}
 
 // ---------- Ponentes y dinámicas (colección `ponentes`) ----------
 // Data room del equipo. Solo la cuenta del panel lee y escribe; firestore.rules valida los campos.
