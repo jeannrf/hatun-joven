@@ -12,17 +12,18 @@ rules_version = '2';
 //     * apellidoMaterno: string (1..60)
 //     * edad: int (1..120)
 //     * colegio: string (1..120)
-//     * celular: string (1..20)
+//     * celular: string (9 dígitos, formato ^9[0-9]{8}$)
 //     * correo: string (== request.auth.token.email)
 //     * consentimiento: bool (siempre true)
 //     * actualizado: timestamp (request.time)
 //
-// Colección: inscripciones/{eventoId}_{uid}
-//   - Inscripción al evento con cuenta de Google (una por persona y evento; sin edición; lectura por su dueño o /admin; borrado solo por /admin con trazabilidad en `historial`).
+// Colección: inscripciones/{id}
+//   - Inscripción al evento (pública directa o con cuenta de Google como {eventoId}_{uid}; sin edición; lectura por su dueño o /admin; borrado solo por /admin con trazabilidad en `historial`).
 //   - Campos:
-//     * nombres, apellidoPaterno, apellidoMaterno, edad, colegio, celular, correo, consentimiento (mismos límites que `participantes`)
-//     * uid: string (== request.auth.uid) — inmutable
-//     * eventoId: string (actualmente 'hj-2027') — inmutable
+//     * nombres, apellidoPaterno, apellidoMaterno, edad, colegio, celular, consentimiento (mismos límites que `participantes`)
+//     * correo: string (== request.auth.token.email, solo en inscripción con cuenta)
+//     * uid: string (== request.auth.uid, solo en inscripción con cuenta) — inmutable
+//     * eventoId: string (actualmente 'hj-2027', solo en inscripción con cuenta) — inmutable
 //     * compartirAliados: bool (opcional, default false)
 //     * autorizacionAdulto: bool (opcional, default false; requerido en formulario para menores de 14)
 //     * creado: timestamp (request.time) — inmutable
@@ -199,7 +200,6 @@ service cloud.firestore {
         && !exists(ruta('historial', d.cambio))
         && existsAfter(ruta('historial', d.cambio));
     }
-
     // Perfil del asistente: solo su dueño lo lee y lo escribe; el equipo lo lee desde /admin.
     match /participantes/{uid} {
       allow read: if esAdmin() || (esAsistente() && request.auth.uid == uid);
