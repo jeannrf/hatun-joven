@@ -1,8 +1,5 @@
 // Event Management Hub (/admin): estructura de módulos, indicadores, tablas y formularios.
 // Es la "fuente de verdad" de la interfaz: cada módulo se pinta desde aquí con ModuloVista.astro.
-// Fase 1: solo estructura. Lo marcado con `vivo` ya lee datos reales de Firestore
-// (inscripciones y postulaciones de la web); el resto se conectará en la siguiente fase.
-// Diseño completo y modelo de datos: docs/07-event-hub.md.
 import {
   CATEGORIAS_ALIADO,
   ESTADOS_ALIADO,
@@ -19,15 +16,15 @@ export const hubEvento = {
 };
 
 // ---------- Tipos ----------
-/** Fuentes que ya existen en Firestore y se leen de verdad. */
 export type Vivo = 'inscripciones' | 'aliados';
+export type Conectado = 'ponentes' | 'organizaciones' | 'sponsors' | 'ingresos' | 'gastos' | 'usuarios';
 
 export type Kpi = {
   label: string;
   detalle?: string;
-  /** Clave de métrica real (ver src/lib/hub/vivo.ts). Sin ella, el valor se muestra como «—». */
+  /** Clave de métrica real (ver src/lib/hub/vivo.ts y dataroom.ts). */
   vivo?: string;
-  /** Valor ya conocido (p. ej. sacado del contenido publicado). */
+  /** Valor estático opcional. */
   valor?: string;
   /** Métrica de los ponentes guardados en Firestore (ver src/lib/hub/ponentes.ts). */
   prog?: 'ponentes' | 'charlas' | 'dinamicas';
@@ -35,7 +32,7 @@ export type Kpi = {
 
 export type Panel =
   | { tipo: 'barras'; titulo: string; nota?: string; items: string[]; vivo?: string; vacio?: string; ancho?: 2 }
-  | { tipo: 'comparacion'; titulo: string; nota?: string; items: string[]; series: [string, string]; ancho?: 2 }
+  | { tipo: 'comparacion'; titulo: string; nota?: string; items: string[]; series: [string, string]; vivo?: string; ancho?: 2 }
   | { tipo: 'lista'; titulo: string; nota?: string; vacio: string; ancho?: 2 }
   | { tipo: 'serie'; titulo: string; nota?: string; vivo: string; vacio: string; ancho?: 2 | 3 };
 
@@ -46,7 +43,7 @@ export type Campo = {
   opciones?: string[];
   ayuda?: string;
   requerido?: boolean;
-  completo?: boolean; // ocupa las dos columnas
+  completo?: boolean;
 };
 export type Seccion = { titulo: string; campos: Campo[] };
 export type Filtro = { label: string; opciones: string[] };
@@ -54,23 +51,23 @@ export type Filtro = { label: string; opciones: string[] };
 export type Tabla = {
   id: string;
   titulo: string;
-  /** Columnas de la vista previa; las tablas `vivo` definen sus columnas en src/lib/hub/registros.ts. */
   columnas?: string[];
   vivo?: Vivo;
   buscar: string;
   filtros?: Filtro[];
   vacio: string;
-  accion?: string; // texto del botón "Nuevo …"
+  accion?: string;
   form?: Seccion[];
-  /** Ya lee y guarda en Firestore con su propio script (no es vista previa). Se muestra como galería. */
-  conectado?: 'ponentes';
-  /** Texto bajo la barra de herramientas. */
+  /** Lee y guarda en Firestore con su módulo dedicado (`ponentes` como galería, el resto como tabla interactiva). */
+  conectado?: Conectado;
+  /** Si true, se renderiza como galería de tarjetas (Ponentes); si false/omitido, como tabla `.hb-t`. */
+  galeria?: boolean;
   nota?: string;
 };
 
 export type Modulo = {
-  slug: string; // '' = dashboard
-  titulo: string; // Luckiest Guy: corto
+  slug: string;
+  titulo: string;
   nav: string;
   descripcion: string;
   kpis: Kpi[];
@@ -86,35 +83,34 @@ export const estados = {
 };
 
 export const participaciones = ['Charla', 'Dinámica', 'Charla y dinámica', 'Panel'];
-const tiposOrg = ['Empresa', 'Institución pública', 'Startup', 'Universidad', 'Organización o comunidad'];
-const colaboracion = ['Monetario', 'En especie', 'Mixto'];
+export const tiposOrg = ['Empresa', 'Institución pública', 'Startup', 'Universidad', 'Organización o comunidad'];
+export const colaboracion = ['Monetario', 'En especie', 'Mixto'];
 export const categoriasIngreso = ['Sponsors', 'Inscripciones', 'Donaciones', 'Alianzas', 'Otros ingresos'];
 export const categoriasGasto = ['Logística', 'Alimentación', 'Transporte', 'Hospedaje', 'Marketing', 'Materiales', 'Producción', 'Tecnología', 'Otros gastos'];
-const mediosPago = ['Transferencia', 'Yape / Plin', 'Depósito', 'Efectivo', 'Otro'];
+export const mediosPago = ['Transferencia', 'Yape / Plin', 'Depósito', 'Efectivo', 'Otro'];
 
 const notas: Campo = { id: 'notas', label: 'Observaciones internas', tipo: 'area', completo: true, ayuda: 'Nunca se publican.' };
-
-const drive = (label: string): Campo => ({ id: 'enlace', label, tipo: 'enlace', completo: true, ayuda: 'Enlace a la carpeta de Google Drive del equipo.' });
+const drive = (label: string): Campo => ({ id: 'enlace', label, tipo: 'enlace', completo: true, ayuda: 'Enlace a la carpeta o comprobante en Google Drive.' });
 
 // ---------- Módulos ----------
 export const dashboard: Modulo = {
   slug: '',
   titulo: 'Estado del evento',
   nav: 'Dashboard',
-  descripcion: 'Lo esencial de Hatun Joven 2027: dinero, sponsors, ponentes e inscripciones.',
+  descripcion: 'Vista general en vivo de Hatun Joven 2027: finanzas, sponsors, aliados, ponentes, inscritos y solicitudes.',
   kpis: [
-    { label: 'Saldo', detalle: 'recibido − gastado (S/)' },
-    { label: 'Recaudado', detalle: 'ingresos recibidos (S/)' },
-    { label: 'Gastado', detalle: 'gastos pagados (S/)' },
-    { label: 'De sponsors', detalle: 'recaudado de sponsors (S/)' },
-    { label: 'Sponsors', detalle: 'confirmados' },
+    { label: 'Saldo', detalle: 'recibido − gastado (S/)', vivo: 'finSaldo' },
+    { label: 'Recaudado', detalle: 'ingresos recibidos (S/)', vivo: 'finRecibido' },
+    { label: 'Gastado', detalle: 'gastos pagados (S/)', vivo: 'finGastado' },
+    { label: 'De sponsors', detalle: 'recaudado de sponsors (S/)', vivo: 'spRecaudado' },
+    { label: 'Sponsors', detalle: 'confirmados o pagados', vivo: 'spConfirmados' },
     { label: 'Ponentes', detalle: 'charlas y dinámicas', prog: 'ponentes' },
-    { label: 'Postulaciones', detalle: 'sponsors y comunidades', vivo: 'postulaciones' },
-    { label: 'Inscritos', detalle: 'desde el formulario web', vivo: 'inscritos' },
+    { label: 'Postulaciones', detalle: 'aliados y speakers', vivo: 'postulaciones' },
+    { label: 'Inscritos', detalle: 'desde la web y cuentas', vivo: 'inscritos' },
   ],
   paneles: [
-    { tipo: 'barras', titulo: 'Dinero del evento', items: ['Presupuesto', 'Recibido', 'Por cobrar', 'Gastado'], nota: 'Lo que falta cobrar no es dinero en caja.' },
-    { tipo: 'barras', titulo: 'Recaudado por sponsor', items: [], vacio: 'Los sponsors con dinero recibido aparecerán aquí.', ancho: 2 },
+    { tipo: 'barras', titulo: 'Dinero del evento (S/)', items: ['Presupuesto', 'Recibido', 'Por cobrar', 'Gastado'], vivo: 'finResumen', nota: 'Lo comprometido por cobrar no suma al saldo en caja.' },
+    { tipo: 'barras', titulo: 'Recaudado por sponsor (S/)', items: [], vivo: 'spPorSponsor', vacio: 'Los sponsors con ingresos recibidos aparecerán aquí.', ancho: 2 },
   ],
   tablas: [],
 };
@@ -124,7 +120,7 @@ export const modulos: Modulo[] = [
     slug: 'ponentes',
     titulo: 'Ponentes y dinámicas',
     nav: 'Ponentes',
-    descripcion: 'Data room de las personas que darán charlas o harán dinámicas: foto, nombre, cargo y de qué tratará. De aquí podrá leer el CMS.',
+    descripcion: 'Data room de quienes darán charlas o dinámicas. Los marcados como aprobados pueden publicarse desde el CMS de Marketing.',
     kpis: [
       { label: 'Ponentes', prog: 'ponentes' },
       { label: 'Dan charla', detalle: 'charla o panel', prog: 'charlas' },
@@ -135,6 +131,7 @@ export const modulos: Modulo[] = [
       id: 'ponentes',
       titulo: 'Ponentes',
       conectado: 'ponentes',
+      galeria: true,
       buscar: 'Buscar por nombre, organización o tema…',
       filtros: [{ label: 'Participa en', opciones: participaciones }],
       vacio: 'Todavía no hay ponentes. Agrega el primero con «Nuevo ponente».',
@@ -145,14 +142,14 @@ export const modulos: Modulo[] = [
           { id: 'apellidos', label: 'Apellidos', tipo: 'texto', requerido: true },
           { id: 'cargo', label: 'Cargo', tipo: 'texto' },
           { id: 'organizacion', label: 'Organización', tipo: 'texto' },
-          { id: 'foto', label: 'Fotografía', tipo: 'enlace', completo: true, ayuda: 'Enlace de Google Drive. Compártela como «Cualquier persona con el enlace» para que se vea.' },
+          { id: 'foto', label: 'Fotografía', tipo: 'enlace', completo: true, ayuda: 'Enlace de Google Drive o imagen pública (https://).' },
           { id: 'linkedin', label: 'LinkedIn', tipo: 'url' },
           { id: 'bio', label: 'Biografía corta', tipo: 'area', completo: true },
         ] },
         { titulo: 'Qué hará', campos: [
           { id: 'participa', label: 'Participa en', tipo: 'select', opciones: participaciones, requerido: true },
           { id: 'tema', label: 'Tema de su charla o dinámica', tipo: 'texto' },
-          { id: 'publicar', label: 'Aprobado para mostrarse en la web', tipo: 'casilla', ayuda: 'El futuro CMS solo podrá publicar a los ponentes marcados.' },
+          { id: 'publicar', label: 'Aprobado para mostrarse en la web', tipo: 'casilla', ayuda: 'Habilita a Marketing para publicarlo en la web desde Contenido.' },
         ] },
         { titulo: 'Contacto (privado, nunca se publica)', campos: [
           { id: 'correo', label: 'Correo', tipo: 'correo' },
@@ -166,11 +163,11 @@ export const modulos: Modulo[] = [
     slug: 'postulaciones',
     titulo: 'Aliados y postulaciones',
     nav: 'Aliados CMS',
-    descripcion: 'Base de aliados que postulan desde la web (Sponsors, Medios, Partners in Kind, Instituciones y Speakers). Gestiona su estado editorial para el futuro CMS de Marketing.',
+    descripcion: 'Postulaciones de aliados desde la web. Al aprobarse un aliado, el Administrador controla si su cuenta del Portal de Aliados está habilitada o inhabilitada.',
     kpis: [
       { label: 'Total aliados', vivo: 'postulaciones' },
       { label: 'Pendientes', detalle: 'por revisar', vivo: 'aliadosPendientes' },
-      { label: 'Aprobados', detalle: 'listos para difusión', vivo: 'aliadosAprobados' },
+      { label: 'Aprobados', detalle: 'con acceso configurable', vivo: 'aliadosAprobados' },
       { label: 'Publicados', detalle: 'visibles en CMS', vivo: 'aliadosPublicados' },
       { label: 'Speakers', detalle: 'con perfil LinkedIn', vivo: 'aliadosSpeakers' },
       { label: 'Últimos 7 días', vivo: 'postulacionesSemana' },
@@ -198,31 +195,32 @@ export const modulos: Modulo[] = [
     slug: 'organizaciones',
     titulo: 'Organizaciones aliadas',
     nav: 'Organizaciones',
-    descripcion: 'Data room del equipo: una sola ficha por empresa, universidad, institución o comunidad aliada.',
+    descripcion: 'Directorio interno de empresas, universidades, instituciones y comunidades vinculadas al evento.',
     kpis: [
-      { label: 'Aliadas' },
-      { label: 'Con ponentes' },
-      { label: 'Son sponsor' },
+      { label: 'Organizaciones', vivo: 'orgTotal' },
+      { label: 'Con ponentes', vivo: 'orgConPonentes' },
+      { label: 'Son sponsor', vivo: 'orgSponsors' },
     ],
     paneles: [
-      { tipo: 'barras', titulo: 'Por tipo', items: tiposOrg, ancho: 2 },
+      { tipo: 'barras', titulo: 'Por tipo de organización', items: tiposOrg, vivo: 'orgPorTipo', ancho: 2 },
     ],
     tablas: [
       {
         id: 'organizaciones',
         titulo: 'Directorio',
-        columnas: ['Organización', 'Tipo', 'Sector', 'Contacto', 'Ponentes', 'Sponsor'],
-        buscar: 'Buscar por nombre o sector…',
+        conectado: 'organizaciones',
+        columnas: ['Organización', 'Tipo', 'Sector', 'Contacto', 'Web', 'Vínculos'],
+        buscar: 'Buscar por nombre, sector o contacto…',
         filtros: [{ label: 'Tipo', opciones: tiposOrg }],
         vacio: 'Todavía no hay organizaciones registradas.',
         accion: 'Nueva organización',
         form: [
           { titulo: 'Organización', campos: [
-            { id: 'nombre', label: 'Nombre', tipo: 'texto', requerido: true, ayuda: 'Se avisa si ya existe una con nombre parecido.' },
+            { id: 'nombre', label: 'Nombre', tipo: 'texto', requerido: true },
             { id: 'tipo', label: 'Tipo', tipo: 'select', opciones: tiposOrg, requerido: true },
             { id: 'sector', label: 'Sector', tipo: 'texto' },
             { id: 'web', label: 'Página web', tipo: 'url' },
-            { id: 'logo', label: 'Logo', tipo: 'enlace', ayuda: 'Enlace de Drive.' },
+            { id: 'logo', label: 'Logo (Drive o URL)', tipo: 'enlace' },
             { id: 'contacto', label: 'Persona de contacto', tipo: 'texto', ayuda: 'Nombre, correo o celular.' },
             { id: 'descripcion', label: 'Descripción', tipo: 'area', completo: true },
             notas,
@@ -235,21 +233,22 @@ export const modulos: Modulo[] = [
     slug: 'sponsors',
     titulo: 'Sponsors',
     nav: 'Sponsors',
-    descripcion: 'Data room del equipo: lo que cada sponsor se comprometió a dar, lo que ya llegó y lo que aporta en especie.',
+    descripcion: 'Control de compromisos monetarios, pagos recibidos desde Finanzas y aportes valorizados en especie.',
     kpis: [
-      { label: 'Recaudado', detalle: 'S/ · ya recibido' },
-      { label: 'Por cobrar', detalle: 'S/ · comprometido, aún no llega' },
-      { label: 'En especie', detalle: 'aportes valorizados (S/)' },
-      { label: 'Confirmados' },
+      { label: 'Recaudado', detalle: 'S/ · ingresos recibidos', vivo: 'spRecaudado' },
+      { label: 'Por cobrar', detalle: 'S/ · comprometido pendiente', vivo: 'spPorCobrar' },
+      { label: 'En especie', detalle: 'aportes valorizados (S/)', vivo: 'spEspecie' },
+      { label: 'Confirmados', detalle: 'confirmados o pagados', vivo: 'spConfirmados' },
     ],
     paneles: [
-      { tipo: 'barras', titulo: 'Recaudado por sponsor', items: [], vacio: 'Cada sponsor con lo que ya pagó, de mayor a menor.', ancho: 2 },
-      { tipo: 'comparacion', titulo: 'Comprometido y recibido', items: ['Monetario', 'En especie'], series: ['Comprometido', 'Recibido'] },
+      { tipo: 'barras', titulo: 'Recaudado por sponsor (S/)', items: [], vivo: 'spPorSponsor', vacio: 'Cada sponsor con pagos recibidos aparecerá aquí.', ancho: 2 },
+      { tipo: 'comparacion', titulo: 'Comprometido vs recibido', items: ['Monetario', 'En especie'], series: ['Comprometido', 'Recibido'], vivo: 'spComparacion' },
     ],
     tablas: [
       {
         id: 'sponsors',
         titulo: 'Sponsors',
+        conectado: 'sponsors',
         columnas: ['Organización', 'Contacto', 'Aporte', 'Comprometido (S/)', 'Recibido (S/)', 'En especie', 'Estado'],
         buscar: 'Buscar por organización o contacto…',
         filtros: [{ label: 'Estado', opciones: estados.sponsor }, { label: 'Aporte', opciones: colaboracion }],
@@ -257,8 +256,8 @@ export const modulos: Modulo[] = [
         accion: 'Nuevo sponsor',
         form: [
           { titulo: 'Sponsor', campos: [
-            { id: 'organizacion', label: 'Organización', tipo: 'select', opciones: [], requerido: true, ayuda: 'Se elige de Organizaciones.' },
-            { id: 'postulacion', label: 'Viene de una postulación web', tipo: 'select', opciones: [], ayuda: 'Opcional: enlaza la postulación para no volver a escribir el contacto.' },
+            { id: 'organizacion', label: 'Organización o empresa', tipo: 'texto', requerido: true, ayuda: 'Escribe o elige una organización registrada.' },
+            { id: 'postulacion', label: 'Postulación web vinculada (opcional)', tipo: 'select', opciones: [] },
             { id: 'contacto', label: 'Persona de contacto', tipo: 'texto' },
             { id: 'correo', label: 'Correo', tipo: 'correo' },
             { id: 'telefono', label: 'Teléfono', tipo: 'tel' },
@@ -266,10 +265,10 @@ export const modulos: Modulo[] = [
             { id: 'colaboracion', label: 'Tipo de aporte', tipo: 'select', opciones: colaboracion },
           ] },
           { titulo: 'Aporte', campos: [
-            { id: 'comprometido', label: 'Monto comprometido (S/)', tipo: 'moneda', ayuda: 'Promesa: no cuenta como dinero recibido.' },
-            { id: 'recibido', label: 'Monto recibido (S/)', tipo: 'moneda', ayuda: 'Se calcula desde los ingresos de Finanzas de este sponsor.' },
-            { id: 'especie', label: 'Aportes en especie', tipo: 'area', completo: true, ayuda: 'Qué aportan y su valor estimado, separado del dinero.' },
-            { id: 'propuesta', label: 'Propuesta o acuerdo', tipo: 'enlace', completo: true, ayuda: 'Enlace de Drive.' },
+            { id: 'comprometido', label: 'Monto comprometido (S/)', tipo: 'moneda', ayuda: 'Promesa de aporte monetario.' },
+            { id: 'valorEspecie', label: 'Valor estimado en especie (S/)', tipo: 'moneda', ayuda: 'Valorización referencial de bienes/servicios.' },
+            { id: 'especie', label: 'Detalle de aportes en especie', tipo: 'area', completo: true },
+            { id: 'propuesta', label: 'Propuesta o acuerdo (Drive)', tipo: 'enlace', completo: true },
             notas,
           ] },
         ],
@@ -280,24 +279,25 @@ export const modulos: Modulo[] = [
     slug: 'finanzas',
     titulo: 'Finanzas',
     nav: 'Finanzas',
-    descripcion: 'Presupuesto, ingresos y gastos del evento. Solo cuenta como dinero lo que ya se recibió o se pagó.',
+    descripcion: 'Presupuesto, ingresos y gastos del evento. Solo cuenta como saldo lo efectivamente recibido o pagado.',
     kpis: [
-      { label: 'Saldo disponible', detalle: 'recibido − gastado (S/)' },
-      { label: 'Ingresos recibidos', detalle: 'S/ · dinero en caja' },
-      { label: 'Por cobrar', detalle: 'S/ · comprometido' },
-      { label: 'Gastos pagados', detalle: 'S/' },
-      { label: 'Por pagar', detalle: 'S/ · gastos pendientes' },
-      { label: 'Presupuesto', detalle: 'gastos previstos (S/)' },
+      { label: 'Saldo disponible', detalle: 'recibido − gastado (S/)', vivo: 'finSaldo' },
+      { label: 'Ingresos recibidos', detalle: 'S/ · dinero en caja', vivo: 'finRecibido' },
+      { label: 'Por cobrar', detalle: 'S/ · comprometido', vivo: 'finPorCobrar' },
+      { label: 'Gastos pagados', detalle: 'S/', vivo: 'finGastado' },
+      { label: 'Por pagar', detalle: 'S/ · gastos pendientes', vivo: 'finPorPagar' },
+      { label: 'Presupuesto', detalle: 'gastos previstos (S/)', vivo: 'finPresupuesto' },
     ],
     paneles: [
-      { tipo: 'comparacion', titulo: 'Presupuesto vs gastado por categoría', items: categoriasGasto, series: ['Presupuestado', 'Gastado'], ancho: 2 },
-      { tipo: 'barras', titulo: 'Ingresos recibidos por fuente', items: categoriasIngreso },
+      { tipo: 'comparacion', titulo: 'Presupuesto vs gastado por categoría', items: categoriasGasto, series: ['Presupuestado', 'Gastado'], vivo: 'finGastosComp', ancho: 2 },
+      { tipo: 'barras', titulo: 'Ingresos recibidos por fuente', items: categoriasIngreso, vivo: 'finIngresosFuente' },
     ],
     tablas: [
       {
         id: 'ingresos',
         titulo: 'Ingresos',
-        columnas: ['Fecha', 'Concepto', 'Fuente', 'Categoría', 'Monto (S/)', 'Estado', 'Medio', 'Comprobante'],
+        conectado: 'ingresos',
+        columnas: ['Fecha', 'Concepto', 'Sponsor / Fuente', 'Categoría', 'Monto (S/)', 'Estado', 'Medio', 'Comprobante'],
         buscar: 'Buscar por concepto o fuente…',
         filtros: [{ label: 'Categoría', opciones: categoriasIngreso }, { label: 'Estado', opciones: estados.ingreso }],
         vacio: 'Todavía no hay ingresos registrados.',
@@ -306,10 +306,10 @@ export const modulos: Modulo[] = [
           { titulo: 'Ingreso', campos: [
             { id: 'concepto', label: 'Concepto', tipo: 'texto', requerido: true, completo: true },
             { id: 'categoria', label: 'Categoría', tipo: 'select', opciones: categoriasIngreso, requerido: true },
-            { id: 'sponsor', label: 'Sponsor u organización', tipo: 'select', opciones: [], ayuda: 'Así suma a lo recaudado de ese sponsor.' },
+            { id: 'sponsor', label: 'Sponsor vinculado (opcional)', tipo: 'select', opciones: [], ayuda: 'Suma automáticamente a lo recaudado de ese sponsor.' },
             { id: 'monto', label: 'Monto (S/)', tipo: 'moneda', requerido: true },
             { id: 'fecha', label: 'Fecha', tipo: 'fecha', requerido: true },
-            { id: 'estado', label: 'Estado', tipo: 'select', opciones: estados.ingreso.slice(0, 2), requerido: true, ayuda: 'Solo «Recibido» suma al saldo.' },
+            { id: 'estado', label: 'Estado', tipo: 'select', opciones: estados.ingreso, requerido: true, ayuda: 'Solo «Recibido» suma al saldo; para descartar usa «Anulado».' },
             { id: 'medio', label: 'Medio de pago', tipo: 'select', opciones: mediosPago },
             drive('Comprobante'),
             notas,
@@ -319,6 +319,7 @@ export const modulos: Modulo[] = [
       {
         id: 'gastos',
         titulo: 'Gastos',
+        conectado: 'gastos',
         columnas: ['Fecha', 'Concepto', 'Categoría', 'Presupuestado (S/)', 'Pagado (S/)', 'Proveedor', 'Estado', 'Comprobante'],
         buscar: 'Buscar por concepto o proveedor…',
         filtros: [{ label: 'Categoría', opciones: categoriasGasto }, { label: 'Estado', opciones: estados.gasto }],
@@ -332,7 +333,7 @@ export const modulos: Modulo[] = [
             { id: 'presupuestado', label: 'Monto presupuestado (S/)', tipo: 'moneda' },
             { id: 'pagado', label: 'Monto pagado (S/)', tipo: 'moneda', ayuda: 'Solo lo efectivamente pagado.' },
             { id: 'fecha', label: 'Fecha', tipo: 'fecha', requerido: true },
-            { id: 'estado', label: 'Estado', tipo: 'select', opciones: estados.gasto.slice(0, 3), requerido: true },
+            { id: 'estado', label: 'Estado', tipo: 'select', opciones: estados.gasto, requerido: true },
             drive('Comprobante o factura'),
             notas,
           ] },
@@ -344,7 +345,7 @@ export const modulos: Modulo[] = [
     slug: 'participantes',
     titulo: 'Participantes',
     nav: 'Participantes',
-    descripcion: 'Inscripciones que llegan desde el formulario de la web. Aquí no se inscribe a nadie: solo se consulta, exporta y depura.',
+    descripcion: 'Inscripciones oficiales del evento. Los cambios solicitados por inscritos se aprueban en «Aprobaciones» antes de reflejarse aquí.',
     kpis: [
       { label: 'Inscritos', vivo: 'inscritos' },
       { label: 'De 14 a 20 años', detalle: 'público objetivo', vivo: 'enRango' },
@@ -360,44 +361,104 @@ export const modulos: Modulo[] = [
   },
 ];
 
-// ---------- Equipo y roles ----------
-export const roles = ['Super admin', 'Administrador', 'Staff'];
+// ---------- Equipo y capas de usuario ----------
+export const roles = ['Super admin', 'Administrador', 'Marketing', 'Aliado', 'Inscrito'];
 
 export const equipo: Modulo = {
   slug: 'equipo',
-  titulo: 'Equipo y roles',
-  nav: 'Equipo y roles',
-  descripcion: 'Quién entra al Hub y con qué rol. Cada persona entra con su cuenta de Google y solo si un Super admin la agregó aquí.',
-  kpis: [],
+  titulo: 'Usuarios, capas y permisos',
+  nav: 'Equipo y usuarios',
+  descripcion: 'Control de acceso y estado Habilitado / Inhabilitado de todas las capas: Administradores, Marketing, Aliados aprobados e Inscritos.',
+  kpis: [
+    { label: 'Total usuarios', vivo: 'usrTotal' },
+    { label: 'Administradores', detalle: 'incluye Super admin', vivo: 'usrAdmins' },
+    { label: 'Marketing', vivo: 'usrMarketing' },
+    { label: 'Aliados con portal', vivo: 'usrAliados' },
+    { label: 'Inhabilitados', detalle: 'acceso suspendido', vivo: 'usrInactivos' },
+  ],
   paneles: [],
   tablas: [{
     id: 'miembros',
-    titulo: 'Miembros',
-    columnas: ['Nombre', 'Cuenta de Google', 'Rol', 'Último acceso', 'Estado'],
-    buscar: 'Buscar por nombre o correo…',
-    filtros: [{ label: 'Rol', opciones: roles }],
-    vacio: 'Hoy el Hub usa la cuenta compartida del equipo. Los miembros con nombre y rol se agregan en la siguiente etapa.',
-    accion: 'Agregar miembro',
-    form: [{ titulo: 'Miembro', campos: [
-      { id: 'nombre', label: 'Nombre', tipo: 'texto', requerido: true },
-      { id: 'correo', label: 'Cuenta de Google', tipo: 'correo', requerido: true, ayuda: 'Con este correo entrará al Hub.' },
-      { id: 'rol', label: 'Rol', tipo: 'select', opciones: roles.slice(1), requerido: true, ayuda: 'Solo un Super admin puede dar o quitar el rol de Administrador.' },
+    titulo: 'Usuarios por capa',
+    conectado: 'usuarios',
+    columnas: ['Nombre', 'Correo electrónico', 'Capa / Rol', 'Vínculo', 'Participación / Estado', 'Actualizado'],
+    buscar: 'Buscar por nombre, correo o categoría…',
+    filtros: [
+      { label: 'Capa', opciones: roles },
+      { label: 'Estado', opciones: ['Habilitado', 'Inhabilitado'] },
+    ],
+    vacio: 'No hay usuarios adicionales registrados todavía.',
+    accion: 'Agregar usuario',
+    form: [{ titulo: 'Cuenta y permisos', campos: [
+      { id: 'nombre', label: 'Nombre completo o entidad', tipo: 'texto', requerido: true },
+      { id: 'correo', label: 'Correo electrónico', tipo: 'correo', requerido: true, ayuda: 'Con este correo ingresará mediante Google o contraseña.' },
+      { id: 'rol', label: 'Capa / Rol', tipo: 'select', opciones: ['Marketing', 'Administrador', 'Super admin', 'Aliado', 'Inscrito'], requerido: true, ayuda: 'Solo un Super admin puede otorgar rol de Administrador o Super admin.' },
+      { id: 'estado', label: 'Estado de participación', tipo: 'select', opciones: ['Habilitado', 'Inhabilitado'], requerido: true },
     ] }],
   }],
 };
 
-/** Qué puede hacer cada rol (se aplicará en firestore.rules, no solo en la interfaz). */
 export const rolesInfo: { rol: string; quien: string; puede: string[]; proximamente?: boolean }[] = [
-  { rol: 'Super admin', quien: 'Dos personas', puede: ['Todo lo del Administrador', 'Agregar o quitar miembros', 'Dar o quitar el rol de Administrador'] },
-  { rol: 'Administrador', quien: 'El equipo organizador', puede: ['Dashboard, Ponentes, Participantes, Postulaciones, Organizaciones, Sponsors y Finanzas', 'Crear y editar registros', 'Exportar a Excel', 'Ver el historial de cambios'] },
-  { rol: 'Staff', quien: 'Voluntarios del día', puede: ['Solo el check-in de participantes', 'Sin acceso a finanzas ni a datos de contacto'], proximamente: true },
+  {
+    rol: 'Super admin / Administrador',
+    quien: 'Dirección y coordinación general (incluye cuenta principal)',
+    puede: [
+      'Control total del Event Hub + todas las funciones de Marketing y publicación web',
+      'Aprobar o rechazar cambios de datos solicitados por Inscritos y Aliados',
+      'Habilitar o inhabilitar la participación de usuarios de Marketing, Aliados e Inscritos',
+      'Sincronizar métricas públicas para el portal de Aliados y ver notificaciones de cambios web',
+    ],
+  },
+  {
+    rol: 'Marketing',
+    quien: 'Equipo de comunicación y difusión',
+    puede: [
+      'Ver todos los datos operativos e indicadores del evento en modo lectura',
+      'Editar logos de sponsors aprobados, ponentes visibles, cronograma y textos en Contenido Web',
+      'Publicar cambios en la página web (notificando automáticamente al panel de Administradores)',
+      'Sin permiso para editar ni borrar fichas de aliados, inscritos, finanzas ni usuarios',
+    ],
+  },
+  {
+    rol: 'Aliados (aprobados) e Inscritos',
+    quien: 'Portal externo (/cuenta)',
+    puede: [
+      'Inscritos: ver su inscripción y solicitar cambios de datos sujetos a aprobación del Administrador',
+      'Aliados aprobados y habilitados: ver su ficha por categoría y KPIs/gráficos agregados (cero datos personales de inscritos)',
+      'Aliados: solicitar edición de sus propios datos o logotipo sujeto a aprobación del Administrador',
+    ],
+  },
 ];
 
-/** Navegación lateral. `pronto`: sección anunciada que aún no existe. */
-export const navegacion: { grupo: string; items: { slug: string; label: string; vivo?: boolean; pronto?: boolean }[] }[] = [
-  { grupo: '', items: [{ slug: '', label: 'Dashboard' }] },
-  { grupo: 'Evento', items: [{ slug: 'ponentes', label: 'Ponentes' }, { slug: 'participantes', label: 'Participantes', vivo: true }] },
-  { grupo: 'Alianzas y dinero', items: [{ slug: 'postulaciones', label: 'Aliados CMS', vivo: true }, { slug: 'organizaciones', label: 'Organizaciones' }, { slug: 'sponsors', label: 'Sponsors' }, { slug: 'finanzas', label: 'Finanzas' }] },
-  { grupo: 'Web', items: [{ slug: 'contenido', label: 'Contenido', pronto: true }] },
-  { grupo: 'Sistema', items: [{ slug: 'equipo', label: 'Equipo y roles' }, { slug: 'historial', label: 'Historial' }] },
+/** Navegación lateral del Hub. `soloAdmin: true` oculta opciones exclusivas de Administración a la capa de Marketing. */
+export const navegacion: { grupo: string; items: { slug: string; label: string; vivo?: boolean; soloAdmin?: boolean; badgeId?: string }[] }[] = [
+  { grupo: '', items: [{ slug: '', label: 'Dashboard', vivo: true }] },
+  {
+    grupo: 'Evento',
+    items: [
+      { slug: 'ponentes', label: 'Ponentes', vivo: true },
+      { slug: 'participantes', label: 'Participantes', vivo: true },
+      { slug: 'solicitudes', label: 'Aprobaciones', soloAdmin: true, badgeId: 'hb-nav-solicitudes' },
+    ],
+  },
+  {
+    grupo: 'Alianzas y dinero',
+    items: [
+      { slug: 'postulaciones', label: 'Aliados CMS', vivo: true },
+      { slug: 'organizaciones', label: 'Organizaciones', vivo: true },
+      { slug: 'sponsors', label: 'Sponsors', vivo: true },
+      { slug: 'finanzas', label: 'Finanzas', vivo: true },
+    ],
+  },
+  {
+    grupo: 'Web y Marketing',
+    items: [{ slug: 'contenido', label: 'Contenido web', vivo: true }],
+  },
+  {
+    grupo: 'Sistema',
+    items: [
+      { slug: 'equipo', label: 'Equipo y usuarios', soloAdmin: true },
+      { slug: 'historial', label: 'Historial', soloAdmin: true },
+    ],
+  },
 ];

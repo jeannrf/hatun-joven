@@ -5,9 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
+    "sync:cms": "node scripts/sync-cms.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "deploy": "astro build && firebase deploy --project hatun-joven"
+    "deploy": "npm run sync:cms && astro build && firebase deploy --project hatun-joven"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",

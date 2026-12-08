@@ -26,7 +26,7 @@ const { panel: p } = Astro.props;
   {p.tipo === 'comparacion' && (
     <>
       <p class="hb-leyenda"><span class="hb-leyenda__a">{p.series[0]}</span><span class="hb-leyenda__b">{p.series[1]}</span></p>
-      <ul class="hb-barras hb-barras--doble">
+      <ul class="hb-barras hb-barras--doble" data-vivo-comp={p.vivo}>
         {p.items.map((it) => (
           <li>
             <span class="hb-barras__l" title={it}>{it}</span>

@@ -1,9 +1,103 @@
 ---
-// Dashboard general del Event Management Hub.
+// Dashboard general del Event Management Hub (/admin).
 import Hub from '../../layouts/Hub.astro';
 import ModuloVista from '../../components/hub/ModuloVista.astro';
 import { dashboard } from '../../content/hub';
 ---
 <Hub titulo="Dashboard" activo="">
-  <ModuloVista modulo={dashboard} />
+  <ModuloVista modulo={dashboard}>
+    <section class="hb-dash-cards" aria-label="Control rápido de capas y portal">
+      <article class="hb-panel" data-solo-admin="si">
+        <header class="hb-panel__h">
+          <h3>KPIs públicos · Portal de Aliados</h3>
+          <p id="dash-sync-txt">Consultando estado de sincronización…</p>
+        </header>
+        <div>
+          <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="dash-btn-sync">↻ Sincronizar métricas ahora</button>
+        </div>
+      </article>
+
+      <article class="hb-panel" data-solo-admin="si">
+        <header class="hb-panel__h">
+          <h3>Aprobaciones de Inscritos y Aliados</h3>
+          <p id="dash-sol-txt">Consultando solicitudes pendientes…</p>
+        </header>
+        <div>
+          <a class="hb-btn hb-btn--s hb-btn--sm" href="/admin/solicitudes">Revisar solicitudes →</a>
+        </div>
+      </article>
+
+      <article class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Contenido Web · Marketing CMS</h3>
+          <p id="dash-cms-txt">Consultando última publicación…</p>
+        </header>
+        <div>
+          <a class="hb-btn hb-btn--p hb-btn--sm" href="/admin/contenido">Abrir CMS Web →</a>
+        </div>
+      </article>
+    </section>
+  </ModuloVista>
 </Hub>
+
+<script>
+  import { enSesion } from '../../lib/hub/sesion';
+  import {
+    leerMetricasPublicas,
+    sincronizarMetricasPublicas,
+    listarSolicitudesCambio,
+    leerCmsPublicado,
+  } from '../../lib/admin';
+  import { toast } from '../../lib/hub/ui';
+
+  enSesion(async (_u, sesion) => {
+    const syncTxt = document.getElementById('dash-sync-txt');
+    const solTxt = document.getElementById('dash-sol-txt');
+    const cmsTxt = document.getElementById('dash-cms-txt');
+
+    try {
+      const pub = await leerCmsPublicado();
+      if (cmsTxt) {
+        cmsTxt.textContent = pub.publicado
+          ? `Última actualización: ${pub.publicado.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} por ${pub.publicadoNombre}`
+          : 'Mostrando contenido base estático de la página web.';
+      }
+    } catch {}
+
+    if (sesion.esAdmin) {
+      try {
+        const [m, sols] = await Promise.all([leerMetricasPublicas(), listarSolicitudesCambio()]);
+        if (syncTxt) {
+          syncTxt.textContent = m?.sincronizado
+            ? `Sincronizado el ${m.sincronizado.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} (${m.totalInscritos} inscritos · ${m.aliadosAprobados} aliados).`
+            : 'Aún no se ha generado el documento de métricas públicas para los aliados.';
+        }
+        if (solTxt) {
+          const pend = sols.filter((s) => s.estado === 'pendiente').length;
+          solTxt.textContent = pend
+            ? `${pend} solicitud${pend === 1 ? '' : 'es'} pendiente${pend === 1 ? '' : 's'} de aprobación.`
+            : 'Al día: no hay solicitudes pendientes de revisión.';
+        }
+      } catch {}
+
+      const btnSync = document.getElementById('dash-btn-sync') as HTMLButtonElement | null;
+      btnSync?.addEventListener('click', async () => {
+        btnSync.disabled = true;
+        btnSync.textContent = 'Sincronizando…';
+        try {
+          const m = await sincronizarMetricasPublicas();
+          if (syncTxt) {
+            syncTxt.textContent = `Sincronizado ahora (${m.totalInscritos} inscritos · ${m.aliadosAprobados} aliados).`;
+          }
+          toast('Métricas públicas sincronizadas para el Portal de Aliados.');
+        } catch (e) {
+          console.error(e);
+          toast('No se pudieron sincronizar las métricas.', 'error');
+        } finally {
+          btnSync.disabled = false;
+          btnSync.textContent = '↻ Sincronizar métricas ahora';
+        }
+      });
+    }
+  });
+</script>

@@ -1,40 +1,91 @@
 ---
-// Event Management Hub: estructura común de /admin (acceso, sidebar, header, breadcrumbs, avisos).
-// La sesión la valida Firebase Auth; la lectura de datos la protegen las reglas de firestore.rules.
+// Event Management Hub: estructura común de /admin (acceso multicapa, sidebar, header, notificaciones, métricas).
 import '../styles/global.css';
 import '../styles/hub.css';
 import { navegacion, hubEvento } from '../content/hub';
 
-interface Props { titulo: string; activo: string; migas?: string[] }
-const { titulo, activo, migas = [] } = Astro.props;
+interface Props { titulo: string; activo: string; migas?: string[]; soloAdmin?: boolean }
+const { titulo, activo, migas = [], soloAdmin = false } = Astro.props;
 const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
+
+const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 ---
 <!doctype html>
-<html lang="es">
+<html lang="es" data-pagina-solo-admin={soloAdmin ? 'si' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{titulo} · Hub Hatun Joven</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <!-- Antes de pintar: si este navegador ya tenía sesión, abre el panel directo (sin parpadeo del login).
-         Es solo una pista visual; los datos siguen protegidos por Firebase Auth y firestore.rules. -->
     <script is:inline>
       try { if (localStorage.getItem('hb-sesion') === '1') document.documentElement.dataset.sesion = 'si'; } catch {}
     </script>
   </head>
   <body class="hb">
-    <!-- Acceso -->
+    <!-- Acceso multicapa (Administradores y Marketing) -->
     <main class="hb-login" id="hb-login">
-      <form class="hb-login__card" id="hb-login-form" novalidate>
+      <div class="hb-login__card">
         <img src="/img/hatun-joven-wordmark-sm.webp" width="278" height="139" alt="Hatun Joven" class="hb-login__logo" />
         <h1 class="hb-login__t d">Event Hub</h1>
-        <p class="hb-login__sub">Gestión interna de {hubEvento.nombre}</p>
-        <label for="hb-clave">Contraseña del equipo</label>
-        <input id="hb-clave" name="clave" type="password" autocomplete="current-password" required />
-        <p class="hb-login__error" id="hb-login-error" role="alert"></p>
-        <button class="hb-btn hb-btn--p" type="submit">Entrar</button>
-      </form>
+        <p class="hb-login__sub">Administración y Marketing · {hubEvento.nombre}</p>
+
+        <!-- Bloque de aviso cuando la cuenta está inhabilitada o pertenece a portal externo -->
+        <div class="hb-login__bloqueo" id="hb-login-bloqueo" hidden>
+          <p class="hb-login__bloqueo-t" id="hb-bloqueo-titulo"></p>
+          <p class="hb-login__bloqueo-d" id="hb-bloqueo-desc"></p>
+          <div class="hb-login__bloqueo-acc">
+            <a class="hb-btn hb-btn--p hb-btn--sm" id="hb-ir-portal" href="/cuenta" hidden>Ir a mi Portal ↗</a>
+            <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="hb-bloqueo-salir">Cambiar de cuenta</button>
+          </div>
+        </div>
+
+        <div id="hb-login-controles" class="hb-login__controles">
+          <button class="hb-btn hb-btn--s hb-login__google" type="button" id="hb-google">
+            <Fragment set:html={googleSvg} />
+            <span>Entrar con Google</span>
+          </button>
+
+          <p class="hb-login__div"><span>o con tu correo</span></p>
+
+          <form id="hb-login-form" class="hb-login__form" novalidate>
+            <label for="hb-correo">Correo electrónico</label>
+            <input id="hb-correo" name="correo" type="email" autocomplete="username" placeholder="admin@hatun-joven.web.app" />
+
+            <label for="hb-clave">Contraseña</label>
+            <input id="hb-clave" name="clave" type="password" autocomplete="current-password" required />
+
+            <div id="hb-nombre-wrap" class="hb-login__extra" hidden>
+              <label for="hb-nombre-reg">Tu nombre (para el historial)</label>
+              <input id="hb-nombre-reg" name="nombre" type="text" maxlength="120" placeholder="Ej. María López" />
+            </div>
+
+            <p class="hb-login__error" id="hb-login-error" role="alert"></p>
+            <p class="hb-login__ok" id="hb-login-ok" role="status"></p>
+
+            <button class="hb-btn hb-btn--p" type="submit" id="hb-submit-btn">Entrar al Hub</button>
+
+            <div class="hb-login__links">
+              <button type="button" class="hb-link-btn" id="hb-modo-clave">¿Primera vez con correo autorizado? Crear contraseña</button>
+              <button type="button" class="hb-link-btn" id="hb-recuperar">Olvidé mi contraseña</button>
+            </div>
+          </form>
+        </div>
+
+        <p class="hb-login__pie-portal">
+          ¿Eres <strong>Inscrito</strong> o <strong>Aliado aprobado</strong>? <a href="/cuenta">Ingresa a tu portal aquí →</a>
+        </p>
+
+        <!-- Solo aparece en desarrollo local si aún no existe archivo .env -->
+        <div class="hb-login__bloqueo" id="hb-demo-local" hidden>
+          <p class="hb-login__bloqueo-t">Modo vista previa local (sin .env)</p>
+          <p class="hb-login__bloqueo-d">Aún no has creado tu archivo <code>.env</code> con las credenciales de Firebase. Puedes explorar las pantallas reales de cada capa ahora mismo:</p>
+          <div class="hb-login__bloqueo-acc">
+            <button class="hb-btn hb-btn--p hb-btn--sm" type="button" id="hb-demo-admin">Ver como Superadmin</button>
+            <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="hb-demo-mkt">Ver como Marketing</button>
+          </div>
+        </div>
+      </div>
     </main>
 
     <div class="hb-app" id="hb-app">
@@ -46,15 +97,18 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
         <p class="hb-side__evento">{hubEvento.fecha} · <em>{hubEvento.ciudad}</em></p>
         <nav>
           {navegacion.map((g) => (
-            <div class="hb-side__grupo">
+            <div class="hb-side__grupo" data-grupo-nav>
               {g.grupo && <p class="hb-side__g">{g.grupo}</p>}
               <ul>
                 {g.items.map((it) => (
-                  <li>
+                  <li data-solo-admin={it.soloAdmin ? 'si' : undefined}>
                     <a href={href(it.slug)} aria-current={it.slug === activo ? 'page' : undefined}>
-                      {it.label}
-                      {it.vivo && <span class="hb-side__vivo" title="Con datos reales de la web">en vivo</span>}
-                      {it.pronto && <span class="hb-side__pronto">pronto</span>}
+                      <span>{it.label}</span>
+                      {it.badgeId ? (
+                        <span class="hb-nav-badge" id={it.badgeId} hidden>0</span>
+                      ) : (
+                        it.vivo && <span class="hb-side__vivo" title="Conectado a Firestore">en vivo</span>
+                      )}
                     </a>
                   </li>
                 ))}
@@ -62,7 +116,10 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
             </div>
           ))}
         </nav>
-        <a class="hb-side__sitio" href="/" target="_blank" rel="noopener">Ver sitio público ↗</a>
+        <div class="hb-side__pie">
+          <a class="hb-side__sitio" href="/cuenta" target="_blank" rel="noopener">Portal Inscritos / Aliados ↗</a>
+          <a class="hb-side__sitio" href="/" target="_blank" rel="noopener">Ver sitio público ↗</a>
+        </div>
       </aside>
       <div class="hb-velo" id="hb-velo" hidden></div>
 
@@ -77,11 +134,54 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
               {migas.map((m, i) => <li aria-current={i === migas.length - 1 ? 'page' : undefined}>{m}</li>)}
             </ol>
           </nav>
+
           <div class="hb-usuario">
-            <span class="hb-usuario__n" id="hb-usuario">Cuenta del equipo</span>
+            <button
+              class="hb-btn hb-btn--s hb-btn--sm hb-top-accion"
+              type="button"
+              id="hb-sincronizar-metricas"
+              data-solo-admin="si"
+              title="Actualiza el documento ligero de KPIs públicos para el Portal de Aliados"
+            >
+              ↻ Sincronizar métricas
+            </button>
+
+            <a
+              class="hb-pill-btn hb-top-accion"
+              href="/admin/solicitudes"
+              id="hb-top-solicitudes"
+              data-solo-admin="si"
+              hidden
+              title="Solicitudes de cambio pendientes de aprobación"
+            >
+              <span>Aprobaciones</span>
+              <strong class="hb-badge-num" id="hb-top-sol-num">0</strong>
+            </a>
+
+            <button
+              class="hb-pill-btn hb-notif-btn"
+              type="button"
+              id="hb-btn-notif"
+              data-solo-admin="si"
+              aria-label="Notificaciones de actualización web"
+              title="Notificaciones de cambios publicados en la web"
+            >
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="hb-notif-txt">Avisos</span>
+              <strong class="hb-badge-num" id="hb-notif-num" hidden>0</strong>
+            </button>
+
+            <div class="hb-usuario__ficha">
+              <span class="hb-usuario__n" id="hb-usuario">Cargando…</span>
+              <span class="hb-rol-chip" id="hb-usuario-rol"></span>
+            </div>
             <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="hb-salir">Salir</button>
           </div>
         </header>
+
+        <div class="hb-aviso-lectura" id="hb-aviso-marketing" hidden>
+          Estás en la capa de <strong>Marketing</strong>: puedes consultar todos los indicadores y registros en modo lectura, y editar o publicar la web desde <a href="/admin/contenido">Contenido web</a>.
+        </div>
 
         <main class="hb-contenido" id="contenido">
           <slot />
@@ -90,6 +190,31 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
     </div>
 
     <div class="hb-toasts" id="hb-toasts" aria-live="polite"></div>
+
+    <!-- Panel lateral de Notificaciones de Administradores (publicaciones de Marketing en la web) -->
+    <dialog class="hb-cajon" id="hb-cajon-notif" data-conectado="notificaciones" aria-labelledby="hb-notif-t">
+      <div class="hb-form">
+        <header class="hb-cajon__h">
+          <div>
+            <p class="hb-detalle__tipo">Panel de Administradores</p>
+            <h2 id="hb-notif-t">Notificaciones de la web</h2>
+          </div>
+          <button class="hb-cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+        </header>
+        <div class="hb-cajon__cuerpo">
+          <div class="hb-notif-acc">
+            <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="hb-notif-recargar">Actualizar</button>
+            <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="hb-notif-leer-todas">Marcar todas como leídas</button>
+          </div>
+          <ul class="hb-notif-lista" id="hb-notif-lista" aria-live="polite">
+            <li class="hb-vacio hb-vacio--bloque">Cargando notificaciones…</li>
+          </ul>
+        </div>
+        <footer class="hb-cajon__pie">
+          <button class="hb-btn hb-btn--s hb-btn--sm" type="button" data-cerrar>Cerrar</button>
+        </footer>
+      </div>
+    </dialog>
 
     <dialog class="hb-confirmar" id="hb-confirmar" aria-labelledby="hb-confirmar-t">
       <form method="dialog">
@@ -137,7 +262,7 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
       </footer>
     </dialog>
 
-    <!-- «Ver detalles» de cualquier registro: lo llena verDetalles() (src/lib/hub/ui.ts). -->
+    <!-- «Ver detalles» de cualquier registro -->
     <dialog class="hb-cajon hb-detalle" id="hb-detalle" aria-labelledby="hb-detalle-t">
       <div class="hb-form">
         <header class="hb-cajon__h">
@@ -157,28 +282,327 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
     </dialog>
 
     <script>
-      import { entrar, salir, alCambiarSesion } from '../lib/admin';
+      import {
+        entrar,
+        entrarHubConGoogle,
+        activarClaveConCorreo,
+        recuperarClave,
+        salir,
+        alCambiarEstadoHub,
+        entrarModoDemoLocalHub,
+        firebaseConfigurado,
+        ROL_LABELS,
+        ADMIN_EMAIL,
+        sincronizarMetricasPublicas,
+        listarNotificacionesAdmin,
+        marcarNotificacionLeida,
+        marcarTodasNotificacionesLeidas,
+        listarSolicitudesCambio,
+        type NotificacionAdmin,
+      } from '../lib/admin';
       import { toast } from '../lib/hub/ui';
 
       const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
-      // La vista la decide html[data-sesion] (ver hub.css); aquí se confirma con Firebase.
-      alCambiarSesion((u) => {
-        document.documentElement.dataset.sesion = u ? 'si' : 'no';
-        try { u ? localStorage.setItem('hb-sesion', '1') : localStorage.removeItem('hb-sesion'); } catch {}
-        if (!u) $<HTMLInputElement>('#hb-clave').focus();
+      let modoCrearClave = false;
+      let cacheNotifs: NotificacionAdmin[] = [];
+
+      const btnModo = $<HTMLButtonElement>('#hb-modo-clave');
+      const wrapNombre = $('#hb-nombre-wrap');
+      const btnSubmit = $<HTMLButtonElement>('#hb-submit-btn');
+
+      btnModo.addEventListener('click', () => {
+        modoCrearClave = !modoCrearClave;
+        wrapNombre.hidden = !modoCrearClave;
+        btnSubmit.textContent = modoCrearClave ? 'Crear contraseña y entrar' : 'Entrar al Hub';
+        btnModo.textContent = modoCrearClave
+          ? '← Ya tengo contraseña, iniciar sesión'
+          : '¿Primera vez con correo autorizado? Crear contraseña';
+        $('#hb-login-error').textContent = '';
+        $('#hb-login-ok').textContent = '';
+      });
+
+      $('#hb-recuperar').addEventListener('click', async () => {
+        const err = $('#hb-login-error');
+        const ok = $('#hb-login-ok');
+        err.textContent = '';
+        ok.textContent = '';
+        const correo = $<HTMLInputElement>('#hb-correo').value.trim();
+        if (!correo) {
+          err.textContent = 'Escribe tu correo electrónico arriba para enviarte el enlace.';
+          $<HTMLInputElement>('#hb-correo').focus();
+          return;
+        }
+        try {
+          await recuperarClave(correo);
+          ok.textContent = `Enviamos un enlace de recuperación a ${correo}.`;
+        } catch {
+          err.textContent = 'No se pudo enviar el correo. Verifica que esté bien escrito.';
+        }
+      });
+
+      $('#hb-google').addEventListener('click', async () => {
+        const btn = $<HTMLButtonElement>('#hb-google');
+        $('#hb-login-error').textContent = '';
+        btn.disabled = true;
+        try {
+          await entrarHubConGoogle();
+        } catch (e: any) {
+          if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e?.code ?? '')) {
+            $('#hb-login-error').textContent = 'No se pudo iniciar sesión con Google.';
+          }
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       $('#hb-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const err = $('#hb-login-error'); err.textContent = '';
-        const btn = $<HTMLButtonElement>('#hb-login-form button'); btn.disabled = true; btn.textContent = 'Entrando…';
-        try { await entrar($<HTMLInputElement>('#hb-clave').value); }
-        catch (e: any) {
-          err.textContent = e?.code === 'auth/too-many-requests' ? 'Demasiados intentos. Espera unos minutos.' : 'Contraseña incorrecta.';
-        } finally { btn.disabled = false; btn.textContent = 'Entrar'; }
+        const err = $('#hb-login-error');
+        const ok = $('#hb-login-ok');
+        err.textContent = '';
+        ok.textContent = '';
+        const correoInput = $<HTMLInputElement>('#hb-correo').value.trim();
+        const clave = $<HTMLInputElement>('#hb-clave').value;
+        const nombre = $<HTMLInputElement>('#hb-nombre-reg').value.trim();
+
+        if (!clave || clave.length < 6) {
+          err.textContent = 'Ingresa tu contraseña (mínimo 6 caracteres).';
+          return;
+        }
+        if (modoCrearClave && !correoInput) {
+          err.textContent = 'Escribe el correo electrónico que el administrador habilitó para ti.';
+          return;
+        }
+
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Verificando…';
+        try {
+          if (modoCrearClave) {
+            await activarClaveConCorreo(correoInput, clave, nombre);
+          } else {
+            await entrar(clave, correoInput || ADMIN_EMAIL);
+          }
+        } catch (e: any) {
+          const code = e?.code ?? '';
+          if (code === 'auth/too-many-requests') err.textContent = 'Demasiados intentos. Espera unos minutos.';
+          else if (code === 'auth/email-already-in-use') err.textContent = 'Este correo ya tiene contraseña. Pulsa «Ya tengo contraseña» o «Olvidé mi contraseña».';
+          else err.textContent = 'Correo o contraseña incorrectos.';
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = modoCrearClave ? 'Crear contraseña y entrar' : 'Entrar al Hub';
+        }
       });
+
       $('#hb-salir').addEventListener('click', () => salir());
+      $('#hb-bloqueo-salir').addEventListener('click', () => salir());
+
+      if (import.meta.env.DEV && !firebaseConfigurado) {
+        const boxDemo = document.getElementById('hb-demo-local');
+        if (boxDemo) boxDemo.hidden = false;
+        document.getElementById('hb-demo-admin')?.addEventListener('click', () => entrarModoDemoLocalHub('superadmin'));
+        document.getElementById('hb-demo-mkt')?.addEventListener('click', () => entrarModoDemoLocalHub('marketing'));
+      }
+
+      // ---------- Alertas y badges de Administrador ----------
+      async function refrescarAlertasAdmin() {
+        try {
+          const [notifs, solicitudes] = await Promise.all([
+            listarNotificacionesAdmin(40),
+            listarSolicitudesCambio(),
+          ]);
+          cacheNotifs = notifs;
+
+          const sinLeer = notifs.filter((n) => !n.leida).length;
+          const badgeNotif = $('#hb-notif-num');
+          badgeNotif.textContent = String(sinLeer);
+          badgeNotif.hidden = sinLeer === 0;
+
+          const pendientes = solicitudes.filter((s) => s.estado === 'pendiente').length;
+          const topSol = $('#hb-top-solicitudes');
+          const topSolNum = $('#hb-top-sol-num');
+          topSolNum.textContent = String(pendientes);
+          topSol.hidden = pendientes === 0;
+
+          const navSol = document.getElementById('hb-nav-solicitudes');
+          if (navSol) {
+            navSol.textContent = String(pendientes);
+            navSol.hidden = pendientes === 0;
+          }
+
+          pintarListaNotificaciones();
+        } catch (e) {
+          console.error('Alertas admin:', e);
+        }
+      }
+
+      function pintarListaNotificaciones() {
+        const ul = $('#hb-notif-lista');
+        ul.replaceChildren();
+        if (!cacheNotifs.length) {
+          const li = document.createElement('li');
+          li.className = 'hb-vacio hb-vacio--bloque';
+          li.textContent = 'No hay notificaciones de actualización web todavía.';
+          ul.append(li);
+          return;
+        }
+        for (const n of cacheNotifs) {
+          const li = document.createElement('li');
+          li.className = `hb-notif-item ${n.leida ? 'es-leida' : 'es-nueva'}`;
+
+          const cab = document.createElement('div');
+          cab.className = 'hb-notif-item__cab';
+          const tag = document.createElement('span');
+          tag.className = 'hb-ficha__tag';
+          tag.textContent = n.area || 'Marketing';
+          const fec = document.createElement('time');
+          fec.textContent = n.cuando
+            ? n.cuando.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : '';
+          cab.append(tag, fec);
+
+          const msg = document.createElement('p');
+          msg.className = 'hb-notif-item__msg';
+          msg.textContent = n.mensaje;
+
+          li.append(cab, msg);
+
+          if (n.cambios?.length) {
+            const det = document.createElement('ul');
+            det.className = 'hb-notif-item__cambios';
+            for (const c of n.cambios) {
+              const item = document.createElement('li');
+              item.textContent = `${c.campo}: ${c.antes || '(vacío)'} → ${c.despues || '(vacío)'}`;
+              det.append(item);
+            }
+            li.append(det);
+          }
+
+          if (!n.leida) {
+            const btnLeer = document.createElement('button');
+            btnLeer.type = 'button';
+            btnLeer.className = 'hb-link-btn';
+            btnLeer.textContent = 'Marcar como enterado';
+            btnLeer.addEventListener('click', async () => {
+              btnLeer.disabled = true;
+              await marcarNotificacionLeida(n.id);
+              n.leida = true;
+              pintarListaNotificaciones();
+              const rest = cacheNotifs.filter((x) => !x.leida).length;
+              const badgeNotif = $('#hb-notif-num');
+              badgeNotif.textContent = String(rest);
+              badgeNotif.hidden = rest === 0;
+            });
+            li.append(btnLeer);
+          }
+
+          ul.append(li);
+        }
+      }
+
+      $('#hb-btn-notif')?.addEventListener('click', () => {
+        ($<HTMLDialogElement>('#hb-cajon-notif')).showModal();
+        refrescarAlertasAdmin();
+      });
+      $('#hb-notif-recargar')?.addEventListener('click', () => refrescarAlertasAdmin());
+      $('#hb-notif-leer-todas')?.addEventListener('click', async () => {
+        const ids = cacheNotifs.filter((n) => !n.leida).map((n) => n.id);
+        if (!ids.length) {
+          toast('Todas las notificaciones ya están marcadas como leídas.', 'info');
+          return;
+        }
+        await marcarTodasNotificacionesLeidas(ids);
+        toast('Notificaciones marcadas como leídas.');
+        await refrescarAlertasAdmin();
+      });
+
+      // Botón «Sincronizar métricas» (Plan Spark)
+      $('#hb-sincronizar-metricas')?.addEventListener('click', async () => {
+        const btn = $<HTMLButtonElement>('#hb-sincronizar-metricas');
+        const txtOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Sincronizando…';
+        try {
+          const m = await sincronizarMetricasPublicas();
+          toast(`Métricas públicas actualizadas (${m.totalInscritos} inscritos · ${m.aliadosAprobados} aliados aprobados).`);
+        } catch (e) {
+          console.error(e);
+          toast('No se pudieron sincronizar las métricas.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = txtOriginal;
+        }
+      });
+
+      // Permitir a otros módulos refrescar contadores tras aprobar una solicitud
+      window.addEventListener('hb:refrescar-alertas', () => refrescarAlertasAdmin());
+
+      // ---------- Control de sesión y permisos por capa ----------
+      alCambiarEstadoHub((res) => {
+        const bloqueo = $('#hb-login-bloqueo');
+        const controles = $('#hb-login-controles');
+        const irPortal = $<HTMLAnchorElement>('#hb-ir-portal');
+
+        if (res.estado === 'activa') {
+          const { sesion } = res;
+          // Si una cuenta de Marketing entra a una ruta exclusiva de Admin, redirigir a Contenido Web
+          if (sesion.esMarketing && document.documentElement.dataset.paginaSoloAdmin === 'si') {
+            location.replace('/admin/contenido');
+            return;
+          }
+
+          document.documentElement.dataset.sesion = 'si';
+          document.documentElement.dataset.rol = sesion.rol;
+          try { localStorage.setItem('hb-sesion', '1'); } catch {}
+
+          $('#hb-usuario').textContent = sesion.nombre;
+          $('#hb-usuario-rol').textContent = ROL_LABELS[sesion.rol];
+
+          // Mostrar u ocultar elementos exclusivos de Administrador
+          document.querySelectorAll<HTMLElement>('[data-solo-admin="si"]').forEach((el) => {
+            el.hidden = !sesion.esAdmin;
+          });
+          // Ocultar grupos vacíos en el sidebar para Marketing
+          document.querySelectorAll<HTMLElement>('[data-grupo-nav]').forEach((g) => {
+            const visibles = [...g.querySelectorAll('li')].some((li) => !li.hidden);
+            g.hidden = !visibles;
+          });
+
+          const avisoMkt = document.getElementById('hb-aviso-marketing');
+          if (avisoMkt) avisoMkt.hidden = !(sesion.esMarketing && location.pathname !== '/admin/contenido');
+
+          if (sesion.esAdmin) refrescarAlertasAdmin();
+          return;
+        }
+
+        // Sin acceso activo al Hub
+        document.documentElement.dataset.sesion = 'no';
+        delete document.documentElement.dataset.rol;
+        try { localStorage.removeItem('hb-sesion'); } catch {}
+
+        if (res.estado === 'sin_sesion') {
+          bloqueo.hidden = true;
+          controles.hidden = false;
+        } else if (res.estado === 'inhabilitada') {
+          controles.hidden = true;
+          bloqueo.hidden = false;
+          irPortal.hidden = true;
+          $('#hb-bloqueo-titulo').textContent = 'Usuario inhabilitado';
+          $('#hb-bloqueo-desc').textContent = `La cuenta ${res.correo} (${ROL_LABELS[res.rol]}) se encuentra inhabilitada por un administrador y no puede realizar acciones en esta capa.`;
+        } else if (res.estado === 'externo') {
+          controles.hidden = true;
+          bloqueo.hidden = false;
+          irPortal.hidden = false;
+          $('#hb-bloqueo-titulo').textContent = `Cuenta de ${ROL_LABELS[res.rol]}`;
+          $('#hb-bloqueo-desc').textContent = `Entraste con ${res.correo}. Tu perfil e información del evento se gestionan desde el Portal de Participantes y Aliados.`;
+        } else {
+          controles.hidden = true;
+          bloqueo.hidden = false;
+          irPortal.hidden = false;
+          $('#hb-bloqueo-titulo').textContent = 'Sin acceso al Event Hub';
+          $('#hb-bloqueo-desc').textContent = `El correo ${res.correo} no está registrado como Administrador ni Marketing. Si eres inscrito o aliado aprobado, usa tu portal.`;
+        }
+      });
 
       // Menú lateral en móvil
       const side = $('#hb-side'), velo = $('#hb-velo'), menu = $<HTMLButtonElement>('#hb-menu');
@@ -189,20 +613,20 @@ const href = (slug: string) => (slug ? `/admin/${slug}` : '/admin');
       velo.addEventListener('click', () => abrirMenu(false));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrirMenu(false); });
 
-      // Paneles laterales (formularios): [data-abrir="id"] abre el <dialog id>.
+      // Paneles laterales (formularios)
       document.querySelectorAll<HTMLElement>('[data-abrir]').forEach((b) =>
         b.addEventListener('click', () => (document.getElementById(b.dataset.abrir!) as HTMLDialogElement | null)?.showModal()));
       document.querySelectorAll<HTMLDialogElement>('dialog.hb-cajon').forEach((d) => {
-        d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // clic fuera
+        d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
         d.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => d.close()));
-        if (d.dataset.conectado) return; // ese formulario guarda de verdad (su script lo maneja)
+        if (d.dataset.conectado) return;
         d.querySelector('form')?.addEventListener('submit', (e) => {
           e.preventDefault();
-          toast('Vista previa: guardar se habilita cuando este módulo se conecte.', 'info');
+          toast('Módulo en modo lectura.', 'info');
         });
       });
 
-      // Modales de vista previa multimedia y ficha completa de aliados
+      // Modales multimedia y detalle
       document.querySelectorAll<HTMLDialogElement>('dialog.hb-modal').forEach((d) => {
         d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
         d.querySelectorAll('[data-cerrar-modal]').forEach((b) => b.addEventListener('click', () => d.close()));

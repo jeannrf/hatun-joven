@@ -5,7 +5,17 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     function esAdmin() {
-      return request.auth != null && request.auth.token.email == 'admin@hatun-joven.web.app';
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && (
+          request.auth.token.email.lower() == 'admin@hatun-joven.web.app'
+          || (
+            firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower()))
+            && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower())).data.activo == true
+            && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower())).data.rol in ['superadmin', 'admin']
+          )
+        );
     }
 
     match /aliados/{categoria}/{archivo} {

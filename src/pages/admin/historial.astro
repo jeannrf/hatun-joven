@@ -3,10 +3,24 @@
 // Las entradas las escribe el propio Hub junto con cada cambio; firestore.rules impide editarlas o borrarlas.
 import Hub from '../../layouts/Hub.astro';
 
-const acciones = ['Creó', 'Editó', 'Borró', 'Inició sesión'];
-const secciones = ['Ponentes', 'Participantes', 'Postulaciones', 'Acceso al Hub'];
+const acciones = ['Creó', 'Editó', 'Publicó en web', 'Aprobó cambio', 'Rechazó cambio', 'Sincronizó KPIs', 'Borró', 'Inició sesión'];
+const secciones = [
+  'Contenido web (CMS)',
+  'Solicitudes de cambio',
+  'Usuarios y roles',
+  'Métricas públicas',
+  'Ponentes',
+  'Participantes',
+  'Perfil inscrito',
+  'Postulaciones',
+  'Organizaciones',
+  'Sponsors',
+  'Ingresos',
+  'Gastos',
+  'Acceso al Hub',
+];
 ---
-<Hub titulo="Historial" activo="historial" migas={['Sistema', 'Historial']}>
+<Hub titulo="Historial" activo="historial" migas={['Sistema', 'Historial']} soloAdmin>
   <header class="hb-cab">
     <div>
       <h1 class="d">Historial</h1>

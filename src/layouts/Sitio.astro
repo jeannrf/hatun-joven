@@ -21,6 +21,13 @@ const { title, description, ld = false, precarga = false, indexar = true } = Ast
   <Whatsapp />
 </Base>
 
+<script>
+  import { hidratarCmsPublico } from '../lib/cms-publico';
+  const iniciar = () => { hidratarCmsPublico(); };
+  if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1500 });
+  else setTimeout(iniciar, 200);
+</script>
+
 <style>
   /* En páginas cortas el pie queda pegado al fondo de la pantalla. */
   .sitio { min-height: 100dvh; display: flex; flex-direction: column; }

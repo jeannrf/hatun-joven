@@ -16,16 +16,31 @@ const config = {
   measurementId: import.meta.env.PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-export const app = getApps()[0] ?? initializeApp(config);
+export const firebaseConfigurado = Boolean(config.apiKey && config.projectId);
 
-/** Cuenta compartida del panel /admin (correo/contraseña). No es un asistente. */
+export const app = getApps()[0] ?? initializeApp(
+  firebaseConfigurado
+    ? config
+    : {
+        apiKey: 'demo-local-sin-env',
+        authDomain: 'hatun-joven.firebaseapp.com',
+        projectId: 'hatun-joven',
+        storageBucket: 'hatun-joven.firebasestorage.app',
+        appId: '1:000000000000:web:000000000000',
+      },
+);
+
+/** Cuenta principal del equipo: actúa siempre como Super admin inicial. */
 export const ADMIN_EMAIL = 'admin@hatun-joven.web.app';
 /** Evento actual: las inscripciones se guardan con id `<EVENTO_ID>_<uid>` (una por persona). */
 export const EVENTO_ID = 'hj-2027';
 export const db = getFirestore(app);
 
-/** Guarda una postulación de aliado; el sello de tiempo lo pone el servidor. Las inscripciones van por lib/cuenta.ts. */
-export function guardar(coleccion: 'aliados', datos: Record<string, unknown>) {
+/** Normaliza un correo electrónico para usarlo como ID de documento en `usuarios/{correo}`. */
+export const normalizarCorreo = (correo: string) => correo.trim().toLowerCase();
+
+/** Guarda un registro público directo (inscripción sin sesión o postulación); el sello lo pone el servidor. */
+export function guardar(coleccion: 'inscripciones' | 'aliados', datos: Record<string, unknown>) {
   return addDoc(collection(db, coleccion), { ...datos, creado: serverTimestamp() });
 }
 

@@ -80,10 +80,10 @@ const idCampo = (t: string, c: Campo) => `f-${t}-${c.id}`;
           <span class="hb-barra__sep"></span>
           {t.vivo && <button class="hb-btn hb-btn--s hb-btn--sm" type="button" data-recargar>Actualizar</button>}
           <button class="hb-btn hb-btn--s hb-btn--sm" type="button" data-exportar disabled={!t.vivo && !t.conectado}>Exportar a Excel</button>
-          {t.accion && <button class="hb-btn hb-btn--p hb-btn--sm" type="button" data-abrir={`cajon-${t.id}`}>+ {t.accion}</button>}
+          {t.accion && <button class="hb-btn hb-btn--p hb-btn--sm" type="button" data-abrir={`cajon-${t.id}`} data-solo-admin="si">+ {t.accion}</button>}
         </div>
-        <p class="hb-tabla__estado" data-estado role="status">{t.vivo || t.conectado ? '' : t.nota ?? 'Sin registros: este módulo se conecta en la siguiente etapa.'}</p>
-        {t.conectado ? (
+        <p class="hb-tabla__estado" data-estado role="status">{t.vivo || t.conectado ? '' : t.nota ?? ''}</p>
+        {t.galeria ? (
           <ul class="hb-galeria" data-galeria aria-live="polite"><li class="hb-vacio hb-vacio--bloque">Cargando…</li></ul>
         ) : (
           <div class="hb-tabla__wrap">
@@ -157,6 +157,8 @@ const idCampo = (t: string, c: Campo) => `f-${t}-${c.id}`;
   import { montarTabla } from '../../lib/hub/registros';
   import { toast } from '../../lib/hub/ui';
   import { montarPonentes } from '../../lib/hub/ponentes';
+  import { montarEquipo } from '../../lib/hub/equipo';
+  import { montarDataRoom } from '../../lib/hub/dataroom';
 
   // Pestañas entre tablas de un mismo módulo
   document.querySelectorAll<HTMLElement>('.hb-tabs').forEach((tabs) => {
@@ -170,13 +172,24 @@ const idCampo = (t: string, c: Campo) => `f-${t}-${c.id}`;
   });
 
   let montado = false;
-  enSesion(() => {
+  enSesion((_u, sesion) => {
     if (montado) return;
     montado = true;
+    document.querySelectorAll<HTMLElement>('[data-solo-admin="si"]').forEach((el) => {
+      el.hidden = !sesion.esAdmin;
+    });
     if (document.querySelector('[data-kpi], [data-vivo]')) {
       pintarTodo().catch((e) => { console.error(e); toast('No se pudieron cargar los datos de la web.', 'error'); });
     }
     document.querySelectorAll<HTMLElement>('.hb-tabla[data-vivo]').forEach(montarTabla);
     if (document.querySelector('[data-prog], [data-conectado="ponentes"]')) montarPonentes();
+    if (document.querySelector('[data-conectado="usuarios"]')) montarEquipo();
+    if (
+      document.querySelector(
+        '[data-conectado="organizaciones"], [data-conectado="sponsors"], [data-conectado="ingresos"], [data-conectado="gastos"], [data-kpi^="fin"], [data-kpi^="sp"], [data-kpi^="org"]',
+      )
+    ) {
+      montarDataRoom();
+    }
   });
 </script>

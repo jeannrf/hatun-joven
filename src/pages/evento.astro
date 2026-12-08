@@ -2,6 +2,7 @@
 import Sitio from '../layouts/Sitio.astro';
 import Evento from '../components/Evento.astro';
 import Cronograma from '../components/Cronograma.astro';
+import VitrinaPublica from '../components/VitrinaPublica.astro';
 import KnitBand from '../components/KnitBand.astro';
 ---
 <Sitio
@@ -12,4 +13,5 @@ import KnitBand from '../components/KnitBand.astro';
   <Evento />
   <KnitBand motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
   <Cronograma />
+  <VitrinaPublica mostrar="ambos" />
 </Sitio>
