@@ -1,10 +1,11 @@
 ---
-// Páginas públicas del sitio (Home, Nosotros, Evento, Preguntas): mismo header, pie, modales y botón de WhatsApp.
+// Páginas públicas del sitio (Home, Nosotros, Evento, Preguntas, Testimonios): mismo header, pie, modales, chat y botón de WhatsApp.
 import Base from './Base.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Modales from '../components/Modales.astro';
 import Whatsapp from '../components/Whatsapp.astro';
+import Chat from '../components/Chat.astro';
 
 interface Props { title: string; description: string; ld?: boolean; precarga?: boolean; indexar?: boolean }
 const { title, description, ld = false, precarga = false, indexar = true } = Astro.props;
@@ -19,6 +20,7 @@ const { title, description, ld = false, precarga = false, indexar = true } = Ast
   </div>
   <Modales />
   <Whatsapp />
+  <Chat />
 </Base>
 
 <style>
