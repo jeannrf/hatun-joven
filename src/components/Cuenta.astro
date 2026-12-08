@@ -1,11 +1,24 @@
 ---
-// Página /cuenta: cada asistente entra con Google, ve su inscripción y mantiene su perfil al día.
-// Estados (html del bloque [data-estado]): cargando → invitado | dentro. Los datos llegan solo del navegador.
+// Portal externo unificado (/cuenta):
+// - Inicio de sesión con Google o correo/contraseña.
+// - Inscritos: ven su inscripción y solicitan cambios de datos sujetos a aprobación del Administrador.
+// - Aliados aprobados y habilitados: ven su ficha por categoría, KPIs/gráficos agregados del evento
+//   (sin acceso a ningún dato personal de inscritos) y solicitan cambios a su propia ficha.
 import { evento, encuentro, miCuenta, modales } from '../content/home';
+import KnitBand from './KnitBand.astro';
+import {
+  VINCULOS_JAUJA,
+  RANGOS_APORTE,
+  TIPOS_MEDIO,
+  TIPOS_APORTE_KIND,
+  TIPOS_RESPALDO_ACADEMICO,
+  FORMATOS_SPEAKER,
+  ESTADO_ALIADO_LABELS,
+} from '../content/aliados';
 
 const google = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
 
-const campos = [
+const camposInscrito = [
   { id: 'nombres', label: 'Nombres', ac: 'given-name', max: 80, full: true },
   { id: 'apellidoPaterno', label: 'Apellido paterno', ac: 'family-name', max: 60 },
   { id: 'apellidoMaterno', label: 'Apellido materno', ac: 'additional-name', max: 60 },
@@ -14,37 +27,94 @@ const campos = [
   { id: 'colegio', label: 'Colegio o institución', ac: 'organization', max: 120, full: true },
 ];
 ---
-<section class="cta wrap" data-estado="cargando" aria-label="Mi perfil">
+<section class="cta wrap" data-estado="cargando" aria-label="Portal Hatun Joven">
   <div class="cta__cargando" data-solo="cargando" role="status">
-    <p>Cargando tu cuenta…</p>
+    <p>Cargando tu portal…</p>
     <p class="cta__lento" hidden>Está tardando más de lo normal. <button type="button" onclick="location.reload()">Recargar la página</button></p>
   </div>
 
-  <!-- Sin sesión -->
-  <div class="cta__invitado" data-solo="invitado" hidden>
-    <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" class="cta__chuto" decoding="async" />
-    <h1 class="cta__t d" id="cta-t">{miCuenta.invitadoTitulo}</h1>
-    <p class="cta__bajada">{miCuenta.invitado}</p>
-    <button class="btn btn--google" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
-    <p class="cta__error" data-error role="alert"></p>
+  <!-- 1. Sin sesión: Login unificado (Google + Correo/Contraseña) -->
+  <div class="cta__invitado cta__entrar" data-solo="invitado" hidden>
+    <div class="cta__ficha">
+    <KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} />
+    <div class="cta__login-box">
+      <div class="cta__intro">
+        <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" class="cta__chuto" decoding="async" />
+        <div class="cta__intro-txt">
+          <h1 class="cta__t d" id="cta-t">Portal Hatun Joven</h1>
+          <p class="cta__bajada">Ingresa con tu correo como <strong>Inscrito</strong> o <strong>Aliado aprobado</strong> para ver tu participación, indicadores y gestionar tus datos.</p>
+        </div>
+      </div>
+      <div class="cta__acceso">
+
+      <button class="btn btn--google cta__w100" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
+      <p class="cta__div"><span>o ingresa con tu correo</span></p>
+
+      <form class="cta__login-form" data-login-correo novalidate>
+        <div class="campo">
+          <label for="l-correo">Correo electrónico</label>
+          <input id="l-correo" name="correo" type="email" autocomplete="email" placeholder="tucorreo@dominio.com" required />
+        </div>
+        <div class="campo">
+          <label for="l-clave">Contraseña</label>
+          <input id="l-clave" name="clave" type="password" autocomplete="current-password" minlength="6" required />
+        </div>
+        <div class="campo" data-login-nombre-wrap hidden>
+          <label for="l-nombre">Tu nombre o entidad</label>
+          <input id="l-nombre" name="nombre" type="text" maxlength="120" placeholder="Ej. Ana Quispe" />
+        </div>
+        <p class="cta__error" data-error role="alert"></p>
+        <p class="cta__ok" data-ok role="status"></p>
+        <button class="btn btn--p cta__w100" type="submit" data-btn-submit-login>Iniciar sesión</button>
+        <div class="cta__login-links">
+          <button type="button" class="cta__link" data-toggle-crear>¿Primera vez con tu correo? Crear contraseña</button>
+          <button type="button" class="cta__link" data-recuperar-clave>Olvidé mi contraseña</button>
+        </div>
+      </form>
+
+      <!-- Solo en desarrollo local cuando aún no existe .env -->
+      <div class="cta__vacio" data-demo-portal hidden>
+        <p><strong>Modo vista previa local (sin .env):</strong> explora las pantallas reales de cada capa externa:</p>
+        <div class="cta__acc">
+          <button class="btn btn--p" type="button" data-ver-demo="aliado">Ver Portal de Aliado</button>
+          <button class="btn btn--s" type="button" data-ver-demo="inscrito">Ver Portal de Inscrito</button>
+        </div>
+      </div>
+      </div>
+    </div>
+    </div>
   </div>
 
-  <!-- Con sesión, pero no se pudieron leer sus datos -->
+  <!-- 2. Estado de error de red -->
   <div class="cta__invitado" data-solo="error" hidden>
-    <h1 class="cta__t d">No pudimos cargar tu perfil</h1>
-    <p class="cta__bajada">Entraste como <strong data-correo-error></strong>, pero no pudimos traer tus datos. Revisa tu conexión e inténtalo de nuevo.</p>
+    <h1 class="cta__t d">No pudimos cargar tu portal</h1>
+    <p class="cta__bajada">Entraste como <strong data-correo-error></strong>, pero ocurrió un problema al leer tus datos. Revisa tu conexión e inténtalo de nuevo.</p>
     <div class="cta__acc">
       <button class="btn btn--p" type="button" data-reintentar>Reintentar</button>
       <button class="btn btn--s" type="button" data-salir>Salir</button>
     </div>
   </div>
 
-  <!-- Con sesión -->
-  <div class="cta__dentro" data-solo="dentro" hidden>
+  <!-- 3. Estado bloqueado / redirección (Inhabilitado, Aliado aún no aprobado, o Miembro del Event Hub) -->
+  <div class="cta__invitado" data-solo="aviso" hidden>
+    <h1 class="cta__t d" data-aviso-titulo>Aviso de cuenta</h1>
+    <p class="cta__bajada" data-aviso-texto></p>
+    <div class="cta__acc">
+      <a class="btn btn--p" href="/admin" data-ir-hub hidden>Ir al Event Hub (/admin)</a>
+      <button class="btn btn--p" type="button" data-ya-verifique hidden>Ya verifiqué mi correo</button>
+      <button class="btn btn--s" type="button" data-reenviar-verificacion hidden>Reenviar el correo</button>
+      <button class="btn btn--s" type="button" data-salir>Cerrar sesión</button>
+    </div>
+    <p class="cta__bajada" data-verificacion-estado role="status" hidden></p>
+  </div>
+
+  <!-- 4. Portal de INSCRITO -->
+  <div class="cta__dentro" data-solo="inscrito" hidden>
     <header class="cta__hd">
       <img class="cta__foto" data-foto width="64" height="64" alt="" referrerpolicy="no-referrer" hidden />
       <div class="cta__quien">
-        <h1 class="cta__hola d">{miCuenta.titulo}</h1>
+        <p class="cta__capa-chip">Capa · Inscrito</p>
+        <h1 class="cta__hola d" data-ins-saludo>{miCuenta.titulo}</h1>
         <p class="cta__correo" data-correo></p>
       </div>
       <button class="btn btn--s cta__salir" type="button" data-salir>Salir</button>
@@ -56,7 +126,7 @@ const campos = [
 
         <article class="boleto" data-boleto hidden>
           <div class="boleto__info">
-            <p class="boleto__estado">Inscrito</p>
+            <p class="boleto__estado">Inscrito · Habilitado</p>
             <h3 class="boleto__t d">Hatun Joven 2027</h3>
             <dl class="boleto__datos">
               <div><dt>Fecha</dt><dd>{evento.fechaLarga}</dd></div>
@@ -72,15 +142,20 @@ const campos = [
 
         <div class="cta__vacio" data-sin-inscripcion hidden>
           <p>{miCuenta.sinInscripciones}</p>
-          <a class="btn btn--p" href="#inscribete" data-modal="inscripcion">Inscríbete</a>
+          <a class="btn btn--p" href="#inscribete" data-modal="inscripcion">Inscríbete ahora</a>
+        </div>
+
+        <div class="cta__solicitudes" data-ins-solicitudes-wrap hidden>
+          <h3 class="cta__h3 d">Estado de tus solicitudes de cambio</h3>
+          <ul class="cta__sol-lista" data-ins-solicitudes></ul>
         </div>
       </section>
 
       <section class="cta__bloque" aria-labelledby="per-t">
-        <h2 class="cta__h2 d" id="per-t">{miCuenta.perfilTitulo}</h2>
-        <p class="cta__nota">{miCuenta.perfil}</p>
+        <h2 class="cta__h2 d" id="per-t">Mis datos registrados</h2>
+        <p class="cta__nota" data-ins-nota>{miCuenta.perfil}</p>
         <form class="perfil" data-perfil novalidate>
-          {campos.map((c) => (
+          {camposInscrito.map((c) => (
             <div class:list={['campo', { 'campo--full': c.full }]}>
               <label for={`p-${c.id}`}>{c.label}</label>
               <input id={`p-${c.id}`} name={c.id} type={c.tipo ?? 'text'} inputmode={c.modo} autocomplete={c.ac}
@@ -89,15 +164,160 @@ const campos = [
               <p class="campo__error" id={`p-${c.id}-e`} aria-live="polite"></p>
             </div>
           ))}
-          <!-- Solo la primera vez: autorización para guardar los datos. -->
           <div class="check campo--full" data-consentimiento hidden>
             <input id="p-consentimiento" name="consentimiento" type="checkbox" required />
             <label for="p-consentimiento">{modales.consentimiento} <a href="/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</label>
             <p class="campo__error" id="p-consentimiento-e" aria-live="polite"></p>
           </div>
           <div class="perfil__pie campo--full">
-            <button class="btn btn--p" type="submit">Guardar perfil</button>
+            <button class="btn btn--p" type="submit" data-btn-perfil>Guardar perfil</button>
             <p class="perfil__estado" data-estado-perfil role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- 5. Portal de ALIADO APROBADO Y HABILITADO -->
+  <div class="cta__dentro" data-solo="aliado" hidden>
+    <header class="cta__hd">
+      <div class="cta__quien">
+        <div class="cta__badges">
+          <span class="cta__capa-chip" data-ali-cat>Aliado</span>
+          <span class="cta__capa-chip cta__capa-chip--estado" data-ali-est>Aprobado</span>
+        </div>
+        <h1 class="cta__hola d" data-ali-titulo>Portal de Aliado</h1>
+        <p class="cta__correo" data-ali-correo></p>
+      </div>
+      <button class="btn btn--s cta__salir" type="button" data-salir>Salir</button>
+    </header>
+
+    <!-- Bloque 1: KPIs y Gráficos limitados del evento (exclusivamente desde metricas_publicas/hj-2027, cero PII) -->
+    <section class="ali-panel" aria-labelledby="ali-kpis-t">
+      <div class="ali-panel__hd">
+        <div>
+          <h2 class="cta__h2 d" id="ali-kpis-t">Alcance del encuentro en vivo</h2>
+          <p class="cta__nota">Indicadores agregados y anonimizados de participación en Hatun Joven 2027 (datos personales protegidos).</p>
+        </div>
+        <p class="ali-panel__sync" data-ali-sync></p>
+      </div>
+
+      <dl class="ali-kpis">
+        <div><dt>Total inscritos</dt><dd class="d" data-m-total>—</dd><span>jóvenes registrados</span></div>
+        <div><dt>Público 14 a 20 años</dt><dd class="d" data-m-rango>—</dd><span>rango objetivo</span></div>
+        <div><dt>Últimos 7 días</dt><dd class="d" data-m-semana>—</dd><span>nuevas inscripciones</span></div>
+        <div><dt>Aliados confirmados</dt><dd class="d" data-m-aliados>—</dd><span>ecosistema del evento</span></div>
+      </dl>
+
+      <div class="ali-graficos">
+        <article class="ali-card">
+          <h3>Distribución de inscritos por edad</h3>
+          <ul class="ali-barras" data-m-edades></ul>
+        </article>
+        <article class="ali-card">
+          <h3>Evolución semanal de inscripciones</h3>
+          <div class="ali-serie" data-m-serie></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bloque 2: Ficha propia de participación + Solicitud de cambios con aprobación del Administrador -->
+    <div class="cta__grid">
+      <section class="cta__bloque" aria-labelledby="ali-ficha-t">
+        <h2 class="cta__h2 d" id="ali-ficha-t">Mi participación actual</h2>
+        <div class="ali-ficha-actual">
+          <div class="ali-media-preview" data-ali-media-wrap hidden>
+            <img data-ali-media-img src="" alt="Logo o foto actual" />
+          </div>
+          <dl class="ali-dl" data-ali-dl></dl>
+        </div>
+
+        <div class="cta__solicitudes" data-ali-solicitudes-wrap hidden>
+          <h3 class="cta__h3 d">Mis solicitudes de cambio</h3>
+          <ul class="cta__sol-lista" data-ali-solicitudes></ul>
+        </div>
+      </section>
+
+      <section class="cta__bloque" aria-labelledby="ali-ed-t">
+        <h2 class="cta__h2 d" id="ali-ed-t">Solicitar actualización de datos</h2>
+        <p class="cta__nota">Cualquier modificación que envíes aquí pasará al panel de Administración para su aprobación antes de actualizarse en la base de datos y en Marketing.</p>
+
+        <form class="perfil" data-form-aliado-portal novalidate>
+          <div class="campo">
+            <label for="ap-contacto">Nombre de contacto *</label>
+            <input id="ap-contacto" name="nombre_contacto" type="text" maxlength="120" required />
+          </div>
+          <div class="campo">
+            <label for="ap-telefono">Teléfono / WhatsApp *</label>
+            <input id="ap-telefono" name="telefono" type="tel" maxlength="25" required />
+          </div>
+          <div class="campo campo--full">
+            <label for="ap-vinculo">Vínculo con Jauja</label>
+            <select id="ap-vinculo" name="vinculo_jauja">
+              <option value="">Prefiero no especificar</option>
+              {VINCULOS_JAUJA.map((v) => <option value={v}>{v}</option>)}
+            </select>
+          </div>
+
+          <!-- Campos dinámicos por categoría -->
+          <div class="campo--full ali-cat-campos" data-ap-cat="Sponsor Financiero" hidden>
+            <div class="campo"><label>Nombre de empresa *</label><input name="nombre_empresa" maxlength="120" /></div>
+            <div class="campo"><label>Cargo *</label><input name="cargo" maxlength="80" /></div>
+            <div class="campo">
+              <label>Rango de aporte</label>
+              <select name="rango_aporte"><option value="">Sin especificar</option>{RANGOS_APORTE.map((r) => <option value={r}>{r}</option>)}</select>
+            </div>
+            <div class="campo"><label>Web o redes (https://)</label><input name="web_redes" type="url" maxlength="500" /></div>
+            <div class="campo campo--full"><label>Actualizar logotipo (PNG/SVG/WEBP, máx. 5 MB)</label><input name="nuevo_logo" type="file" accept=".png,.svg,.webp,.jpg,.jpeg" /></div>
+          </div>
+
+          <div class="campo--full ali-cat-campos" data-ap-cat="Media Partner" hidden>
+            <div class="campo"><label>Nombre del medio *</label><input name="nombre_medio" maxlength="120" /></div>
+            <div class="campo"><label>Alcance estimado</label><input name="alcance_estimado" maxlength="120" /></div>
+            <div class="campo campo--full">
+              <label>Tipo de medio</label>
+              <div class="ali-checks">{TIPOS_MEDIO.map((t) => <label><input type="checkbox" name="tipo_medio" value={t} /> {t}</label>)}</div>
+            </div>
+            <div class="campo campo--full"><label>Propuesta de difusión</label><textarea name="propuesta_difusion" rows="3" maxlength="1500"></textarea></div>
+            <div class="campo campo--full"><label>Actualizar logotipo (PNG/SVG/WEBP, máx. 5 MB)</label><input name="nuevo_logo" type="file" accept=".png,.svg,.webp,.jpg,.jpeg" /></div>
+          </div>
+
+          <div class="campo--full ali-cat-campos" data-ap-cat="Partner in Kind" hidden>
+            <div class="campo"><label>Empresa u organización *</label><input name="nombre_empresa" maxlength="120" /></div>
+            <div class="campo">
+              <label>Tipo de aporte</label>
+              <select name="tipo_aporte"><option value="">Sin especificar</option>{TIPOS_APORTE_KIND.map((t) => <option value={t}>{t}</option>)}</select>
+            </div>
+            <div class="campo campo--full"><label>Descripción del aporte *</label><textarea name="descripcion_aporte" rows="3" maxlength="1500"></textarea></div>
+            <div class="campo campo--full"><label>Actualizar logotipo (PNG/SVG/WEBP, máx. 5 MB)</label><input name="nuevo_logo" type="file" accept=".png,.svg,.webp,.jpg,.jpeg" /></div>
+          </div>
+
+          <div class="campo--full ali-cat-campos" data-ap-cat="Academic/Institucional" hidden>
+            <div class="campo"><label>Institución *</label><input name="nombre_institucion" maxlength="120" /></div>
+            <div class="campo"><label>Área o facultad</label><input name="area_facultad" maxlength="120" /></div>
+            <div class="campo campo--full">
+              <label>Tipo de respaldo</label>
+              <div class="ali-checks">{TIPOS_RESPALDO_ACADEMICO.map((t) => <label><input type="checkbox" name="tipo_respaldo" value={t} /> {t}</label>)}</div>
+            </div>
+            <div class="campo campo--full"><label>Web institucional (https://)</label><input name="web_institucional" type="url" maxlength="500" /></div>
+            <div class="campo campo--full"><label>Actualizar logotipo (PNG/SVG/WEBP, máx. 5 MB)</label><input name="nuevo_logo" type="file" accept=".png,.svg,.webp,.jpg,.jpeg" /></div>
+          </div>
+
+          <div class="campo--full ali-cat-campos" data-ap-cat="Speaker" hidden>
+            <div class="campo"><label>LinkedIn (https://) *</label><input name="linkedin_url" type="url" maxlength="500" /></div>
+            <div class="campo"><label>Profesión / Especialidad *</label><input name="profesion_especialidad" maxlength="120" /></div>
+            <div class="campo"><label>Empresa / Proyecto *</label><input name="empresa_proyecto" maxlength="120" /></div>
+            <div class="campo">
+              <label>Formato de participación</label>
+              <select name="formato_participacion"><option value="">Sin especificar</option>{FORMATOS_SPEAKER.map((f) => <option value={f}>{f}</option>)}</select>
+            </div>
+            <div class="campo campo--full"><label>Tema de charla *</label><textarea name="tema_charla" rows="2" maxlength="300"></textarea></div>
+            <div class="campo campo--full"><label>Actualizar foto de perfil (JPG/PNG/WEBP, máx. 5 MB)</label><input name="nueva_foto" type="file" accept=".jpg,.jpeg,.png,.webp" /></div>
+          </div>
+
+          <div class="perfil__pie campo--full">
+            <button class="btn btn--p" type="submit" data-btn-aliado-submit>Enviar cambios para aprobación</button>
+            <p class="perfil__estado" data-estado-aliado-form role="status" aria-live="polite"></p>
           </div>
         </form>
       </section>
@@ -105,7 +325,6 @@ const campos = [
   </div>
 </section>
 
-<!-- Aparte del módulo: si Firebase no llega a cargar (red lenta, error), igual se ofrece recargar. -->
 <script is:inline>
   setTimeout(() => {
     const raiz = document.querySelector('.cta');
@@ -115,194 +334,821 @@ const campos = [
 
 <script>
   import {
-    alCambiarCuenta, entrarConGoogle, salirCuenta, cancelado, leerPerfil, guardarPerfil, misInscripciones,
-    EVENTO_ID, type User,
+    alCambiarEstadoPortal,
+    entrarConGoogle,
+    entrarPortalConCorreo,
+    crearAccesoPortalConCorreo,
+    recuperarClavePortal,
+    reenviarVerificacion,
+    revisarVerificacion,
+    salirCuenta,
+    cancelado,
+    leerPerfil,
+    crearPerfilInicial,
+    misInscripciones,
+    misSolicitudesCambio,
+    solicitarCambioInscrito,
+    leerMiFichaAliado,
+    leerMetricasParaAliado,
+    solicitarCambioAliado,
+    subirArchivoAliado,
+    entrarModoDemoLocalPortal,
+    firebaseConfigurado,
+    EVENTO_ID,
+    type User,
+    type Perfil,
+    type FichaAliado,
+    type MiSolicitudCambio,
+    type EstadoCuentaPortal,
   } from '../lib/cuenta';
+  import { ESTADO_ALIADO_LABELS, type EstadoAliado } from '../content/aliados';
+  import { miCuenta } from '../content/home';
   import { limpiarCel, validar, camposDe } from '../lib/validacion';
 
   const raiz = document.querySelector<HTMLElement>('.cta')!;
   const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
-  const form = $<HTMLFormElement>('[data-perfil]');
-  const estadoPerfil = $('[data-estado-perfil]');
   const CAMPOS = ['nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular'] as const;
-  let usuario: User | null = null;
 
-  function mostrar(estado: 'cargando' | 'invitado' | 'error' | 'dentro') {
-    raiz.dataset.estado = estado;
-    raiz.querySelectorAll<HTMLElement>('[data-solo]').forEach((el) => { el.hidden = el.dataset.solo !== estado; });
+  let estadoActual: EstadoCuentaPortal = { tipo: 'invitado' };
+  let perfilCargado: (Perfil & { consentimiento: boolean }) | null = null;
+  let tieneInscripcionActual = false;
+  let fichaAliadoActual: FichaAliado | null = null;
+  let modoCrearCuenta = false;
+
+  function mostrar(vista: 'cargando' | 'invitado' | 'error' | 'aviso' | 'inscrito' | 'aliado') {
+    raiz.dataset.estado = vista;
+    raiz.querySelectorAll<HTMLElement>('[data-solo]').forEach((el) => {
+      el.hidden = el.dataset.solo !== vista;
+    });
   }
 
-  async function cargar(u: User) {
+  function pintarSolicitudes(ul: HTMLElement, wrap: HTMLElement, lista: MiSolicitudCambio[]) {
+    ul.replaceChildren();
+    wrap.hidden = lista.length === 0;
+    for (const s of lista.slice(0, 5)) {
+      const li = document.createElement('li');
+      li.className = `sol-item sol-item--${s.estado}`;
+      const badge = document.createElement('span');
+      badge.className = 'sol-item__est';
+      badge.textContent =
+        s.estado === 'pendiente'
+          ? 'Pendiente de aprobación por Administrador'
+          : s.estado === 'aprobado'
+            ? 'Cambio aprobado y aplicado'
+            : 'Solicitud rechazada';
+      const p = document.createElement('p');
+      p.textContent = s.resumen;
+      const fec = document.createElement('small');
+      fec.textContent = s.creado
+        ? `Enviada el ${s.creado.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${s.comentarioAdmin ? ` · Nota del administrador: ${s.comentarioAdmin}` : ''}`
+        : '';
+      li.append(badge, p, fec);
+      ul.append(li);
+    }
+  }
+
+  // ---------- Carga de Vista INSCRITO ----------
+  async function cargarVistaInscrito(u: User) {
     $('[data-correo]').textContent = u.email ?? '';
     const foto = $<HTMLImageElement>('[data-foto]');
-    if (u.photoURL) { foto.src = u.photoURL; foto.hidden = false; } else foto.hidden = true;
-    $('.cta__hola').textContent = u.displayName ? `Hola, ${u.displayName.split(' ')[0]}` : 'Mi perfil';
+    if (u.photoURL) {
+      foto.src = u.photoURL;
+      foto.hidden = false;
+    } else {
+      foto.hidden = true;
+    }
+    $('[data-ins-saludo]').textContent = u.displayName ? `Hola, ${u.displayName.split(' ')[0]}` : 'Mi perfil';
 
-    const [perfil, inscripciones] = await Promise.all([leerPerfil(u.uid), misInscripciones(u.uid)]);
+    const [perfil, inscripciones, solicitudes] = await Promise.all([
+      leerPerfil(u.uid),
+      misInscripciones(u.uid),
+      misSolicitudesCambio(u.uid),
+    ]);
 
-    // Inscripción al evento actual.
+    perfilCargado = perfil;
     const ins = inscripciones.find((i) => i.eventoId === EVENTO_ID);
+    tieneInscripcionActual = Boolean(ins);
+
     $('[data-boleto]').hidden = !ins;
     $('[data-sin-inscripcion]').hidden = !!ins;
-    if (ins?.creado) $('[data-inscrito-el]').textContent = ins.creado.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (ins?.creado) {
+      $('[data-inscrito-el]').textContent = ins.creado.toLocaleDateString('es-PE', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
 
-    // Perfil: lleno si ya existe; si no, se pide la autorización la primera vez que se guarda.
+    const form = $<HTMLFormElement>('[data-perfil]');
     form.reset();
-    if (perfil) for (const k of CAMPOS) (form.elements.namedItem(k) as HTMLInputElement).value = String(perfil[k] ?? '');
-    $('[data-consentimiento]').hidden = !!perfil?.consentimiento;
+    const fuente = perfil ?? ins ?? null;
+    if (fuente) {
+      for (const k of CAMPOS) {
+        (form.elements.namedItem(k) as HTMLInputElement).value = String(fuente[k] ?? '');
+      }
+    }
+    $('[data-consentimiento]').hidden = Boolean(perfil?.consentimiento);
     camposDe(form).forEach((c) => c.removeAttribute('aria-invalid'));
+
+    const btnPerfil = $<HTMLButtonElement>('[data-btn-perfil]');
+    const nota = $('[data-ins-nota]');
+    if (perfil) {
+      btnPerfil.textContent = 'Solicitar actualización de datos';
+      nota.textContent =
+        'Si necesitas corregir algún dato, envíalo aquí: se avisará al panel de Administración y se actualizará en el sistema apenas un administrador lo apruebe.';
+    } else {
+      btnPerfil.textContent = 'Guardar mi perfil inicial';
+      nota.textContent = miCuenta.perfil;
+    }
+
+    pintarSolicitudes(
+      $('[data-ins-solicitudes]'),
+      $('[data-ins-solicitudes-wrap]'),
+      solicitudes.filter((s) => s.tipo === 'inscrito'),
+    );
   }
 
-  async function abrirPerfil(u: User) {
+  // ---------- Carga de Vista ALIADO ----------
+  const ETIQUETAS_ALIADO: Record<string, string> = {
+    nombre_empresa: 'Empresa / Organización',
+    cargo: 'Cargo',
+    rango_aporte: 'Rango de aporte',
+    web_redes: 'Web / Redes',
+    nombre_medio: 'Medio',
+    alcance_estimado: 'Alcance estimado',
+    tipo_medio: 'Tipo de medio',
+    propuesta_difusion: 'Propuesta de difusión',
+    tipo_aporte: 'Tipo de aporte',
+    descripcion_aporte: 'Descripción del aporte',
+    nombre_institucion: 'Institución',
+    area_facultad: 'Área o facultad',
+    tipo_respaldo: 'Tipo de respaldo',
+    web_institucional: 'Web institucional',
+    linkedin_url: 'LinkedIn',
+    profesion_especialidad: 'Profesión / Especialidad',
+    empresa_proyecto: 'Empresa / Proyecto',
+    formato_participacion: 'Formato',
+    tema_charla: 'Tema de charla',
+  };
+
+  async function cargarVistaAliado(u: User, aliadoId: string) {
+    const [ficha, metricas, solicitudes] = await Promise.all([
+      leerMiFichaAliado(aliadoId),
+      leerMetricasParaAliado().catch(() => null),
+      misSolicitudesCambio(u.uid),
+    ]);
+
+    if (!ficha || !['aprobado', 'publicado'].includes(ficha.estado)) {
+      $('[data-aviso-titulo]').textContent = 'Postulación en revisión';
+      $('[data-aviso-texto]').textContent =
+        'Tu postulación como aliado aún no ha sido aprobada para ingresar al portal. Apenas el administrador la apruebe y habilite tu acceso, podrás ver tu ficha e indicadores aquí.';
+      $('[data-ir-hub]').hidden = true;
+      mostrar('aviso');
+      return false;
+    }
+
+    fichaAliadoActual = ficha;
+    const det = ficha.detalles_categoria ?? {};
+    const entidad =
+      det.nombre_empresa ||
+      det.nombre_medio ||
+      det.nombre_institucion ||
+      det.empresa_proyecto ||
+      ficha.nombre_contacto;
+
+    $('[data-ali-cat]').textContent = `Aliado · ${ficha.categoria}`;
+    $('[data-ali-est]').textContent = ESTADO_ALIADO_LABELS[ficha.estado as EstadoAliado] ?? ficha.estado;
+    $('[data-ali-titulo]').textContent = String(entidad);
+    $('[data-ali-correo]').textContent = ficha.email;
+
+    // 1. Pintar KPIs y Gráficos limitados (cero datos personales de inscritos)
+    $('[data-m-total]').textContent = metricas ? metricas.totalInscritos.toLocaleString('es-PE') : '—';
+    $('[data-m-rango]').textContent = metricas ? metricas.inscritosRangoObjetivo.toLocaleString('es-PE') : '—';
+    $('[data-m-semana]').textContent = metricas ? metricas.inscritosUltimaSemana.toLocaleString('es-PE') : '—';
+    $('[data-m-aliados]').textContent = metricas ? metricas.aliadosAprobados.toLocaleString('es-PE') : '—';
+    $('[data-ali-sync]').textContent = metricas?.sincronizado
+      ? `Actualizado por Administración: ${metricas.sincronizado.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+      : 'Indicadores pendientes de primera sincronización en el Hub';
+
+    const ulEdades = $('[data-m-edades]');
+    ulEdades.replaceChildren();
+    const paresEdad: [string, number][] = metricas
+      ? [
+          ['Menos de 14 años', metricas.porEdad.menor14],
+          ['14 a 17 años', metricas.porEdad.de14a17],
+          ['18 a 20 años', metricas.porEdad.de18a20],
+          ['Más de 20 años', metricas.porEdad.mayor20],
+        ]
+      : [];
+    const maxEdad = Math.max(1, ...paresEdad.map((p) => p[1]));
+    if (!paresEdad.length) {
+      const li = document.createElement('li');
+      li.textContent = 'Las gráficas aparecerán en cuanto el administrador sincronice las métricas.';
+      ulEdades.append(li);
+    } else {
+      for (const [lbl, val] of paresEdad) {
+        const li = document.createElement('li');
+        li.className = 'ali-barra-fila';
+        const s1 = document.createElement('span');
+        s1.textContent = lbl;
+        const pista = document.createElement('span');
+        pista.className = 'ali-barra-pista';
+        const fill = document.createElement('span');
+        fill.className = 'ali-barra-fill';
+        fill.style.width = `${Math.round((val / maxEdad) * 100)}%`;
+        pista.append(fill);
+        const s2 = document.createElement('strong');
+        s2.textContent = String(val);
+        li.append(s1, pista, s2);
+        ulEdades.append(li);
+      }
+    }
+
+    const divSerie = $('[data-m-serie]');
+    divSerie.replaceChildren();
+    const sem = metricas?.inscripcionesPorSemana ?? [];
+    if (!sem.length) {
+      const p = document.createElement('p');
+      p.className = 'cta__nota';
+      p.textContent = 'Sin serie semanal disponible todavía.';
+      divSerie.append(p);
+    } else {
+      const maxSem = Math.max(1, ...sem.map((s) => s.total));
+      for (const item of sem) {
+        const col = document.createElement('div');
+        col.className = 'ali-serie__col';
+        const num = document.createElement('strong');
+        num.textContent = String(item.total);
+        const bar = document.createElement('span');
+        bar.className = 'ali-serie__bar';
+        bar.style.height = `${Math.max(8, Math.round((item.total / maxSem) * 100))}%`;
+        const lbl = document.createElement('small');
+        lbl.textContent = item.semana;
+        col.append(num, bar, lbl);
+        divSerie.append(col);
+      }
+    }
+
+    // 2. Pintar Ficha Actual del Aliado
+    const mediaUrl = String(det.logo_url || det.foto_perfil_url || '');
+    const mediaWrap = $('[data-ali-media-wrap]');
+    const mediaImg = $<HTMLImageElement>('[data-ali-media-img]');
+    if (/^https?:\/\//i.test(mediaUrl)) {
+      mediaImg.src = mediaUrl;
+      mediaWrap.hidden = false;
+    } else {
+      mediaWrap.hidden = true;
+    }
+
+    const dl = $('[data-ali-dl]');
+    dl.replaceChildren();
+    const addPar = (dtTxt: string, ddTxt: string) => {
+      if (!ddTxt) return;
+      const d = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = dtTxt;
+      const dd = document.createElement('dd');
+      dd.textContent = ddTxt;
+      d.append(dt, dd);
+      dl.append(d);
+    };
+    addPar('Contacto', ficha.nombre_contacto);
+    addPar('Teléfono', ficha.telefono);
+    addPar('Vínculo con Jauja', ficha.vinculo_jauja || 'No especificado');
+    for (const [k, v] of Object.entries(det)) {
+      if (k === 'logo_url' || k === 'foto_perfil_url' || v == null || v === '') continue;
+      addPar(ETIQUETAS_ALIADO[k] ?? k, Array.isArray(v) ? v.join(', ') : String(v));
+    }
+
+    // 3. Rellenar formulario de edición de categoría propia
+    const formAli = $<HTMLFormElement>('[data-form-aliado-portal]');
+    formAli.reset();
+    (formAli.elements.namedItem('nombre_contacto') as HTMLInputElement).value = ficha.nombre_contacto;
+    (formAli.elements.namedItem('telefono') as HTMLInputElement).value = ficha.telefono;
+    (formAli.elements.namedItem('vinculo_jauja') as HTMLSelectElement).value = ficha.vinculo_jauja ?? '';
+
+    formAli.querySelectorAll<HTMLElement>('[data-ap-cat]').forEach((bloque) => {
+      const activo = bloque.dataset.apCat === ficha.categoria;
+      bloque.hidden = !activo;
+      if (!activo) return;
+      bloque.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea').forEach((el) => {
+        if (el.type === 'file') return;
+        if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+          const arr = Array.isArray(det[el.name]) ? det[el.name] : [];
+          el.checked = arr.includes(el.value);
+        } else {
+          el.value = String(det[el.name] ?? '');
+        }
+      });
+    });
+
+    pintarSolicitudes(
+      $('[data-ali-solicitudes]'),
+      $('[data-ali-solicitudes-wrap]'),
+      solicitudes.filter((s) => s.tipo === 'aliado'),
+    );
+    return true;
+  }
+
+  // ---------- Orquestador de Estado de Sesión ----------
+  async function procesarEstado(est: EstadoCuentaPortal) {
+    estadoActual = est;
+    const verificando = est.tipo === 'sin_verificar';
+    $('[data-ya-verifique]').hidden = !verificando;
+    $('[data-reenviar-verificacion]').hidden = !verificando;
+    $('[data-verificacion-estado]').hidden = true;
+    if (est.tipo === 'invitado') {
+      mostrar('invitado');
+      return;
+    }
+    if (est.tipo === 'sin_verificar') {
+      $('[data-aviso-titulo]').textContent = 'Confirma tu correo';
+      $('[data-aviso-texto]').textContent = `Te enviamos un enlace a ${est.correo}. Ábrelo para activar tu cuenta y luego pulsa «Ya verifiqué mi correo». Si no lo ves, revisa la carpeta de spam.`;
+      $('[data-ir-hub]').hidden = true;
+      mostrar('aviso');
+      return;
+    }
+    if (est.tipo === 'equipo_hub') {
+      $('[data-aviso-titulo]').textContent = `Cuenta de ${est.rol}`;
+      $('[data-aviso-texto]').textContent = `Iniciaste sesión con ${est.correo}. Tu capa gestiona el evento directamente desde el Event Hub.`;
+      $('[data-ir-hub]').hidden = false;
+      mostrar('aviso');
+      return;
+    }
+    if (est.tipo === 'inhabilitado') {
+      $('[data-aviso-titulo]').textContent = 'Usuario inhabilitado';
+      $('[data-aviso-texto]').textContent = `Tu cuenta (${est.correo}) se encuentra actualmente inhabilitada por el administrador. Mientras esté inhabilitada no es posible editar información ni ejecutar acciones en esta capa.`;
+      $('[data-ir-hub]').hidden = true;
+      mostrar('aviso');
+      return;
+    }
+    if (est.tipo === 'aliado_no_aprobado') {
+      $('[data-aviso-titulo]').textContent = 'Postulación pendiente';
+      $('[data-aviso-texto]').textContent = `Tu cuenta de aliado (${est.correo}) aún no cuenta con una postulación aprobada y habilitada.`;
+      $('[data-ir-hub]').hidden = true;
+      mostrar('aviso');
+      return;
+    }
+
     mostrar('cargando');
     try {
-      await cargar(u);
-      mostrar('dentro');
+      if (est.tipo === 'aliado') {
+        const ok = await cargarVistaAliado(est.user, est.aliadoId);
+        if (ok) mostrar('aliado');
+      } else {
+        await cargarVistaInscrito(est.user);
+        mostrar('inscrito');
+      }
     } catch (e) {
       console.error(e);
-      $('[data-correo-error]').textContent = u.email ?? '';
+      $('[data-correo-error]').textContent = est.correo;
       mostrar('error');
     }
   }
 
-  alCambiarCuenta((u) => {
-    usuario = u;
-    if (u) abrirPerfil(u);
-    else mostrar('invitado');
+  alCambiarEstadoPortal((est) => {
+    procesarEstado(est);
   });
-  $('[data-reintentar]').addEventListener('click', () => { if (usuario) abrirPerfil(usuario); });
 
+  $('[data-reintentar]').addEventListener('click', () => procesarEstado(estadoActual));
+  raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => salirCuenta()));
+
+  if (import.meta.env.DEV && !firebaseConfigurado) {
+    const demoBox = raiz.querySelector<HTMLElement>('[data-demo-portal]');
+    if (demoBox) demoBox.hidden = false;
+    raiz.querySelectorAll<HTMLButtonElement>('[data-ver-demo]').forEach((b) =>
+      b.addEventListener('click', () => entrarModoDemoLocalPortal(b.dataset.verDemo as 'aliado' | 'inscrito')),
+    );
+  }
+
+  // ---------- Verificación de correo (cuentas con contraseña) ----------
+  const avisoVerif = $('[data-verificacion-estado]');
+  const decirVerif = (texto: string) => { avisoVerif.textContent = texto; avisoVerif.hidden = false; };
+
+  $('[data-ya-verifique]').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('[data-ya-verifique]');
+    btn.disabled = true;
+    try {
+      const est = await revisarVerificacion();
+      if (est.tipo === 'sin_verificar') decirVerif('Todavía no aparece verificado. Abre el enlace del correo y vuelve a intentarlo.');
+      else await procesarEstado(est);
+    } catch {
+      decirVerif('No pudimos comprobarlo. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('[data-reenviar-verificacion]').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('[data-reenviar-verificacion]');
+    btn.disabled = true;
+    try {
+      await reenviarVerificacion();
+      decirVerif('Listo, te enviamos otro enlace.');
+    } catch (e: any) {
+      decirVerif(e?.code === 'auth/too-many-requests'
+        ? 'Ya enviamos varios correos. Espera unos minutos antes de pedir otro.'
+        : 'No pudimos enviar el correo. Inténtalo de nuevo.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Controles de Login ----------
   $('[data-google]').addEventListener('click', async () => {
     const btn = $<HTMLButtonElement>('[data-google]');
     $('[data-error]').textContent = '';
     btn.disabled = true;
-    try { await entrarConGoogle(); }
-    catch (e) { if (!cancelado(e)) { console.error(e); $('[data-error]').textContent = 'No pudimos entrar con Google. Inténtalo de nuevo.'; } }
-    finally { btn.disabled = false; }
+    try {
+      await entrarConGoogle();
+    } catch (e) {
+      if (!cancelado(e)) $('[data-error]').textContent = 'No pudimos iniciar sesión con Google. Inténtalo de nuevo.';
+    } finally {
+      btn.disabled = false;
+    }
   });
-  raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => salirCuenta()));
 
-  // Validación al salir de cada campo y al corregir.
-  camposDe(form).forEach((c) => {
+  $('[data-toggle-crear]').addEventListener('click', () => {
+    modoCrearCuenta = !modoCrearCuenta;
+    $('[data-login-nombre-wrap]').hidden = !modoCrearCuenta;
+    $('[data-btn-submit-login]').textContent = modoCrearCuenta ? 'Crear contraseña e ingresar' : 'Iniciar sesión';
+    $('[data-toggle-crear]').textContent = modoCrearCuenta
+      ? '← Ya tengo contraseña, iniciar sesión'
+      : '¿Primera vez con tu correo? Crear contraseña';
+    $('[data-error]').textContent = '';
+    $('[data-ok]').textContent = '';
+  });
+
+  $('[data-recuperar-clave]').addEventListener('click', async () => {
+    const correo = ($('#l-correo') as HTMLInputElement).value.trim();
+    $('[data-error]').textContent = '';
+    $('[data-ok]').textContent = '';
+    if (!correo) {
+      $('[data-error]').textContent = 'Escribe tu correo electrónico arriba para enviarte el enlace.';
+      return;
+    }
+    try {
+      await recuperarClavePortal(correo);
+      $('[data-ok]').textContent = `Enviamos un correo a ${correo} para restablecer tu contraseña.`;
+    } catch {
+      $('[data-error]').textContent = 'No pudimos enviar el enlace. Revisa el correo ingresado.';
+    }
+  });
+
+  $<HTMLFormElement>('[data-login-correo]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = $('[data-error]');
+    const ok = $('[data-ok]');
+    err.textContent = '';
+    ok.textContent = '';
+    const correo = ($('#l-correo') as HTMLInputElement).value.trim();
+    const clave = ($('#l-clave') as HTMLInputElement).value;
+    const nombre = ($('#l-nombre') as HTMLInputElement).value.trim();
+
+    if (!correo || clave.length < 6) {
+      err.textContent = 'Ingresa un correo válido y una contraseña de al menos 6 caracteres.';
+      return;
+    }
+    const btn = $<HTMLButtonElement>('[data-btn-submit-login]');
+    btn.disabled = true;
+    try {
+      if (modoCrearCuenta) {
+        await crearAccesoPortalConCorreo(correo, clave, nombre);
+      } else {
+        await entrarPortalConCorreo(correo, clave);
+      }
+    } catch (e: any) {
+      const code = e?.code ?? '';
+      if (code === 'auth/email-already-in-use') err.textContent = 'Ese correo ya tiene cuenta. Usa «Ya tengo contraseña» o «Olvidé mi contraseña».';
+      else err.textContent = 'Correo o contraseña incorrectos.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ---------- Envío de formulario de INSCRITO (inicial o solicitud de cambio con aprobación) ----------
+  const formInscrito = $<HTMLFormElement>('[data-perfil]');
+  const estadoPerfil = $('[data-estado-perfil]');
+
+  camposDe(formInscrito).forEach((c) => {
     c.addEventListener('blur', () => { if (c.value || c.hasAttribute('aria-invalid')) validar(c); });
     c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
   });
 
-  form.addEventListener('submit', async (e) => {
+  formInscrito.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!usuario) return;
+    if (estadoActual.tipo !== 'inscrito') return;
+    const u = estadoActual.user;
     estadoPerfil.textContent = '';
     estadoPerfil.classList.remove('es-error');
-    const malos = camposDe(form).filter((c) => !validar(c));
-    if (malos.length) { malos[0].focus(); estadoPerfil.textContent = 'Revisa los campos marcados.'; estadoPerfil.classList.add('es-error'); return; }
 
-    const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
-    const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    btn.disabled = true; btn.textContent = 'Guardando…';
-    try {
-      await guardarPerfil(usuario, {
-        nombres: v('nombres'), apellidoPaterno: v('apellidoPaterno'), apellidoMaterno: v('apellidoMaterno'),
-        edad: Number(v('edad')), colegio: v('colegio'), celular: limpiarCel(v('celular')),
-      });
-      $('[data-consentimiento]').hidden = true;
-      estadoPerfil.textContent = 'Listo, tu perfil quedó guardado.';
-    } catch (err) {
-      console.error(err);
-      estadoPerfil.textContent = 'No pudimos guardar. Revisa tu conexión e inténtalo de nuevo.';
+    const malos = camposDe(formInscrito).filter((c) => !validar(c));
+    if (malos.length) {
+      malos[0].focus();
+      estadoPerfil.textContent = 'Revisa los campos marcados.';
       estadoPerfil.classList.add('es-error');
+      return;
+    }
+
+    const v = (n: string) => (formInscrito.elements.namedItem(n) as HTMLInputElement).value.trim();
+    const nuevosDatos: Perfil = {
+      nombres: v('nombres'),
+      apellidoPaterno: v('apellidoPaterno'),
+      apellidoMaterno: v('apellidoMaterno'),
+      edad: Number(v('edad')),
+      colegio: v('colegio'),
+      celular: limpiarCel(v('celular')),
+    };
+
+    const btn = $<HTMLButtonElement>('[data-btn-perfil]');
+    btn.disabled = true;
+    try {
+      if (!perfilCargado) {
+        await crearPerfilInicial(u, nuevosDatos);
+        estadoPerfil.textContent = 'Tu perfil inicial quedó guardado.';
+      } else {
+        await solicitarCambioInscrito(u, perfilCargado, nuevosDatos, tieneInscripcionActual);
+        estadoPerfil.textContent = 'Solicitud enviada al Administrador. Tus datos se actualizarán en cuanto sea aprobada.';
+      }
+      await cargarVistaInscrito(u);
+    } catch (err: any) {
+      if (err?.message === 'SIN_CAMBIOS') {
+        estadoPerfil.textContent = 'No modificaste ningún dato respecto a tu ficha actual.';
+      } else {
+        console.error(err);
+        estadoPerfil.textContent = 'No se pudo enviar la solicitud. Inténtalo de nuevo.';
+        estadoPerfil.classList.add('es-error');
+      }
     } finally {
-      btn.disabled = false; btn.textContent = 'Guardar perfil';
+      btn.disabled = false;
     }
   });
 
-  // Al inscribirse desde el modal de esta misma página, se recarga la sección de inscripciones.
-  document.getElementById('modal-inscripcion')?.addEventListener('close', () => { if (usuario) cargar(usuario).catch(console.error); });
+  // ---------- Envío de solicitud de cambio de ALIADO ----------
+  const formAliado = $<HTMLFormElement>('[data-form-aliado-portal]');
+  const estadoAliadoMsg = $('[data-estado-aliado-form]');
+
+  formAliado.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (estadoActual.tipo !== 'aliado' || !fichaAliadoActual) return;
+    const u = estadoActual.user;
+    estadoAliadoMsg.textContent = '';
+    estadoAliadoMsg.classList.remove('es-error');
+
+    const nombre_contacto = (formAliado.elements.namedItem('nombre_contacto') as HTMLInputElement).value.trim();
+    const telefono = (formAliado.elements.namedItem('telefono') as HTMLInputElement).value.trim();
+    const vinculo_jauja = (formAliado.elements.namedItem('vinculo_jauja') as HTMLSelectElement).value.trim() || null;
+
+    if (!nombre_contacto || !telefono) {
+      estadoAliadoMsg.textContent = 'Completa el nombre de contacto y teléfono.';
+      estadoAliadoMsg.classList.add('es-error');
+      return;
+    }
+
+    const bloqueCat = formAliado.querySelector<HTMLElement>(`[data-ap-cat="${fichaAliadoActual.categoria}"]`)!;
+    const nuevosDetalles: Record<string, any> = {};
+    // Conservar logo_url / foto_perfil_url previos si no sube uno nuevo
+    if (fichaAliadoActual.detalles_categoria.logo_url) {
+      nuevosDetalles.logo_url = fichaAliadoActual.detalles_categoria.logo_url;
+    }
+    if (fichaAliadoActual.detalles_categoria.foto_perfil_url) {
+      nuevosDetalles.foto_perfil_url = fichaAliadoActual.detalles_categoria.foto_perfil_url;
+    }
+
+    let archivoNuevo: { file: File; campo: 'logo_url' | 'foto_perfil_url'; tipo: 'logo' | 'foto' } | null = null;
+
+    bloqueCat.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea').forEach((el) => {
+      if (el instanceof HTMLInputElement && el.type === 'file') {
+        const f = el.files?.[0];
+        if (f) {
+          archivoNuevo = {
+            file: f,
+            campo: el.name === 'nueva_foto' ? 'foto_perfil_url' : 'logo_url',
+            tipo: el.name === 'nueva_foto' ? 'foto' : 'logo',
+          };
+        }
+      } else if (el instanceof HTMLInputElement && el.type === 'checkbox') {
+        if (!el.checked) return;
+        const arr = (nuevosDetalles[el.name] as string[] | undefined) ?? [];
+        arr.push(el.value);
+        nuevosDetalles[el.name] = arr;
+      } else {
+        const val = el.value.trim();
+        if (val) nuevosDetalles[el.name] = val;
+      }
+    });
+
+    const btn = $<HTMLButtonElement>('[data-btn-aliado-submit]');
+    btn.disabled = true;
+    btn.textContent = 'Enviando solicitud…';
+    try {
+      if (archivoNuevo) {
+        const { file, campo, tipo } = archivoNuevo;
+        nuevosDetalles[campo] = await subirArchivoAliado(file, fichaAliadoActual.categoria, tipo);
+      }
+
+      await solicitarCambioAliado(u, fichaAliadoActual, {
+        nombre_contacto,
+        telefono,
+        vinculo_jauja,
+        detalles_categoria: nuevosDetalles,
+      });
+
+      estadoAliadoMsg.textContent = 'Solicitud enviada. El Administrador revisará y aprobará tus cambios para actualizarlos en la base de datos.';
+      await cargarVistaAliado(u, fichaAliadoActual.id);
+    } catch (err: any) {
+      if (err?.message === 'SIN_CAMBIOS') {
+        estadoAliadoMsg.textContent = 'No hay cambios nuevos para enviar.';
+      } else {
+        console.error(err);
+        estadoAliadoMsg.textContent = err?.message || 'No se pudo enviar la solicitud. Verifica los campos obligatorios y URLs (https://).';
+        estadoAliadoMsg.classList.add('es-error');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar cambios para aprobación';
+    }
+  });
+
+  document.getElementById('modal-inscripcion')?.addEventListener('close', () => {
+    if (estadoActual.tipo === 'inscrito') cargarVistaInscrito(estadoActual.user).catch(console.error);
+  });
 </script>
 
 <style>
   .cta { padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); min-height: 60vh; }
   .cta__cargando { display: grid; gap: 0.75rem; font-weight: 700; padding-block: 4rem; text-align: center; }
-  .cta__cargando > p:first-child { opacity: 0.8; }
   .cta__lento { font-weight: 400; }
-  .cta__lento button { font: inherit; font-weight: 700; color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; }
+  .cta__lento button { font: inherit; font-weight: 700; color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); }
 
-  /* Sin sesión: una invitación corta con el Chuto. */
   .cta__invitado { max-width: 34rem; margin-inline: auto; display: grid; justify-items: center; gap: 1.25rem; text-align: center; }
-  .cta__chuto { width: clamp(8rem, 30vw, 11rem); height: auto; transform: rotate(6deg); filter: drop-shadow(0 12px 16px rgb(29 17 134 / 0.25)); }
+  .cta__chuto { width: clamp(7.5rem, 26vw, 10rem); height: auto; transform: rotate(6deg); filter: drop-shadow(0 12px 16px rgb(29 17 134 / 0.25)); }
   .cta__t { font-size: clamp(2.25rem, 6vw, 3.75rem); }
-  .cta__bajada { font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.5; max-width: 38ch; }
+  .cta__bajada { font-size: clamp(1.08rem, 1.4vw, 1.25rem); line-height: 1.5; max-width: 42ch; }
   .cta__error { font-weight: 700; color: var(--error); }
+  .cta__error:empty, .cta__ok:empty { display: none; }
+  .cta__ok { font-weight: 700; color: var(--indigo); background: var(--marfil-hondo); padding: 0.6rem 0.9rem; border-radius: 0.6rem; }
   .cta__acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
-  .cta__error:empty { display: none; }
+  .cta__w100 { width: 100%; justify-content: center; }
 
-  /* Con sesión */
+  /* Login: una sola ficha, con la misma gramática que los modales de inscripción (banda tejida arriba,
+     fondo claro, borde Índigo). La identidad va en la cabecera de la ficha y el formulario debajo,
+     así todo entra en la primera pantalla, en escritorio y en el celular. */
+  .cta:has(.cta__entrar:not([hidden])) {
+    padding-block: clamp(1rem, 4vh, 3rem); display: grid; align-content: center;
+    min-height: calc(100dvh - 4.75rem); /* alto de la ventana menos el header: la ficha queda al centro */
+  }
+  .cta__entrar { max-width: 31rem; }
+  .cta__ficha {
+    width: 100%; overflow: hidden; text-align: left;
+    background: #fffdf8; border: 3px solid var(--indigo); border-radius: 1rem;
+    box-shadow: 0 26px 50px -30px rgb(29 17 134 / 0.6);
+  }
+  .cta__ficha .cta__login-box { max-width: none; background: none; border: 0; border-radius: 0; padding: clamp(1.15rem, 3.5vw, 1.75rem); }
+  .cta__intro {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem;
+    padding-bottom: 1.1rem; margin-bottom: 0.15rem; border-bottom: 3px dashed rgb(42 27 180 / 0.3);
+  }
+  /* En el celular el texto se suelta en la cuadrícula: chuto y título en una fila, la bajada a lo ancho debajo. */
+  .cta__intro-txt { display: contents; }
+  .cta__acceso { display: grid; gap: 1rem; }
+  .cta__entrar .cta__chuto { width: clamp(4.25rem, 17vw, 5.5rem); }
+  .cta__entrar .cta__t { font-size: clamp(1.6rem, 7vw, 2.25rem); line-height: 0.95; text-wrap: balance; }
+  .cta__entrar .cta__bajada { grid-column: 1 / -1; font-size: 1.125rem; line-height: 1.45; }
+  /* Pantallas anchas: presentación y acceso lado a lado dentro de la misma ficha (más baja, cabe en un portátil). */
+  @media (min-width: 900px) {
+    .cta__entrar { max-width: 56rem; }
+    .cta__ficha .cta__login-box { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); column-gap: clamp(2rem, 3.5vw, 3rem); padding: clamp(1.5rem, 2.5vw, 2.25rem); }
+    .cta__intro {
+      grid-template-columns: 1fr; align-content: center; justify-items: start; gap: 1.1rem;
+      padding: 0 clamp(2rem, 3.5vw, 3rem) 0 0; margin: 0; border-bottom: 0; border-right: 3px dashed rgb(42 27 180 / 0.3);
+    }
+    .cta__intro-txt { display: grid; gap: 0.6rem; }
+    .cta__entrar .cta__chuto { width: clamp(6rem, 9vw, 8rem); }
+    .cta__entrar .cta__t { font-size: 2.75rem; }
+    .cta__entrar .cta__bajada { max-width: 30ch; }
+  }
+  .cta__ficha .cta__login-form input { background: var(--marfil); }
+  .cta__ficha .cta__login-form input::placeholder { color: rgb(42 27 180 / 0.58); }
+  .cta__ficha .cta__login-form input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+
+  .cta__login-box { width: 100%; max-width: 26rem; display: grid; gap: 1rem; padding: 1.5rem; background: var(--marfil-hondo); border: 3px solid var(--indigo); border-radius: 1rem; text-align: left; }
+  .cta__div { display: flex; align-items: center; gap: 0.75rem; font-size: 0.88rem; font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cta__div::before, .cta__div::after { content: ''; flex: 1; height: 2px; background: rgb(42 27 180 / 0.2); }
+  .cta__login-form { display: grid; gap: 0.85rem; }
+  .cta__login-form .campo { display: grid; gap: 0.3rem; }
+  .cta__login-form label { font-weight: 700; font-size: 0.95rem; }
+  .cta__login-form input { width: 100%; font: 1rem var(--texto); color: var(--indigo); background: #fffdf8; border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem; padding: 0.7rem 0.85rem; }
+  .cta__login-links { display: grid; gap: 0.35rem; justify-items: start; margin-top: 0.2rem; }
+  .cta__link { font: 700 0.88rem var(--texto); color: var(--indigo); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline 2px var(--magenta); text-align: left; }
+
   .cta__dentro { display: grid; gap: clamp(2rem, 4vw, 3rem); }
   .cta__hd { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.25rem; padding-bottom: 1.5rem; border-bottom: 3px dashed rgb(42 27 180 / 0.3); }
   .cta__foto { width: 4rem; height: 4rem; border-radius: 50%; border: 3px solid var(--indigo); object-fit: cover; }
   .cta__quien { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.35rem; }
-  .cta__hola { font-size: clamp(2rem, 5vw, 3.5rem); }
+  .cta__badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .cta__capa-chip { justify-self: start; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--indigo); color: var(--marfil); padding: 0.25rem 0.65rem; border-radius: 999px; }
+  .cta__capa-chip--estado { background: var(--magenta); color: #fff; }
+  .cta__hola { font-size: clamp(2rem, 4.8vw, 3.4rem); }
   .cta__correo { font-weight: 700; opacity: 0.85; overflow-wrap: anywhere; }
 
   .cta__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
   .cta__bloque { display: grid; gap: 1rem; align-content: start; }
   .cta__h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); }
-  .cta__nota { line-height: 1.5; max-width: 46ch; }
+  .cta__h3 { font-size: 1.3rem; }
+  .cta__nota { line-height: 1.5; max-width: 52ch; }
 
-  /* Boleto de inscripción: datos a la izquierda y el lugar del QR a la derecha. */
-  .boleto {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; align-items: center;
-    background: var(--indigo); color: var(--marfil); border-radius: 1rem; padding: clamp(1.25rem, 3vw, 2rem);
-  }
+  .boleto { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; align-items: center; background: var(--indigo); color: var(--marfil); border-radius: 1rem; padding: clamp(1.25rem, 3vw, 2rem); }
   .boleto__info { display: grid; gap: 0.75rem; justify-items: start; min-width: 0; }
-  .boleto__estado { font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--verde); color: var(--indigo); padding: 0.3rem 0.65rem; border-radius: 999px; }
+  .boleto__estado { font-weight: 700; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; background: var(--verde); color: var(--indigo); padding: 0.3rem 0.65rem; border-radius: 999px; }
   .boleto__t { font-size: clamp(1.5rem, 2.6vw, 2.1rem); }
   .boleto__datos { display: grid; gap: 0.45rem; }
   .boleto__datos div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; align-items: baseline; }
   .boleto__datos dt { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
   .boleto__datos dd { margin: 0; font-weight: 700; }
-  .boleto__qr {
-    width: clamp(7.5rem, 14vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; text-align: center;
-    border: 3px dashed rgb(247 242 233 / 0.55); border-radius: 0.75rem; padding: 0.75rem;
-    font-size: 0.85rem; line-height: 1.35; font-weight: 700; opacity: 0.9;
-  }
+  .boleto__qr { width: clamp(7.5rem, 14vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; text-align: center; border: 3px dashed rgb(247 242 233 / 0.55); border-radius: 0.75rem; padding: 0.75rem; font-size: 0.85rem; line-height: 1.35; font-weight: 700; }
 
   .cta__vacio { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 3px dashed rgb(42 27 180 / 0.3); border-radius: 1rem; }
-  .cta__vacio p { font-size: 1.1rem; }
 
-  /* Formulario de perfil (mismo lenguaje que los formularios de los modales). */
+  /* Solicitudes de cambio */
+  .cta__solicitudes { display: grid; gap: 0.75rem; margin-top: 0.5rem; }
+  .cta__sol-lista { list-style: none; padding: 0; display: grid; gap: 0.65rem; }
+  .sol-item { display: grid; gap: 0.25rem; padding: 0.9rem 1.1rem; border-radius: 0.8rem; background: #fffdf8; border: 2px solid rgb(42 27 180 / 0.28); }
+  .sol-item__est { justify-self: start; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--marfil-hondo); }
+  .sol-item--pendiente { border-color: var(--magenta); }
+  .sol-item--pendiente .sol-item__est { background: var(--magenta); color: #fff; }
+  .sol-item--aprobado .sol-item__est { background: var(--indigo); color: var(--verde); }
+  .sol-item small { opacity: 0.8; font-size: 0.85rem; }
+
+  /* Panel de KPIs y Gráficos para Aliados */
+  .ali-panel { display: grid; gap: 1.25rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--indigo); color: var(--marfil); border-radius: 1.1rem; }
+  .ali-panel__hd { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 0.75rem; }
+  .ali-panel .cta__h2, .ali-panel .cta__nota { color: var(--marfil); }
+  .ali-panel__sync { font-size: 0.85rem; font-weight: 700; opacity: 0.85; }
+  .ali-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+  .ali-kpis div { background: rgb(247 242 233 / 0.09); border: 1.5px solid rgb(247 242 233 / 0.22); border-radius: 0.8rem; padding: 1rem; display: grid; gap: 0.2rem; }
+  .ali-kpis dt { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; opacity: 0.9; }
+  .ali-kpis dd { margin: 0; font-size: clamp(1.9rem, 3.5vw, 2.7rem); color: var(--verde); font-variant-numeric: tabular-nums; line-height: 1; }
+  .ali-kpis span { font-size: 0.82rem; opacity: 0.82; }
+
+  .ali-graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .ali-card { background: var(--marfil); color: var(--indigo); border-radius: 0.85rem; padding: 1.15rem 1.25rem; display: grid; gap: 0.85rem; align-content: start; }
+  .ali-card h3 { font-size: 1rem; font-weight: 700; }
+  .ali-barras { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
+  .ali-barra-fila { display: grid; grid-template-columns: 9.5rem 1fr 2.5rem; align-items: center; gap: 0.65rem; font-size: 0.9rem; }
+  .ali-barra-pista { height: 0.65rem; background: rgb(42 27 180 / 0.12); border-radius: 999px; overflow: hidden; }
+  .ali-barra-fill { display: block; height: 100%; background: var(--indigo); border-radius: inherit; }
+  .ali-barra-fila strong { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .ali-serie { display: flex; align-items: flex-end; gap: 0.45rem; min-height: 9.5rem; padding-top: 0.5rem; }
+  .ali-serie__col { flex: 1; height: 8.5rem; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 0.25rem; }
+  .ali-serie__col strong { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .ali-serie__bar { align-self: end; width: min(100%, 2rem); background: var(--magenta); border-radius: 0.3rem 0.3rem 0 0; }
+  .ali-serie__col small { font-size: 0.72rem; white-space: nowrap; }
+
+  .ali-ficha-actual { background: #fffdf8; border: 2px solid var(--indigo); border-radius: 1rem; padding: 1.25rem; display: grid; gap: 1rem; }
+  .ali-media-preview { background: var(--marfil); padding: 0.85rem; border-radius: 0.7rem; display: grid; place-items: center; }
+  .ali-media-preview img { max-height: 6.5rem; max-width: 100%; object-fit: contain; }
+  .ali-dl { display: grid; gap: 0.55rem; }
+  .ali-dl div { padding-bottom: 0.45rem; border-bottom: 1px dashed rgb(42 27 180 / 0.22); }
+  .ali-dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+  .ali-dl dt { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
+  .ali-dl dd { margin: 0.1rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+
+  /* Formulario */
   .perfil { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; padding: clamp(1.25rem, 3vw, 2rem); background: var(--marfil-hondo); border-radius: 1rem; }
   .perfil .campo { display: grid; gap: 0.4rem; align-content: start; }
   .perfil .campo--full { grid-column: 1 / -1; }
-  .perfil label { font-weight: 700; font-size: 1rem; }
-  .perfil input:not([type=checkbox]) {
-    width: 100%; font: 400 1.05rem/1.4 var(--texto); color: var(--indigo); background: #fffdf8;
-    border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem; padding: 0.75rem 0.9rem; min-height: 3rem;
-    transition: border-color 0.2s, box-shadow 0.2s;
+  .ali-cat-campos:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .ali-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .ali-checks label { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 400 !important; }
+  .perfil label { font-weight: 700; font-size: 0.96rem; }
+  .perfil input:not([type=checkbox]):not([type=file]), .perfil select, .perfil textarea {
+    width: 100%; font: 400 1rem/1.4 var(--texto); color: var(--indigo); background: #fffdf8;
+    border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem; padding: 0.7rem 0.85rem; min-height: 2.9rem;
   }
-  .perfil input::placeholder { color: rgb(42 27 180 / 0.6); }
-  .perfil input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+  .perfil input[type=file] { font-size: 0.92rem; }
+  .perfil :is(input, select, textarea):focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
   .perfil [aria-invalid='true'] { border-color: var(--error) !important; }
-  .perfil .campo__error { font-size: 0.92rem; font-weight: 700; color: var(--error); }
+  .perfil .campo__error { font-size: 0.9rem; font-weight: 700; color: var(--error); }
   .perfil .campo__error:empty { display: none; }
   .perfil .check { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.75rem; align-items: start; }
-  .perfil .check input { width: 1.35rem; height: 1.35rem; margin-top: 0.15rem; accent-color: var(--magenta); }
-  .perfil .check label { font-weight: 400; font-size: 0.98rem; line-height: 1.45; }
-  .perfil .check label a { font-weight: 700; text-decoration-color: var(--magenta); }
-  .perfil .check .campo__error { grid-column: 2; }
+  .perfil .check input { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; accent-color: var(--magenta); }
   .perfil__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
   .perfil__estado { font-weight: 700; }
   .perfil__estado.es-error { color: var(--error); }
   .perfil__estado:empty { display: none; }
 
   @media (max-width: 900px) {
-    .cta__grid { grid-template-columns: 1fr; }
+    .cta__grid, .ali-graficos { grid-template-columns: 1fr; }
+    .ali-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 560px) {
-    .boleto { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+    .boleto, .perfil, .ali-cat-campos:not([hidden]), .ali-kpis { grid-template-columns: 1fr; }
+    .boleto { justify-items: center; text-align: center; }
     .boleto__info { justify-items: center; }
     .boleto__datos div { grid-template-columns: 1fr; gap: 0.1rem; }
-    .perfil { grid-template-columns: 1fr; }
-    .perfil__pie .btn { width: 100%; }
-    .cta__salir { width: 100%; }
+    .perfil__pie .btn, .cta__salir { width: 100%; }
+    .ali-barra-fila { grid-template-columns: 7.5rem 1fr 2rem; }
   }
 </style>

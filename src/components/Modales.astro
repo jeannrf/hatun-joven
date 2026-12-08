@@ -467,8 +467,28 @@ const motivoNota = cells('flor');
           if (Number(v('edad')) < 14) datos.autorizacionAdulto = true;
 
           if (!honeypot) {
-            const { guardar } = await import('../lib/firebase');
-            await guardar('inscripciones', datos);
+            const { cuentaActual, inscribirme } = await import('../lib/cuenta');
+            const u = await cuentaActual().catch(() => null);
+            if (u) {
+              await inscribirme(
+                u,
+                {
+                  nombres: v('nombres'),
+                  apellidoPaterno: v('apellidoPaterno'),
+                  apellidoMaterno: v('apellidoMaterno'),
+                  edad: Number(v('edad')),
+                  colegio: v('colegio'),
+                  celular: limpiarCel(v('celular')),
+                },
+                {
+                  compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked,
+                  autorizacionAdulto: Number(v('edad')) < 14,
+                },
+              );
+            } else {
+              const { guardar } = await import('../lib/firebase');
+              await guardar('inscripciones', datos);
+            }
           }
           contParticipante.hidden = true;
           exitoParticipante.hidden = false;

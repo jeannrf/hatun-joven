@@ -3,7 +3,7 @@
 // - Formulario en panel lateral (#cajon-ponentes) para crear o editar.
 // - Actualiza los indicadores [data-prog] (también el del Dashboard).
 // Todo se pinta con textContent; las fotos son enlaces de Google Drive.
-import { listarPonentes, guardarPonente, borrarPonente, cambiosPonente, CAMPOS_PONENTE, type PonenteDatos, type Ponente } from '../admin';
+import { listarPonentes, guardarPonente, borrarPonente, cambiosPonente, obtenerSesionActual, CAMPOS_PONENTE, type PonenteDatos, type Ponente } from '../admin';
 import { confirmar, toast, verDetalles } from './ui';
 
 const vacio = (): PonenteDatos => Object.fromEntries(CAMPOS_PONENTE.map((k) => [k, k === 'publicar' ? false : ''])) as PonenteDatos;
@@ -82,13 +82,17 @@ function montarGaleria(sec: HTMLElement, estado: { lista: Ponente[] }, recargar:
       if (p.publicar) { const w = document.createElement('p'); w.className = 'hb-ficha__web'; w.textContent = '✓ Aprobado para la web'; cuerpo.append(w); }
       const acc = document.createElement('div'); acc.className = 'hb-ficha__acc';
       if (p.linkedin) { const a = document.createElement('a'); a.href = p.linkedin; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'LinkedIn'; acc.append(a); }
+      const esAdmin = Boolean(obtenerSesionActual()?.esAdmin);
       const v = document.createElement('button'); v.type = 'button'; v.className = 'hb-editar'; v.textContent = 'Ver detalles';
       v.addEventListener('click', () => detalles(p));
-      const e = document.createElement('button'); e.type = 'button'; e.className = 'hb-editar'; e.textContent = 'Editar';
-      e.addEventListener('click', () => abrir(p));
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
-      b.addEventListener('click', () => quitar(p));
-      acc.append(v, e, b);
+      acc.append(v);
+      if (esAdmin) {
+        const e = document.createElement('button'); e.type = 'button'; e.className = 'hb-editar'; e.textContent = 'Editar';
+        e.addEventListener('click', () => abrir(p));
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
+        b.addEventListener('click', () => quitar(p));
+        acc.append(e, b);
+      }
       li.append(retrato(p), cuerpo, acc);
       ul.append(li);
     }
@@ -114,10 +118,12 @@ function montarGaleria(sec: HTMLElement, estado: { lista: Ponente[] }, recargar:
         { label: 'Aprobado para la web', valor: p.publicar ? 'Sí' : 'No' },
         { label: 'Notas internas', valor: p.notas, tipo: 'largo' },
       ],
-      acciones: [
-        { texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(p) },
-        { texto: 'Editar', alPulsar: () => abrir(p) },
-      ],
+      acciones: obtenerSesionActual()?.esAdmin
+        ? [
+            { texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(p) },
+            { texto: 'Editar', alPulsar: () => abrir(p) },
+          ]
+        : [],
     });
   }
 
@@ -191,7 +197,11 @@ function montarGaleria(sec: HTMLElement, estado: { lista: Ponente[] }, recargar:
     a.click(); URL.revokeObjectURL(a.href);
   }
 
-  document.querySelector('[data-abrir="cajon-ponentes"]')?.addEventListener('click', () => abrir(null));
+  const btnNuevo = document.querySelector<HTMLElement>('[data-abrir="cajon-ponentes"]');
+  if (btnNuevo) {
+    if (!obtenerSesionActual()?.esAdmin) btnNuevo.hidden = true;
+    else btnNuevo.addEventListener('click', () => abrir(null));
+  }
   buscar.addEventListener('input', pintar);
   fPart?.addEventListener('change', pintar);
   sec.querySelector('[data-exportar]')?.addEventListener('click', exportar);

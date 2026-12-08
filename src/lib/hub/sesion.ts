@@ -1,19 +1,22 @@
-// Sesión del Hub: avisa a cada página cuando hay una cuenta con acceso.
-// Fase 1: la misma cuenta del panel anterior (ver src/lib/admin.ts).
-// Fase 2: Google Sign-In + lista blanca `miembros/{uid}` con rol (docs/07-event-hub.md).
-import { alCambiarSesion } from '../admin';
+// Sesión del Hub: avisa a cada página cuando hay una cuenta con acceso activo (Superadmin, Admin o Marketing).
+import { alCambiarSesion, obtenerSesionActual, type SesionHub } from '../admin';
 import type { User } from 'firebase/auth';
 
-let actual: User | null = null;
-const suscritos: ((u: User) => void)[] = [];
+export type { SesionHub };
 
-alCambiarSesion((u) => {
+let actual: User | null = null;
+let sesionActual: SesionHub | null = null;
+const suscritos: ((u: User, sesion: SesionHub) => void)[] = [];
+
+alCambiarSesion((u, sesion) => {
   actual = u;
-  if (u) suscritos.forEach((f) => f(u));
+  sesionActual = sesion;
+  if (u && sesion) suscritos.forEach((f) => f(u, sesion));
 });
 
-/** Ejecuta `cb` cuando haya sesión (de inmediato si ya la hay). */
-export function enSesion(cb: (u: User) => void) {
+/** Ejecuta `cb` cuando haya sesión activa en el Hub (de inmediato si ya la hay). */
+export function enSesion(cb: (u: User, sesion: SesionHub) => void) {
   suscritos.push(cb);
-  if (actual) cb(actual);
+  const s = sesionActual ?? obtenerSesionActual();
+  if (actual && s) cb(actual, s);
 }

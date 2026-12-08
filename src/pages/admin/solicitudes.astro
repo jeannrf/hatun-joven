@@ -1,0 +1,65 @@
+---
+// Bandeja de Aprobaciones (/admin/solicitudes):
+// El Administrador revisa, aprueba o rechaza las solicitudes de edición enviadas por Inscritos y Aliados.
+import Hub from '../../layouts/Hub.astro';
+---
+<Hub titulo="Aprobaciones de cambios" activo="solicitudes" migas={['Evento', 'Aprobaciones']} soloAdmin>
+  <header class="hb-cab">
+    <div>
+      <h1 class="d">Aprobaciones de cambios</h1>
+      <p>Solicitudes enviadas por Inscritos y Aliados para editar sus datos. Al aprobar una solicitud, la información se actualiza en la base de datos y queda visible para Marketing.</p>
+    </div>
+  </header>
+
+  <dl class="hb-kpis" style="--cols:4" aria-label="Indicadores de solicitudes">
+    <div class="hb-kpi hb-kpi--vivo"><dt>Pendientes</dt><dd class="hb-kpi__v" id="sol-kpi-pend">0</dd><dd class="hb-kpi__d">esperando revisión</dd></div>
+    <div class="hb-kpi hb-kpi--vivo"><dt>De inscritos</dt><dd class="hb-kpi__v" id="sol-kpi-ins">0</dd><dd class="hb-kpi__d">pendientes</dd></div>
+    <div class="hb-kpi hb-kpi--vivo"><dt>De aliados</dt><dd class="hb-kpi__v" id="sol-kpi-ali">0</dd><dd class="hb-kpi__d">pendientes</dd></div>
+    <div class="hb-kpi hb-kpi--vivo"><dt>Resueltas</dt><dd class="hb-kpi__v" id="sol-kpi-res">0</dd><dd class="hb-kpi__d">aprobadas o rechazadas</dd></div>
+  </dl>
+
+  <section class="hb-datos" aria-label="Solicitudes de cambio">
+    <section class="hb-tabla" id="tabla-solicitudes">
+      <div class="hb-barra">
+        <label class="hb-buscar">
+          <span class="sr-only">Buscar</span>
+          <input type="search" id="sol-buscar" placeholder="Buscar por nombre, correo o resumen…" />
+        </label>
+        <label class="hb-filtro">
+          <span class="sr-only">Estado</span>
+          <select id="sol-f-estado">
+            <option value="pendiente">Estado: Pendientes</option>
+            <option value="">Estado: Todas</option>
+            <option value="aprobado">Estado: Aprobadas</option>
+            <option value="rechazado">Estado: Rechazadas</option>
+          </select>
+        </label>
+        <label class="hb-filtro">
+          <span class="sr-only">Capa</span>
+          <select id="sol-f-tipo">
+            <option value="">Capa: Todas</option>
+            <option value="inscrito">Inscritos</option>
+            <option value="aliado">Aliados</option>
+          </select>
+        </label>
+        <span class="hb-barra__sep"></span>
+        <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="sol-recargar">Actualizar</button>
+      </div>
+
+      <p class="hb-tabla__estado" id="sol-estado" role="status">Cargando solicitudes…</p>
+      <div class="hb-sol-lista" id="sol-lista" aria-live="polite"></div>
+    </section>
+  </section>
+</Hub>
+
+<script>
+  import { enSesion } from '../../lib/hub/sesion';
+  import { montarSolicitudes } from '../../lib/hub/solicitudes';
+  let montado = false;
+  enSesion((_u, sesion) => {
+    if (!montado && sesion.esAdmin) {
+      montado = true;
+      montarSolicitudes();
+    }
+  });
+</script>

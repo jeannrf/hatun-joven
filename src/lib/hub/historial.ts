@@ -4,8 +4,31 @@ import { listarHistorial, type Movimiento } from '../admin';
 import { modulos } from '../../content/hub';
 import { toast } from './ui';
 
-const ACCION: Record<string, string> = { crear: 'Creó', editar: 'Editó', borrar: 'Borró', entrar: 'Inició sesión' };
-const SECCION: Record<string, string> = { ponentes: 'Ponentes', inscripciones: 'Participantes', aliados: 'Postulaciones', hub: 'Acceso al Hub' };
+const ACCION: Record<string, string> = {
+  crear: 'Creó',
+  editar: 'Editó',
+  publicar: 'Publicó en web',
+  aprobar: 'Aprobó cambio',
+  rechazar: 'Rechazó cambio',
+  sincronizar: 'Sincronizó KPIs',
+  borrar: 'Borró',
+  entrar: 'Inició sesión',
+};
+const SECCION: Record<string, string> = {
+  cms: 'Contenido web (CMS)',
+  solicitudes_cambio: 'Solicitudes de cambio',
+  usuarios: 'Usuarios y roles',
+  metricas_publicas: 'Métricas públicas',
+  ponentes: 'Ponentes',
+  inscripciones: 'Participantes',
+  participantes: 'Perfil inscrito',
+  aliados: 'Postulaciones',
+  organizaciones: 'Organizaciones',
+  sponsors: 'Sponsors',
+  ingresos: 'Ingresos',
+  gastos: 'Gastos',
+  hub: 'Acceso al Hub',
+};
 
 // Nombre legible de cada campo, tomado de los formularios de src/content/hub.ts.
 const etiquetas: Record<string, string> = Object.fromEntries(

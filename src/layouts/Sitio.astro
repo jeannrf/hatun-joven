@@ -23,6 +23,14 @@ const { title, description, ld = false, precarga = false, indexar = true } = Ast
   <Chat />
 </Base>
 
+<script>
+  // Import dinámico: Firebase (~54 KB comprimido) se descarga cuando la página ya está libre,
+  // no junto con la carga inicial. Pesa en celulares con señal débil.
+  const iniciar = () => { import('../lib/cms-publico').then((m) => m.hidratarCmsPublico()).catch(console.error); };
+  if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1500 });
+  else setTimeout(iniciar, 200);
+</script>
+
 <style>
   /* En páginas cortas el pie queda pegado al fondo de la pantalla. */
   .sitio { min-height: 100dvh; display: flex; flex-direction: column; }

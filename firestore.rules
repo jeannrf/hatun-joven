@@ -1,69 +1,78 @@
 rules_version = '2';
 
 // ===============================================================
-// Modelo de datos asumido (Hatun Joven)
+// Modelo de datos asumido (Hatun Joven — Arquitectura de 4 capas)
 // ===============================================================
 //
-// Colección: participantes/{uid}
-//   - Perfil de cada asistente con cuenta de Google (lectura y escritura solo por su dueño; lectura por /admin; sin borrado).
-//   - Campos:
-//     * nombres: string (1..80)
-//     * apellidoPaterno: string (1..60)
-//     * apellidoMaterno: string (1..60)
-//     * edad: int (1..120)
-//     * colegio: string (1..120)
-//     * celular: string (9 dígitos, formato ^9[0-9]{8}$)
-//     * correo: string (== request.auth.token.email)
-//     * consentimiento: bool (siempre true)
-//     * actualizado: timestamp (request.time)
+// 1. Colección: usuarios/{correo}
+//    - ID del documento: correo electrónico en minúsculas (`correo == correoAuth()`).
+//    - Roles soportados: 'superadmin' | 'admin' | 'marketing' | 'aliado' | 'inscrito'.
+//    - Bootstrap Superadmin: `admin@hatun-joven.web.app` siempre es Superadmin aunque no exista su doc.
+//    - Campos:
+//      * correo: string (requerido, minúsculas, formato correo <= 120, igual al ID) — inmutable
+//      * nombre: string (requerido, 1..120)
+//      * rol: string (requerido, enum de 5 roles)
+//      * activo: bool (requerido)
+//      * aliadoId: string | null (opcional, <= 100)
+//      * categoriaAliado: string | null (opcional, <= 60)
+//      * inscripcionId: string | null (opcional, <= 120)
+//      * uid: string | null (opcional, <= 128)
+//      * actualizado: timestamp (requerido, == request.time)
+//      * cambio: string | null (opcional, <= 100, ID de entrada en `historial`)
 //
-// Colección: inscripciones/{id}
-//   - Inscripción al evento (pública directa o con cuenta de Google como {eventoId}_{uid}; sin edición; lectura por su dueño o /admin; borrado solo por /admin con trazabilidad en `historial`).
-//   - Campos:
-//     * nombres, apellidoPaterno, apellidoMaterno, edad, colegio, celular, consentimiento (mismos límites que `participantes`)
-//     * correo: string (== request.auth.token.email, solo en inscripción con cuenta)
-//     * uid: string (== request.auth.uid, solo en inscripción con cuenta) — inmutable
-//     * eventoId: string (actualmente 'hj-2027', solo en inscripción con cuenta) — inmutable
-//     * compartirAliados: bool (opcional, default false)
-//     * autorizacionAdulto: bool (opcional, default false; requerido en formulario para menores de 14)
-//     * creado: timestamp (request.time) — inmutable
+// 2. Colección: participantes/{uid}
+//    - Perfil de inscrito autenticado (lectura por dueño o Hub; creación solo por inscrito activo;
+//      actualización SOLO por Admin con trazabilidad en `historial`, tras aprobar `solicitudes_cambio`; sin borrado).
+//    - Campos:
+//      * nombres (1..80), apellidoPaterno (1..60), apellidoMaterno (1..60), edad (int 1..120),
+//        colegio (1..120), celular (^9[0-9]{8}$), correo (inmutable en update), consentimiento (true),
+//        actualizado (request.time), cambio (opcional en create, requerido en update por Admin).
 //
-// Colección: aliados/{id}
-//   - Postulación pública de aliados con esquema escalable por categoría y flujo editorial en /admin.
-//   - Campos en creación (público):
-//     * categoria: string (enum de 5 categorías) — inmutable
-//     * nombre_contacto: string (1..120) — inmutable
-//     * email: string (1..120, formato correo válido) — inmutable
-//     * telefono: string (1..25) — inmutable
-//     * vinculo_jauja: string | null (enum de 4 vínculos o null) — inmutable
-//     * detalles_categoria: map (<= 10 claves; campos validados según categoría) — inmutable
-//     * autorizacion_publicacion: bool (siempre true) — inmutable
-//     * estado: string (en creación siempre 'pendiente')
-//     * created_at: timestamp (request.time) — inmutable
-//     * creado: timestamp (request.time) — inmutable
-//   - Campos editables en /admin (en línea, acoplados a `historial` en el mismo batch):
-//     * estado: string ('pendiente' | 'en_revision' | 'aprobado' | 'publicado' | 'rechazado')
-//     * actualizado: timestamp (request.time)
-//     * cambio: string (1..100, ID de entrada nueva en `historial`)
+// 3. Colección: inscripciones/{id}
+//    - Inscripción al evento (creación pública directa sin login o autenticada como `hj-2027_{uid}`).
+//    - Lectura por Hub o por el propio inscrito (por `uid` o por `correo`); actualización y borrado SOLO por Admin
+//      con trazabilidad en `historial`. Campos `creado`, `uid`, `correo` y `eventoId` son inmutables.
 //
-// Colección: ponentes/{id}
-//   - Data room del Event Hub (solo lectura y escritura desde /admin con trazabilidad en `historial`).
+// 4. Colección: aliados/{id}
+//    - Postulación pública de aliados en 5 categorías (`esAliadoValido` intacto para el formulario web).
+//    - Lectura por Hub (Admin y Marketing activo) o por el propio Aliado activo si su estado es 'aprobado' o 'publicado'.
+//    - Actualización y borrado SOLO por Admin con trazabilidad en `historial` (`categoria`, `email`, `creado`,
+//      `created_at` y `autorizacion_publicacion` inmutables).
 //
-// Colección: historial/{id}
-//   - Bitácora inmutable de auditoría de /admin (solo creación y lectura por /admin; sin edición ni borrado).
+// 5. Colección: solicitudes_cambio/{id}
+//    - Solicitudes de edición enviadas por Inscritos activos o Aliados activos aprobados/publicados.
+//    - Resolución ('aprobado' | 'rechazado') SOLO por Admin con trazabilidad en `historial`; sin borrado.
+//
+// 6. Colección: metricas_publicas/{eventoId}
+//    - KPIs agregados y anonimizados del evento (cero PII) para el portal de Aliados y el Hub.
+//    - Lectura por Hub o Aliado activo; escritura SOLO por Admin con trazabilidad en `historial`; sin borrado.
+//
+// 7. Colecciones CMS y alertas internas:
+//    - cms_borrador/{eventoId}: lectura y escritura por Hub (Admin y Marketing activo) con `historial`.
+//    - cms_publicado/{eventoId}: lectura pública (`true`, cero PII); publicación por Hub acoplada en el mismo batch
+//      TANTO a una entrada nueva en `historial` COMO a una alerta nueva en `notificaciones_admin`.
+//    - notificaciones_admin/{id}: creación por Hub; lectura y marcado de lectura SOLO por Admin; sin borrado.
+//
+// 8. Colecciones Data Room del Event Hub:
+//    - ponentes/{id}, organizaciones/{id}, sponsors/{id}: lectura por Hub; escritura/borrado SOLO por Admin con `historial`.
+//    - ingresos/{id}, gastos/{id}: lectura por Hub; creación/edición SOLO por Admin con `historial`; sin borrado (solo 'Anulado').
+//
+// 9. Colección: historial/{id}
+//    - Bitácora inmutable de auditoría: lectura SOLO por Admin; creación por Hub acoplada atómicamente a la operación;
+//      jamás se edita ni se borra.
 // ===============================================================
 
-// La web solo puede CREAR registros válidos. Solo la cuenta del panel /admin puede leerlos,
-// borrarlos y actualizar el estado editorial de aliados (así como gestionar ponentes).
-// Asistentes: entran con Google; cada uno lee y escribe solo su perfil (`participantes/{uid}`)
-// y lee solo su inscripción (`inscripciones/{eventoId}_{uid}`).
-// Trazabilidad: todo cambio hecho desde /admin debe crear, en el mismo batch, su entrada en
-// `historial`. Sin esa entrada el cambio se rechaza, y el historial no se edita ni se borra.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Funciones auxiliares de validación y tipos
+    // ===============================================================
+
     function texto(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
     function textoOpcional(v, max) { return v == null || (v is string && v.size() <= max); }
+    function booleanoOpcional(v) { return v == null || v is bool; }
+    function numeroOpcionalNoNegativo(v) { return v == null || (v is number && v >= 0); }
     function celularPeru(v) { return v is string && v.matches('^9[0-9]{8}$'); }
     function correoValido(v) { return texto(v, 120) && v.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$'); }
     function urlValida(v, max) { return texto(v, max) && v.lower().matches('^https?://.+'); }
@@ -71,27 +80,92 @@ service cloud.firestore {
     function listaOpcional(m, k, permitidos, max) {
       return !(k in m) || m[k] == null || (m[k] is list && m[k].size() <= max && m[k].hasOnly(permitidos));
     }
-    // Panel /admin: solo la cuenta del equipo puede leer, moderar y borrar registros.
-    function esAdmin() {
-      return request.auth != null
-        && 'email' in request.auth.token
-        && request.auth.token.email == 'admin@hatun-joven.web.app';
+    function bloqueCmsOpcional(v) {
+      return v == null || (v is map && v.size() <= 40) || (v is list && v.size() <= 100);
     }
-    // Asistente autenticado con Google (cualquier cuenta válida distinta de /admin).
-    function esAsistente() {
+
+    // ===============================================================
+    // Identidad, RBAC de 4 capas y trazabilidad en `historial`
+    // ===============================================================
+
+    // Identidad por correo: solo cuenta si el correo está VERIFICADO. Sin esto, cualquiera podría
+    // crear una cuenta con contraseña usando el correo de otra persona (p. ej. un Admin invitado que
+    // aún no entra, o un inscrito) y heredar sus permisos o leer sus datos. Google ya da el correo
+    // verificado; con contraseña, el portal envía el enlace de verificación al crear la cuenta.
+    // Excepción: la cuenta compartida del panel, que ya existe y nadie más puede registrar.
+    function tieneCorreo() {
       return request.auth != null
         && 'email' in request.auth.token
         && request.auth.token.email is string
-        && request.auth.token.email != 'admin@hatun-joven.web.app';
+        && (request.auth.token.get('email_verified', false) == true
+            || request.auth.token.email.lower() == 'admin@hatun-joven.web.app');
     }
-    function ruta(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
-    // Un borrado solo pasa si en el mismo batch se crea historial/borrar_<col>_<id>.
+    function correoAuth() {
+      return request.auth.token.email.lower();
+    }
+    function ruta(col, id) {
+      return /databases/$(database)/documents/$(col)/$(id);
+    }
+    function rutaUsuario(c) {
+      return /databases/$(database)/documents/usuarios/$(c);
+    }
+    function tieneUsuario() {
+      return tieneCorreo() && exists(rutaUsuario(correoAuth()));
+    }
+    function miUsuario() {
+      return get(rutaUsuario(correoAuth())).data;
+    }
+
+    // Bootstrap Superadmin: `admin@hatun-joven.web.app` siempre es Superadmin aunque no exista su documento.
+    function esSuperAdmin() {
+      return tieneCorreo() && (
+        correoAuth() == 'admin@hatun-joven.web.app'
+        || (tieneUsuario() && miUsuario().get('activo', false) == true && miUsuario().get('rol', '') == 'superadmin')
+      );
+    }
+    function esAdmin() {
+      return esSuperAdmin()
+        || (tieneUsuario() && miUsuario().get('activo', false) == true && miUsuario().get('rol', '') == 'admin');
+    }
+    function esMarketing() {
+      return tieneUsuario() && miUsuario().get('activo', false) == true && miUsuario().get('rol', '') == 'marketing';
+    }
+    // Acceso de lectura al Event Hub y edición del CMS (Admin tiene todos los permisos de Marketing, nunca al revés).
+    function esHub() {
+      return esAdmin() || esMarketing();
+    }
+    function esAliadoActivo() {
+      return tieneUsuario()
+        && miUsuario().get('activo', false) == true
+        && miUsuario().get('rol', '') == 'aliado'
+        && miUsuario().get('aliadoId', null) is string
+        && miUsuario().aliadoId.size() > 0;
+    }
+    function esInscritoActivo() {
+      return tieneCorreo()
+        && correoAuth() != 'admin@hatun-joven.web.app'
+        && (!tieneUsuario() || (miUsuario().get('activo', false) == true && miUsuario().get('rol', '') == 'inscrito'));
+    }
+
+    // Exige que en el mismo batch se cree una entrada nueva en `historial/{c}`.
+    function conHistorialNuevo(c) {
+      return c is string
+        && c.size() > 0
+        && c.size() <= 100
+        && !exists(ruta('historial', c))
+        && existsAfter(ruta('historial', c));
+    }
+    // Un borrado solo pasa si en el mismo batch se crea `historial/borrar_<col>_<id>`.
     function borradoConHistorial(col, id) {
       let h = ruta('historial', 'borrar_' + col + '_' + id);
       return !exists(h) && existsAfter(h);
     }
 
-    // Datos personales comunes al perfil y a la inscripción.
+    // ===============================================================
+    // Validadores de dominio reutilizables (create y update)
+    // ===============================================================
+
+    // Datos personales comunes al perfil y a la inscripción autenticada.
     function datosPersona(d) {
       return texto(d.nombres, 80)
         && texto(d.apellidoPaterno, 60)
@@ -99,8 +173,48 @@ service cloud.firestore {
         && d.edad is int && d.edad >= 1 && d.edad <= 120
         && texto(d.colegio, 120)
         && celularPeru(d.celular)
-        && d.correo == request.auth.token.email
+        && tieneCorreo()
+        && d.correo is string
+        && correoValido(d.correo)
+        && d.correo.lower() == correoAuth()
         && d.consentimiento == true;
+    }
+
+    // Validador de dominio para `usuarios/{correo}`.
+    function tieneCamposUsuarioValidos(correo, d) {
+      return d.keys().hasOnly([
+            'correo', 'nombre', 'rol', 'activo', 'aliadoId',
+            'categoriaAliado', 'inscripcionId', 'uid', 'actualizado', 'cambio'])
+        && d.keys().hasAll(['correo', 'nombre', 'rol', 'activo', 'actualizado'])
+        && correo == correo.lower()
+        && d.correo is string
+        && d.correo == correo
+        && correoValido(d.correo)
+        && texto(d.nombre, 120)
+        && d.rol in ['superadmin', 'admin', 'marketing', 'aliado', 'inscrito']
+        && d.activo is bool
+        && textoOpcional(d.get('aliadoId', null), 100)
+        && textoOpcional(d.get('categoriaAliado', null), 60)
+        && textoOpcional(d.get('inscripcionId', null), 120)
+        && textoOpcional(d.get('uid', null), 128)
+        && textoOpcional(d.get('cambio', null), 100)
+        && d.actualizado == request.time;
+    }
+
+    // Validador base de campos personales de `participantes/{uid}`.
+    function esParticipanteBaseValido(d) {
+      return d.keys().hasAll([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad',
+            'colegio', 'celular', 'correo', 'consentimiento', 'actualizado'])
+        && texto(d.nombres, 80)
+        && texto(d.apellidoPaterno, 60)
+        && texto(d.apellidoMaterno, 60)
+        && d.edad is int && d.edad >= 1 && d.edad <= 120
+        && texto(d.colegio, 120)
+        && celularPeru(d.celular)
+        && correoValido(d.correo)
+        && d.consentimiento == true
+        && d.actualizado == request.time;
     }
 
     // Validación por categoría del mapa `detalles_categoria` de una postulación de aliado.
@@ -161,7 +275,7 @@ service cloud.firestore {
         );
     }
 
-    // Validador de dominio para creación pública de aliados.
+    // Validador de dominio para creación pública de aliados (formulario web intacto).
     function esAliadoValido(d) {
       return d.keys().hasOnly([
             'categoria', 'nombre_contacto', 'email', 'telefono', 'vinculo_jauja',
@@ -187,39 +301,153 @@ service cloud.firestore {
         && d.creado == request.time;
     }
 
-    // Validador de dominio para cambio de estado editorial de aliados desde /admin.
-    // Solo permite tocar `estado`, `actualizado` y `cambio` (todos los demás campos son inmutables).
-    function esCambioEstadoAliadoValido() {
+    // Validador de dominio para edición de aliados por Admin (cambio de estado, portalHabilitado o aprobación de cambios).
+    function esActualizacionAliadoValida() {
       let d = request.resource.data;
-      return d.diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado', 'cambio'])
-        && d.keys().hasAll(['estado', 'actualizado', 'cambio'])
+      return d.keys().hasOnly([
+            'categoria', 'nombre_contacto', 'email', 'telefono', 'vinculo_jauja',
+            'detalles_categoria', 'autorizacion_publicacion', 'estado', 'portalHabilitado',
+            'created_at', 'creado', 'actualizado', 'cambio'])
+        && d.keys().hasAll([
+            'categoria', 'nombre_contacto', 'email', 'telefono',
+            'detalles_categoria', 'autorizacion_publicacion', 'estado', 'creado', 'actualizado', 'cambio'])
+        && d.categoria == resource.data.categoria
+        && d.email == resource.data.email
+        && d.creado == resource.data.creado
+        && d.get('created_at', null) == resource.data.get('created_at', null)
+        && d.autorizacion_publicacion == resource.data.autorizacion_publicacion
         && d.estado in ['pendiente', 'en_revision', 'aprobado', 'publicado', 'rechazado']
+        && texto(d.nombre_contacto, 120)
+        && texto(d.telefono, 25)
+        && (d.get('vinculo_jauja', null) == null
+            || d.get('vinculo_jauja', null) in [
+              'Vivo en Jauja', 'Soy de Jauja y vivo fuera',
+              'Tengo raíces jaujinas', 'Aliado externo'])
+        && detallesAliadoValidos(d.categoria, d.detalles_categoria)
+        && booleanoOpcional(d.get('portalHabilitado', null))
         && d.actualizado == request.time
-        // `cambio` = id de la entrada de historial creada en este mismo batch.
-        && texto(d.cambio, 100)
-        && !exists(ruta('historial', d.cambio))
-        && existsAfter(ruta('historial', d.cambio));
+        && conHistorialNuevo(d.get('cambio', null));
     }
-    // Perfil del asistente: solo su dueño lo lee y lo escribe; el equipo lo lee desde /admin.
+
+    // Validador base para `solicitudes_cambio/{id}`.
+    function esSolicitudCambioValida(d) {
+      return d.keys().hasOnly([
+            'tipo', 'eventoId', 'registroId', 'inscripcionId', 'categoria',
+            'solicitanteUid', 'solicitanteCorreo', 'solicitanteNombre',
+            'datosActuales', 'datosPropuestos', 'resumen', 'estado',
+            'creado', 'resuelto', 'resueltoPor', 'comentarioAdmin', 'cambio'])
+        && d.keys().hasAll([
+            'tipo', 'eventoId', 'registroId', 'solicitanteUid', 'solicitanteCorreo',
+            'solicitanteNombre', 'datosActuales', 'datosPropuestos', 'resumen', 'estado', 'creado'])
+        && d.tipo in ['inscrito', 'aliado']
+        && d.eventoId == 'hj-2027'
+        && texto(d.registroId, 120)
+        && textoOpcional(d.get('inscripcionId', null), 120)
+        && textoOpcional(d.get('categoria', null), 60)
+        && texto(d.solicitanteUid, 128)
+        && correoValido(d.solicitanteCorreo)
+        && texto(d.solicitanteNombre, 140)
+        && d.datosActuales is map && d.datosActuales.size() <= 15
+        && d.datosPropuestos is map && d.datosPropuestos.size() > 0 && d.datosPropuestos.size() <= 15
+        && texto(d.resumen, 300)
+        && d.estado in ['pendiente', 'aprobado', 'rechazado']
+        && d.creado is timestamp
+        && (d.get('resuelto', null) == null || d.resuelto is timestamp)
+        && textoOpcional(d.get('resueltoPor', null), 120)
+        && textoOpcional(d.get('comentarioAdmin', null), 500)
+        && textoOpcional(d.get('cambio', null), 100);
+    }
+
+    // ===============================================================
+    // 1. Usuarios y control de roles (`usuarios/{correo}`)
+    // ===============================================================
+    match /usuarios/{correo} {
+      allow read: if esHub() || (tieneCorreo() && correoAuth() == correo);
+
+      allow create: if (
+          // 1. Autoregistro inicial de un nuevo inscrito (nunca puede asignarse otro rol).
+          tieneCorreo()
+          && correoAuth() == correo
+          && correo != 'admin@hatun-joven.web.app'
+          && !exists(rutaUsuario(correo))
+          && request.resource.data.rol == 'inscrito'
+          && request.resource.data.activo == true
+          && (request.resource.data.get('uid', null) == null || request.resource.data.uid == request.auth.uid)
+          && (request.resource.data.get('aliadoId', null) == null || request.resource.data.get('aliadoId', '') == '')
+          && tieneCamposUsuarioValidos(correo, request.resource.data)
+        ) || (
+          // 2. Alta desde el Hub por Superadmin (cualquier rol) o Admin (solo marketing, aliado o inscrito).
+          tieneCamposUsuarioValidos(correo, request.resource.data)
+          && conHistorialNuevo(request.resource.data.get('cambio', null))
+          && (correo != 'admin@hatun-joven.web.app'
+              || (request.resource.data.rol == 'superadmin' && request.resource.data.activo == true))
+          && (esSuperAdmin()
+              || (esAdmin() && request.resource.data.rol in ['marketing', 'aliado', 'inscrito']))
+        );
+
+      allow update: if (
+          // 1. El propio usuario activo sincroniza su `uid` o `nombre` sin tocar rol, estado ni vínculos.
+          tieneCorreo()
+          && correoAuth() == correo
+          && (resource.data.get('activo', false) == true || correo == 'admin@hatun-joven.web.app')
+          && tieneCamposUsuarioValidos(correo, request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'nombre', 'actualizado'])
+          && request.resource.data.get('uid', null) == request.auth.uid
+        ) || (
+          // 2. Superadmin o Admin gestionan permisos, activación y vínculos con trazabilidad en `historial`.
+          tieneCamposUsuarioValidos(correo, request.resource.data)
+          && conHistorialNuevo(request.resource.data.get('cambio', null))
+          && (correo != 'admin@hatun-joven.web.app'
+              || (request.resource.data.rol == 'superadmin' && request.resource.data.activo == true))
+          && (esSuperAdmin()
+              || (esAdmin()
+                  && resource.data.rol in ['marketing', 'aliado', 'inscrito']
+                  && request.resource.data.rol in ['marketing', 'aliado', 'inscrito']))
+        );
+
+      allow delete: if esSuperAdmin()
+        && correo != 'admin@hatun-joven.web.app'
+        && borradoConHistorial('usuarios', correo);
+    }
+
+    // ===============================================================
+    // 2. Perfil de inscritos (`participantes/{uid}`)
+    // ===============================================================
     match /participantes/{uid} {
-      allow read: if esAdmin() || (esAsistente() && request.auth.uid == uid);
-      allow create, update: if esAsistente() && request.auth.uid == uid
+      allow read: if esHub() || (request.auth != null && request.auth.uid == uid);
+
+      // El inscrito crea su perfil inicial; cualquier cambio posterior pasa por `solicitudes_cambio`.
+      allow create: if esInscritoActivo()
+        && request.auth.uid == uid
         && request.resource.data.keys().hasOnly([
             'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
             'consentimiento', 'actualizado'])
-        && datosPersona(request.resource.data)
-        && request.resource.data.actualizado == request.time;
+        && esParticipanteBaseValido(request.resource.data)
+        && datosPersona(request.resource.data);
+
+      // Solo un Admin actualiza el perfil (al aprobar una solicitud de cambio), dejando rastro en `historial`.
+      allow update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
+            'consentimiento', 'actualizado', 'cambio'])
+        && esParticipanteBaseValido(request.resource.data)
+        && request.resource.data.correo == resource.data.correo
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+
       allow delete: if false;
     }
 
-    // RF-04: inscripción al evento (pública directa o con cuenta desde /cuenta). No se edita.
-    // Se acepta cualquier edad; el equipo filtra en /admin (rango objetivo: 14 a 20).
+    // ===============================================================
+    // 3. Inscripciones al evento (`inscripciones/{id}`)
+    // ===============================================================
     match /inscripciones/{id} {
       allow create: if (
           // 1. Inscripción pública directa (sin login con Google).
           request.resource.data.keys().hasOnly([
               'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
               'compartirAliados', 'autorizacionAdulto', 'creado'])
+          && request.resource.data.keys().hasAll([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento', 'creado'])
           && texto(request.resource.data.nombres, 80)
           && texto(request.resource.data.apellidoPaterno, 60)
           && texto(request.resource.data.apellidoMaterno, 60)
@@ -228,17 +456,18 @@ service cloud.firestore {
           && texto(request.resource.data.colegio, 120)
           && celularPeru(request.resource.data.celular)
           && request.resource.data.consentimiento == true
-          // Autorización opcional para compartir con aliados (ver /privacidad).
           && request.resource.data.get('compartirAliados', false) is bool
-          // Menores de 14: un adulto responsable sabe que asiste (lo marca el formulario).
           && request.resource.data.get('autorizacionAdulto', false) is bool
           && request.resource.data.creado == request.time
         ) || (
-          // 2. Inscripción autenticada desde /cuenta (una por persona: el id es <evento>_<uid>).
-          esAsistente()
+          // 2. Inscripción autenticada desde /cuenta o modal (una por persona: el id es <evento>_<uid>).
+          esInscritoActivo()
           && request.resource.data.keys().hasOnly([
               'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
               'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado'])
+          && request.resource.data.keys().hasAll([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+              'uid', 'correo', 'eventoId', 'creado'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.eventoId == 'hj-2027'
           && id == request.resource.data.eventoId + '_' + request.auth.uid
@@ -247,36 +476,263 @@ service cloud.firestore {
           && request.resource.data.get('autorizacionAdulto', false) is bool
           && request.resource.data.creado == request.time
         );
-      // Cada asistente ve solo la suya (también en consultas filtradas por uid). Pedir la propia antes de
-      // inscribirse (aún no existe) también se permite: así la web sabe si ya está inscrito.
-      allow read: if esAdmin() || (esAsistente() && (
+
+      allow read: if esHub() || (request.auth != null && (
         (resource == null && id == 'hj-2027_' + request.auth.uid)
-        || (resource != null && resource.data.uid == request.auth.uid)));
+        || (resource != null && 'uid' in resource.data && resource.data.uid == request.auth.uid)
+        || (resource != null && tieneCorreo() && 'correo' in resource.data && (
+              resource.data.correo == correoAuth()
+              || resource.data.correo == request.auth.token.email
+              || (resource.data.correo is string && resource.data.correo.lower() == correoAuth())
+            ))
+      ));
+
+      allow update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+            'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado', 'actualizado', 'cambio'])
+        && request.resource.data.keys().hasAll([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular',
+            'consentimiento', 'creado', 'actualizado', 'cambio'])
+        && request.resource.data.creado == resource.data.creado
+        && request.resource.data.get('uid', null) == resource.data.get('uid', null)
+        && request.resource.data.get('correo', null) == resource.data.get('correo', null)
+        && request.resource.data.get('eventoId', null) == resource.data.get('eventoId', null)
+        && texto(request.resource.data.nombres, 80)
+        && texto(request.resource.data.apellidoPaterno, 60)
+        && texto(request.resource.data.apellidoMaterno, 60)
+        && request.resource.data.edad is int
+        && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
+        && texto(request.resource.data.colegio, 120)
+        && celularPeru(request.resource.data.celular)
+        && request.resource.data.consentimiento == true
+        && booleanoOpcional(request.resource.data.get('compartirAliados', null))
+        && booleanoOpcional(request.resource.data.get('autorizacionAdulto', null))
+        && request.resource.data.actualizado == request.time
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+
       allow delete: if esAdmin() && borradoConHistorial('inscripciones', id);
-      allow update: if false;
     }
 
-    // RF-06: postulación de aliados (5 categorías con detalles dinámicos y estado editorial en /admin).
+    // ===============================================================
+    // 4. Postulaciones y fichas de aliados (`aliados/{id}`)
+    // ===============================================================
     match /aliados/{id} {
       allow create: if esAliadoValido(request.resource.data);
-      allow read: if esAdmin();
-      allow update: if esAdmin() && esCambioEstadoAliadoValido();
+
+      // Hub ve todos; el Aliado activo ve solo su propia ficha cuando está aprobada o publicada.
+      allow read: if esHub()
+        || (esAliadoActivo()
+            && miUsuario().aliadoId == id
+            && resource != null
+            && resource.data.estado in ['aprobado', 'publicado']);
+
+      allow update: if esAdmin() && esActualizacionAliadoValida();
       allow delete: if esAdmin() && borradoConHistorial('aliados', id);
     }
 
-    // Event Hub · Ponentes y dinámicas (data room). Solo la cuenta del panel lee y escribe.
-    function opcional(k, max) { return textoOpcional(request.resource.data.get(k, null), max); }
-    match /ponentes/{id} {
+    // ===============================================================
+    // 5. Solicitudes de cambio (`solicitudes_cambio/{id}`)
+    // ===============================================================
+    match /solicitudes_cambio/{id} {
+      allow create: if request.auth != null
+        && tieneCorreo()
+        && esSolicitudCambioValida(request.resource.data)
+        && request.resource.data.solicitanteUid == request.auth.uid
+        && request.resource.data.solicitanteCorreo == correoAuth()
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.creado == request.time
+        && request.resource.data.get('resuelto', null) == null
+        && (
+          (request.resource.data.tipo == 'inscrito'
+            && esInscritoActivo()
+            && request.resource.data.registroId == request.auth.uid)
+          || (request.resource.data.tipo == 'aliado'
+            && esAliadoActivo()
+            && request.resource.data.registroId == miUsuario().aliadoId
+            && exists(ruta('aliados', request.resource.data.registroId))
+            && get(ruta('aliados', request.resource.data.registroId)).data.estado in ['aprobado', 'publicado'])
+        );
+
+      allow read: if esHub()
+        || (request.auth != null && resource != null && (
+          resource.data.solicitanteUid == request.auth.uid
+          || (tieneCorreo() && (
+                resource.data.solicitanteCorreo == correoAuth()
+                || resource.data.solicitanteCorreo == request.auth.token.email
+              ))
+        ));
+
+      allow update: if esAdmin()
+        && esSolicitudCambioValida(request.resource.data)
+        && resource.data.estado == 'pendiente'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'estado', 'resuelto', 'resueltoPor', 'comentarioAdmin', 'cambio'])
+        && request.resource.data.estado in ['aprobado', 'rechazado']
+        && request.resource.data.resuelto == request.time
+        && request.resource.data.resueltoPor == correoAuth()
+        && textoOpcional(request.resource.data.get('comentarioAdmin', null), 500)
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // 6. Métricas públicas anonimizadas para Aliados (`metricas_publicas/{eventoId}`)
+    // ===============================================================
+    match /metricas_publicas/{eventoId} {
+      allow read: if esHub() || esAliadoActivo();
+
+      allow create, update: if esAdmin()
+        && eventoId == 'hj-2027'
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'totalInscritos', 'inscritosRangoObjetivo', 'compartenConAliados',
+            'inscritosUltimaSemana', 'porEdad', 'inscripcionesPorSemana', 'totalAliados',
+            'aliadosAprobados', 'aliadosPublicados', 'aliadosPorCategoria', 'ponentesConfirmados',
+            'sincronizado', 'sincronizadoPor', 'cambio'])
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'totalInscritos', 'inscritosRangoObjetivo', 'porEdad',
+            'inscripcionesPorSemana', 'aliadosPorCategoria', 'sincronizado', 'sincronizadoPor', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && request.resource.data.totalInscritos is int && request.resource.data.totalInscritos >= 0
+        && request.resource.data.inscritosRangoObjetivo is int && request.resource.data.inscritosRangoObjetivo >= 0
+        && numeroOpcionalNoNegativo(request.resource.data.get('compartenConAliados', null))
+        && numeroOpcionalNoNegativo(request.resource.data.get('inscritosUltimaSemana', null))
+        && numeroOpcionalNoNegativo(request.resource.data.get('totalAliados', null))
+        && numeroOpcionalNoNegativo(request.resource.data.get('aliadosAprobados', null))
+        && numeroOpcionalNoNegativo(request.resource.data.get('aliadosPublicados', null))
+        && numeroOpcionalNoNegativo(request.resource.data.get('ponentesConfirmados', null))
+        && request.resource.data.porEdad is map && request.resource.data.porEdad.size() <= 10
+        && request.resource.data.inscripcionesPorSemana is list && request.resource.data.inscripcionesPorSemana.size() <= 30
+        && request.resource.data.aliadosPorCategoria is map && request.resource.data.aliadosPorCategoria.size() <= 10
+        && request.resource.data.sincronizado == request.time
+        && request.resource.data.sincronizadoPor == correoAuth()
+        && conHistorialNuevo(request.resource.data.cambio);
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // 7. CMS web y notificaciones internas a Administradores
+    // ===============================================================
+    match /cms_borrador/{eventoId} {
+      allow read: if esHub();
+
+      allow create, update: if esHub()
+        && eventoId == 'hj-2027'
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'hero', 'encuentro', 'impacto', 'cronograma', 'preguntas', 'contacto',
+            'sponsorsPublicados', 'ponentesPublicados', 'actualizado', 'actualizadoPor',
+            'actualizadoNombre', 'cambio'])
+        && request.resource.data.keys().hasAll(['eventoId', 'actualizado', 'actualizadoPor', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && bloqueCmsOpcional(request.resource.data.get('hero', null))
+        && bloqueCmsOpcional(request.resource.data.get('encuentro', null))
+        && bloqueCmsOpcional(request.resource.data.get('impacto', null))
+        && bloqueCmsOpcional(request.resource.data.get('cronograma', null))
+        && bloqueCmsOpcional(request.resource.data.get('preguntas', null))
+        && bloqueCmsOpcional(request.resource.data.get('contacto', null))
+        && bloqueCmsOpcional(request.resource.data.get('sponsorsPublicados', null))
+        && bloqueCmsOpcional(request.resource.data.get('ponentesPublicados', null))
+        && request.resource.data.actualizado == request.time
+        && request.resource.data.actualizadoPor == correoAuth()
+        && textoOpcional(request.resource.data.get('actualizadoNombre', null), 120)
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+
+      allow delete: if false;
+    }
+
+    match /cms_publicado/{eventoId} {
+      // Lectura pública para hidratación híbrida de la web y script de sincronización en build (cero PII).
+      allow read: if true;
+
+      // Publicación en web por Admin o Marketing activo: exige crear en el mismo batch
+      // TANTO una entrada nueva en `historial` COMO una alerta nueva en `notificaciones_admin`.
+      allow create, update: if esHub()
+        && eventoId == 'hj-2027'
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'hero', 'encuentro', 'impacto', 'cronograma', 'preguntas', 'contacto',
+            'sponsorsPublicados', 'ponentesPublicados', 'publicado', 'publicadoPor',
+            'publicadoNombre', 'cambio', 'notificacionId'])
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'publicado', 'publicadoPor', 'cambio', 'notificacionId'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && bloqueCmsOpcional(request.resource.data.get('hero', null))
+        && bloqueCmsOpcional(request.resource.data.get('encuentro', null))
+        && bloqueCmsOpcional(request.resource.data.get('impacto', null))
+        && bloqueCmsOpcional(request.resource.data.get('cronograma', null))
+        && bloqueCmsOpcional(request.resource.data.get('preguntas', null))
+        && bloqueCmsOpcional(request.resource.data.get('contacto', null))
+        && bloqueCmsOpcional(request.resource.data.get('sponsorsPublicados', null))
+        && bloqueCmsOpcional(request.resource.data.get('ponentesPublicados', null))
+        && request.resource.data.publicado == request.time
+        && request.resource.data.publicadoPor == correoAuth()
+        && textoOpcional(request.resource.data.get('publicadoNombre', null), 120)
+        && conHistorialNuevo(request.resource.data.get('cambio', null))
+        && request.resource.data.get('notificacionId', null) is string
+        && texto(request.resource.data.notificacionId, 100)
+        && !exists(ruta('notificaciones_admin', request.resource.data.notificacionId))
+        && existsAfter(ruta('notificaciones_admin', request.resource.data.notificacionId));
+
+      allow delete: if false;
+    }
+
+    match /notificaciones_admin/{id} {
+      function esNotificacionBaseValida(d) {
+        return d.keys().hasOnly([
+              'tipo', 'mensaje', 'autorUid', 'autorCorreo', 'autorNombre', 'area',
+              'secciones', 'cambios', 'leida', 'cuando', 'leidaEn', 'leidaPor'])
+          && d.keys().hasAll([
+              'tipo', 'mensaje', 'autorUid', 'autorCorreo', 'autorNombre',
+              'area', 'secciones', 'cambios', 'leida', 'cuando'])
+          && d.tipo in ['publicacion_web', 'sistema']
+          && texto(d.mensaje, 400)
+          && texto(d.autorUid, 128)
+          && correoValido(d.autorCorreo)
+          && texto(d.autorNombre, 120)
+          && texto(d.area, 80)
+          && d.secciones is list && d.secciones.size() >= 1 && d.secciones.size() <= 15
+          && d.cambios is list && d.cambios.size() <= 30
+          && d.leida is bool
+          && d.cuando is timestamp
+          && (d.get('leidaEn', null) == null || d.leidaEn is timestamp)
+          && textoOpcional(d.get('leidaPor', null), 120);
+      }
+
       allow read: if esAdmin();
+
+      allow create: if esHub()
+        && esNotificacionBaseValida(request.resource.data)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.autorCorreo == correoAuth()
+        && request.resource.data.leida == false
+        && request.resource.data.cuando == request.time;
+
+      allow update: if esAdmin()
+        && esNotificacionBaseValida(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leida', 'leidaEn', 'leidaPor'])
+        && request.resource.data.leida is bool
+        && request.resource.data.leidaEn == request.time
+        && request.resource.data.leidaPor == correoAuth();
+
+      allow delete: if false;
+    }
+
+    // ===============================================================
+    // 8. Data Room del Event Hub (`ponentes`, `organizaciones`, `sponsors`, `ingresos`, `gastos`)
+    // ===============================================================
+    function opcional(k, max) { return textoOpcional(request.resource.data.get(k, null), max); }
+
+    match /ponentes/{id} {
+      allow read: if esHub();
       allow delete: if esAdmin() && borradoConHistorial('ponentes', id);
       allow create, update: if esAdmin()
         && request.resource.data.keys().hasOnly([
             'eventoId', 'nombres', 'apellidos', 'cargo', 'organizacion', 'foto', 'linkedin', 'bio',
             'participa', 'tema', 'publicar', 'correo', 'telefono', 'notas', 'actualizado', 'cambio'])
-        // `cambio` = id de la entrada de historial creada en este mismo batch.
-        && request.resource.data.cambio is string
-        && !exists(ruta('historial', request.resource.data.cambio))
-        && existsAfter(ruta('historial', request.resource.data.cambio))
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'nombres', 'apellidos', 'participa', 'publicar', 'actualizado', 'cambio'])
+        && conHistorialNuevo(request.resource.data.get('cambio', null))
         && request.resource.data.eventoId == 'hj-2027'
         && texto(request.resource.data.nombres, 80)
         && texto(request.resource.data.apellidos, 80)
@@ -288,45 +744,168 @@ service cloud.firestore {
         && request.resource.data.actualizado == request.time;
     }
 
-    // Historial del Hub: quién hizo qué, dónde y cuándo. Solo se agrega; nadie edita ni borra.
+    match /organizaciones/{id} {
+      allow read: if esHub();
+      allow delete: if esAdmin() && borradoConHistorial('organizaciones', id);
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'nombre', 'tipo', 'sector', 'web', 'logo',
+            'contacto', 'descripcion', 'notas', 'actualizado', 'cambio'])
+        && request.resource.data.keys().hasAll(['eventoId', 'nombre', 'tipo', 'actualizado', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && texto(request.resource.data.nombre, 140)
+        && request.resource.data.tipo in [
+            'Empresa', 'Institución pública', 'Startup', 'Universidad', 'Organización o comunidad']
+        && opcional('sector', 120)
+        && opcional('web', 500)
+        && opcional('logo', 500)
+        && opcional('contacto', 160)
+        && opcional('descripcion', 2000)
+        && opcional('notas', 2000)
+        && request.resource.data.actualizado == request.time
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+    }
+
+    match /sponsors/{id} {
+      allow read: if esHub();
+      allow delete: if esAdmin() && borradoConHistorial('sponsors', id);
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'organizacionId', 'organizacion', 'postulacion', 'contacto', 'correo',
+            'telefono', 'estado', 'colaboracion', 'comprometido', 'especie', 'valorEspecie',
+            'propuesta', 'notas', 'actualizado', 'cambio'])
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'organizacion', 'estado', 'comprometido', 'actualizado', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && texto(request.resource.data.organizacion, 140)
+        && request.resource.data.estado in ['En conversación', 'Confirmado', 'Pagado', 'Descartado']
+        && (request.resource.data.get('colaboracion', null) == null
+            || request.resource.data.get('colaboracion', '') == ''
+            || request.resource.data.colaboracion in ['Monetario', 'En especie', 'Mixto'])
+        && request.resource.data.comprometido is number && request.resource.data.comprometido >= 0
+        && numeroOpcionalNoNegativo(request.resource.data.get('valorEspecie', null))
+        && opcional('organizacionId', 100)
+        && opcional('postulacion', 100)
+        && opcional('contacto', 140)
+        && opcional('correo', 120)
+        && opcional('telefono', 30)
+        && opcional('especie', 1500)
+        && opcional('propuesta', 500)
+        && opcional('notas', 2000)
+        && request.resource.data.actualizado == request.time
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+    }
+
+    match /ingresos/{id} {
+      allow read: if esHub();
+      // Los movimientos financieros nunca se borran: solo pasan a estado 'Anulado'.
+      allow delete: if false;
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'concepto', 'categoria', 'sponsorId', 'sponsor', 'monto',
+            'fecha', 'estado', 'medio', 'enlace', 'notas', 'actualizado', 'cambio'])
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'concepto', 'categoria', 'monto', 'fecha', 'estado', 'actualizado', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && texto(request.resource.data.concepto, 200)
+        && request.resource.data.categoria in [
+            'Sponsors', 'Inscripciones', 'Donaciones', 'Alianzas', 'Otros ingresos']
+        && request.resource.data.monto is number && request.resource.data.monto >= 0
+        && texto(request.resource.data.fecha, 20)
+        && request.resource.data.estado in ['Comprometido', 'Recibido', 'Anulado']
+        && opcional('sponsorId', 100)
+        && opcional('sponsor', 140)
+        && opcional('medio', 60)
+        && opcional('enlace', 500)
+        && opcional('notas', 2000)
+        && request.resource.data.actualizado == request.time
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+    }
+
+    match /gastos/{id} {
+      allow read: if esHub();
+      // Los movimientos financieros nunca se borran: solo pasan a estado 'Anulado'.
+      allow delete: if false;
+      allow create, update: if esAdmin()
+        && request.resource.data.keys().hasOnly([
+            'eventoId', 'concepto', 'categoria', 'proveedor', 'presupuestado', 'pagado',
+            'fecha', 'estado', 'enlace', 'notas', 'actualizado', 'cambio'])
+        && request.resource.data.keys().hasAll([
+            'eventoId', 'concepto', 'categoria', 'presupuestado', 'pagado',
+            'fecha', 'estado', 'actualizado', 'cambio'])
+        && request.resource.data.eventoId == 'hj-2027'
+        && texto(request.resource.data.concepto, 200)
+        && request.resource.data.categoria in [
+            'Logística', 'Alimentación', 'Transporte', 'Hospedaje', 'Marketing',
+            'Materiales', 'Producción', 'Tecnología', 'Otros gastos']
+        && request.resource.data.presupuestado is number && request.resource.data.presupuestado >= 0
+        && request.resource.data.pagado is number && request.resource.data.pagado >= 0
+        && texto(request.resource.data.fecha, 20)
+        && request.resource.data.estado in ['Presupuestado', 'Pendiente de pago', 'Pagado', 'Anulado']
+        && opcional('proveedor', 140)
+        && opcional('enlace', 500)
+        && opcional('notas', 2000)
+        && request.resource.data.actualizado == request.time
+        && conHistorialNuevo(request.resource.data.get('cambio', null));
+    }
+
+    // ===============================================================
+    // 9. Historial inmutable de auditoría (`historial/{id}`)
+    // ===============================================================
     match /historial/{id} {
       function h() { return request.resource.data; }
       allow read: if esAdmin();
       allow update, delete: if false;
-      allow create: if esAdmin()
+
+      allow create: if esHub()
         && h().keys().hasOnly([
             'accion', 'seccion', 'registroId', 'registro', 'cambios', 'uid', 'correo', 'nombre',
             'ruta', 'dispositivo', 'cuando'])
+        && h().keys().hasAll(['accion', 'seccion', 'registroId', 'cambios', 'uid', 'correo', 'cuando'])
         // Quién y cuándo los pone Firebase: nadie puede firmar por otro ni cambiar la hora.
         && h().uid == request.auth.uid
-        && h().correo == request.auth.token.email
+        && tieneCorreo()
+        && h().correo is string
+        && correoValido(h().correo)
+        && h().correo.lower() == correoAuth()
         && h().cuando == request.time
-        && texto(h().registroId, 100)
-        && textoOpcional(h().registro, 200)
-        && textoOpcional(h().nombre, 120)
-        && textoOpcional(h().ruta, 200)
-        && textoOpcional(h().dispositivo, 120)
+        && texto(h().registroId, 120)
+        && textoOpcional(h().get('registro', null), 200)
+        && textoOpcional(h().get('nombre', null), 120)
+        && textoOpcional(h().get('ruta', null), 200)
+        && textoOpcional(h().get('dispositivo', null), 120)
         && h().cambios is list && h().cambios.size() <= 30
         && (
-          // Inicio de sesión: no toca datos.
+          // 1. Inicio de sesión en el Hub: no toca datos.
           (h().accion == 'entrar' && h().seccion == 'hub' && h().registroId == request.auth.uid)
-          // Alta o edición de ponentes: el registro queda apuntando a esta entrada (no se puede inventar un cambio).
-          || (h().accion in ['crear', 'editar'] && h().seccion == 'ponentes'
-              && getAfter(ruta('ponentes', h().registroId)).data.cambio == id
-              && exists(ruta('ponentes', h().registroId)) == (h().accion == 'editar'))
-          // Edición de estado de aliados: el registro existe y queda apuntando a esta entrada.
-          || (h().accion == 'editar' && h().seccion == 'aliados'
-              && exists(ruta('aliados', h().registroId))
-              && getAfter(ruta('aliados', h().registroId)).data.cambio == id)
-          // Borrado: id fijo y el registro deja de existir en este mismo batch.
-          || (h().accion == 'borrar' && h().seccion in ['ponentes', 'inscripciones', 'aliados']
+          // 2. Creación, edición, aprobación, rechazo o sincronización acoplada al registro destino.
+          || (h().accion in ['crear', 'editar', 'aprobar', 'rechazar', 'sincronizar']
+              && h().seccion in [
+                'ponentes', 'aliados', 'inscripciones', 'participantes', 'organizaciones',
+                'sponsors', 'ingresos', 'gastos', 'usuarios', 'solicitudes_cambio',
+                'metricas_publicas', 'cms_borrador']
+              && existsAfter(ruta(h().seccion, h().registroId))
+              && getAfter(ruta(h().seccion, h().registroId)).data.get('cambio', '') == id)
+          // 2b. Guardado de borrador CMS cuando `seccion == 'cms'`.
+          || (h().accion in ['crear', 'editar', 'sincronizar']
+              && h().seccion == 'cms'
+              && existsAfter(ruta('cms_borrador', h().registroId))
+              && getAfter(ruta('cms_borrador', h().registroId)).data.get('cambio', '') == id)
+          // 2c. Publicación en la página web desde el CMS (`seccion == 'cms'` o `'cms_publicado'`).
+          || (h().accion == 'publicar'
+              && h().seccion in ['cms', 'cms_publicado']
+              && existsAfter(ruta('cms_publicado', h().registroId))
+              && getAfter(ruta('cms_publicado', h().registroId)).data.get('cambio', '') == id)
+          // 3. Borrado con ID determinístico: el registro existe antes y deja de existir en el mismo batch.
+          || (h().accion == 'borrar'
+              && h().seccion in ['ponentes', 'inscripciones', 'aliados', 'organizaciones', 'sponsors', 'usuarios']
               && id == 'borrar_' + h().seccion + '_' + h().registroId
               && exists(ruta(h().seccion, h().registroId))
               && !existsAfter(ruta(h().seccion, h().registroId)))
         );
     }
 
-    // Todo lo demás, cerrado.
+    // Todo lo demás, cerrado por defecto.
     match /{document=**} {
       allow read, write: if false;
     }

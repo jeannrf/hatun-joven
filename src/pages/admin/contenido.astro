@@ -1,18 +1,172 @@
 ---
-// Contenido web (CMS): reservado. Lo construye otro integrante del equipo; aquí solo queda anunciado.
+// Contenido Web (CMS de Marketing y Administración - /admin/contenido):
+// Permite gestionar la publicación de logos de sponsors aprobados, ponentes, cronograma y textos de marketing.
+// Al pulsar «Publicar en la página web», actualiza la web pública y envía notificación al panel de Administradores.
 import Hub from '../../layouts/Hub.astro';
 ---
-<Hub titulo="Contenido" activo="contenido" migas={['Web', 'Contenido']}>
-  <header class="hb-cab">
+<Hub titulo="Contenido web (CMS)" activo="contenido" migas={['Web y Marketing', 'Contenido web']}>
+  <header class="hb-cab hb-cms-cab">
     <div>
-      <h1 class="d">Contenido web</h1>
-      <p>Aquí se editarán los textos, el cronograma y las imágenes de la página pública.</p>
+      <h1 class="d">Contenido web (CMS)</h1>
+      <p>Edita la publicación de logotipos de sponsors, ponentes visibles, cronograma y textos de marketing. Al publicar, la web se actualiza y se notifica automáticamente a Administración.</p>
     </div>
-    <p class="hb-estado-mod">Próximamente</p>
+    <div class="hb-cms-acciones">
+      <p class="hb-cms-estado" id="cms-estado-sync">Cargando contenido…</p>
+      <div class="hb-cms-btns">
+        <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-guardar-borrador" disabled>Guardar borrador</button>
+        <button class="hb-btn hb-btn--p hb-btn--sm" type="button" id="cms-publicar-web" disabled>Publicar en la página web</button>
+      </div>
+    </div>
   </header>
 
-  <section class="hb-pronto-bloque">
-    <h2>Esta sección está en camino</h2>
-    <p>La construye otro miembro del equipo. Cuando esté lista, el programa, los ponentes y los sponsors que registren en el Hub podrán publicarse en la web desde aquí.</p>
+  <div class="hb-cms-diff" id="cms-diff-banner" hidden>
+    <strong>Cambios listos para publicar en:</strong> <span id="cms-diff-lista"></span>
+  </div>
+
+  <div class="hb-tabs" role="tablist" aria-label="Secciones del CMS">
+    <button role="tab" type="button" id="tab-cms-sponsors" aria-controls="panel-cms-sponsors" aria-selected="true">Logos de Sponsors y Aliados</button>
+    <button role="tab" type="button" id="tab-cms-cronograma" aria-controls="panel-cms-cronograma" aria-selected="false">Cronograma</button>
+    <button role="tab" type="button" id="tab-cms-ponentes" aria-controls="panel-cms-ponentes" aria-selected="false">Ponentes en la web</button>
+    <button role="tab" type="button" id="tab-cms-textos" aria-controls="panel-cms-textos" aria-selected="false">Textos y Preguntas</button>
+  </div>
+
+  <!-- 1. Logos de Sponsors y Aliados -->
+  <section id="panel-cms-sponsors" role="tabpanel" aria-labelledby="tab-cms-sponsors" class="hb-cms-panel">
+    <div class="hb-panel">
+      <header class="hb-panel__h">
+        <h3>Publicación de logotipos de Sponsors y Aliados aprobados</h3>
+        <p>Aquí aparecen únicamente los aliados cuya postulación ya fue aprobada por Administración. Activa cuáles se muestran en la página web y ajusta su orden de aparición (los datos privados del aliado solo los edita Administración).</p>
+      </header>
+      <div id="cms-sponsors-lista" class="hb-cms-grid">
+        <p class="hb-vacio hb-vacio--bloque">Cargando aliados aprobados…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Cronograma -->
+  <section id="panel-cms-cronograma" role="tabpanel" aria-labelledby="tab-cms-cronograma" class="hb-cms-panel" hidden>
+    <div class="hb-panel">
+      <header class="hb-panel__h">
+        <h3>Cronograma oficial del encuentro (/evento)</h3>
+        <p>Modifica horarios, nombres de bloques o marca actividades destacadas en Magenta.</p>
+      </header>
+      <div class="hb-campos">
+        <div class="hb-campo">
+          <label for="cms-cro-titulo">Título de la sección</label>
+          <input id="cms-cro-titulo" type="text" maxlength="100" />
+        </div>
+        <div class="hb-campo">
+          <label for="cms-cro-nota">Nota opcional al pie del cronograma</label>
+          <input id="cms-cro-nota" type="text" maxlength="200" placeholder="Ej. Horarios sujetos a confirmación…" />
+        </div>
+      </div>
+
+      <div class="hb-cms-bloques" id="cms-cro-bloques"></div>
+      <div>
+        <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-cro-agregar">+ Agregar bloque horario</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Ponentes en la web -->
+  <section id="panel-cms-ponentes" role="tabpanel" aria-labelledby="tab-cms-ponentes" class="hb-cms-panel" hidden>
+    <div class="hb-panel">
+      <header class="hb-panel__h">
+        <h3>Ponentes y Speakers visibles en la web</h3>
+        <p>Incluye los ponentes marcados como «Aprobado para la web» en Ponentes y los Speakers aprobados en Aliados. Elige quiénes aparecen publicados en la página del evento y su orden.</p>
+      </header>
+      <div id="cms-ponentes-lista" class="hb-cms-grid">
+        <p class="hb-vacio hb-vacio--bloque">Cargando ponentes aprobados…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Textos de Marketing, Impacto y Preguntas Frecuentes -->
+  <section id="panel-cms-textos" role="tabpanel" aria-labelledby="tab-cms-textos" class="hb-cms-panel" hidden>
+    <div class="hb-cms-stack">
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Portada (Hero) y Datos del Encuentro</h3>
+          <p>Textos principales visibles en el inicio y en /evento.</p>
+        </header>
+        <div class="hb-campos">
+          <div class="hb-campo hb-campo--completo">
+            <label for="cms-hero-bajada">Bajada principal del Hero</label>
+            <textarea id="cms-hero-bajada" rows="2" maxlength="240"></textarea>
+          </div>
+          <div class="hb-campo">
+            <label for="cms-evt-titulo">Título del Encuentro</label>
+            <input id="cms-evt-titulo" type="text" maxlength="100" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-evt-horario">Horario visible</label>
+            <input id="cms-evt-horario" type="text" maxlength="60" placeholder="9:00 – 17:00" />
+          </div>
+          <div class="hb-campo hb-campo--completo">
+            <label for="cms-evt-bajada">Descripción corta del Encuentro</label>
+            <textarea id="cms-evt-bajada" rows="2" maxlength="260"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Cifras de Impacto y Canales de Contacto</h3>
+        </header>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-imp-titulo">Título de Impacto</label>
+            <input id="cms-imp-titulo" type="text" maxlength="100" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-cont-correo">Correo público de contacto</label>
+            <input id="cms-cont-correo" type="email" maxlength="120" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-cont-wsp">WhatsApp público (código país + número, ej. 51987654321)</label>
+            <input id="cms-cont-wsp" type="text" maxlength="20" placeholder="51987654321" />
+          </div>
+        </div>
+        <div id="cms-imp-cifras" class="hb-cms-bloques"></div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Preguntas Frecuentes (/preguntas)</h3>
+        </header>
+        <div class="hb-campo">
+          <label for="cms-faq-titulo">Título de Preguntas Frecuentes</label>
+          <input id="cms-faq-titulo" type="text" maxlength="100" />
+        </div>
+        <div id="cms-faq-lista" class="hb-cms-bloques"></div>
+        <div>
+          <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-faq-agregar">+ Agregar pregunta frecuente</button>
+        </div>
+      </div>
+    </div>
   </section>
 </Hub>
+
+<script>
+  import { enSesion } from '../../lib/hub/sesion';
+  import { montarCms } from '../../lib/hub/cms';
+
+  // Pestañas del CMS
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  tabs.forEach((b) =>
+    b.addEventListener('click', () => {
+      tabs.forEach((x) => {
+        x.setAttribute('aria-selected', String(x === b));
+        document.getElementById(x.getAttribute('aria-controls')!)!.hidden = x !== b;
+      });
+    }),
+  );
+
+  let montado = false;
+  enSesion(() => {
+    if (!montado) {
+      montado = true;
+      montarCms();
+    }
+  });
+</script>

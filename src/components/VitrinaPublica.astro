@@ -1,0 +1,235 @@
+---
+// Vitrina pública híbrida (SSG + Hidratación en vivo desde `cms_publicado/hj-2027`):
+// Muestra los Ponentes y/o los Logotipos de Sponsors y Aliados que Marketing haya publicado desde /admin/contenido.
+// Si aún no hay elementos publicados, permanece oculta (`hidden`) sin dejar bloques vacíos.
+import KnitBand from './KnitBand.astro';
+import snapshot from '../content/cms-snapshot.json';
+
+interface Props {
+  mostrar: 'sponsors' | 'ponentes' | 'ambos';
+}
+const { mostrar } = Astro.props;
+
+const sponsors = ((snapshot as any).sponsorsPublicados ?? []).filter((s: any) => s.visible);
+const ponentes = ((snapshot as any).ponentesPublicados ?? []).filter((p: any) => p.visible);
+
+const verPonentes = mostrar === 'ponentes' || mostrar === 'ambos';
+const verSponsors = mostrar === 'sponsors' || mostrar === 'ambos';
+---
+{verPonentes && (
+  <section class="vit-sec" data-vitrina-ponentes hidden={ponentes.length === 0} aria-labelledby="vit-pon-t">
+    <KnitBand motifs={['llama', 'flor', 'venado', 'rombo']} accents={['var(--marfil)', 'var(--verde)', 'var(--amarillo)', 'var(--marfil)']} />
+    <div class="wrap vit-sec__in">
+      <header class="vit-sec__hd">
+        <p><span class="cinta">REFERENTES · <em>JAUJA</em></span></p>
+        <h2 class="vit-sec__t d" id="vit-pon-t">Ponentes y dinámicas</h2>
+      </header>
+      <div class="vit-pon-grid" data-vitrina-ponentes-grid>
+        {ponentes.map((p: any) => (
+          <article class="vit-pon">
+            <div class="vit-pon__foto">
+              {p.fotoUrl ? (
+                <img src={p.fotoUrl} alt={p.nombre} loading="lazy" referrerpolicy="no-referrer" />
+              ) : (
+                <span class="d">{String(p.nombre || 'HJ').slice(0, 2).toUpperCase()}</span>
+              )}
+            </div>
+            <div class="vit-pon__cuerpo">
+              <span class="vit-pon__tag">{p.participa}</span>
+              <h3 class="d">{p.nombre}</h3>
+              {(p.cargo || p.organizacion) && (
+                <p class="vit-pon__cargo">{[p.cargo, p.organizacion].filter(Boolean).join(' · ')}</p>
+              )}
+              {p.tema && <p class="vit-pon__tema">{p.tema}</p>}
+              {p.linkedinUrl && (
+                <a class="vit-pon__li" href={p.linkedinUrl} target="_blank" rel="noopener noreferrer">Ver perfil en LinkedIn ↗</a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+{verSponsors && (
+  <section class="vit-sec" data-vitrina-sponsors hidden={sponsors.length === 0} aria-labelledby="vit-sp-t">
+    <KnitBand motifs={['rombo', 'greca', 'flor', 'rombo']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />
+    <div class="wrap vit-sec__in">
+      <header class="vit-sec__hd">
+        <p><span class="cinta">ALIANZAS · <em>OFICIALES</em></span></p>
+        <h2 class="vit-sec__t d" id="vit-sp-t">Sponsors y aliados que suman</h2>
+      </header>
+      <div class="vit-sp-grid" data-vitrina-sponsors-grid>
+        {sponsors.map((sp: any) => {
+          const Tag = sp.webUrl ? 'a' : 'div';
+          return (
+            <Tag
+              class="vit-sp"
+              href={sp.webUrl || undefined}
+              target={sp.webUrl ? '_blank' : undefined}
+              rel={sp.webUrl ? 'noopener noreferrer' : undefined}
+            >
+              <span class="vit-sp__cat">{sp.categoria}</span>
+              <div class="vit-sp__logo">
+                {sp.logoUrl ? (
+                  <img src={sp.logoUrl} alt={sp.nombre} loading="lazy" />
+                ) : (
+                  <span class="d">{sp.nombre}</span>
+                )}
+              </div>
+              <p class="vit-sp__nom">{sp.nombre}</p>
+            </Tag>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+)}
+
+<style is:global>
+  .vit-sec__in {
+    padding-block: clamp(3.5rem, 7vw, 6rem) clamp(2.5rem, 5vw, 4.5rem);
+    display: grid;
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+  .vit-sec__hd {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+  }
+  .vit-sec__t {
+    font-size: clamp(2.4rem, 5.5vw, 4.75rem);
+    line-height: 0.92;
+  }
+
+  /* Grilla de logotipos de Sponsors y Aliados */
+  .vit-sp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1.25rem;
+  }
+  .vit-sp {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.75rem;
+    padding: 1.15rem 1.25rem;
+    background: #fffdf8;
+    border: 3px solid var(--indigo);
+    border-radius: 0.9rem;
+    text-decoration: none;
+    color: var(--indigo);
+    transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  }
+  a.vit-sp:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px -16px rgb(29 17 134 / 0.5);
+  }
+  .vit-sp__cat {
+    justify-self: start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.3rem;
+    background: var(--indigo);
+    color: var(--marfil);
+  }
+  .vit-sp__logo {
+    min-height: 5.5rem;
+    display: grid;
+    place-items: center;
+    padding: 0.5rem;
+  }
+  .vit-sp__logo img {
+    max-width: 100%;
+    max-height: 4.75rem;
+    object-fit: contain;
+  }
+  .vit-sp__logo span {
+    font-size: 1.5rem;
+    text-align: center;
+  }
+  .vit-sp__nom {
+    font-weight: 700;
+    font-size: 0.98rem;
+    text-align: center;
+    border-top: 2px dashed rgb(42 27 180 / 0.22);
+    padding-top: 0.6rem;
+  }
+
+  /* Grilla de Ponentes publicados */
+  .vit-pon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 1.35rem;
+  }
+  .vit-pon {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.35rem;
+    background: #fffdf8;
+    border: 3px solid var(--indigo);
+    border-radius: 1rem;
+    align-items: start;
+  }
+  .vit-pon__foto {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--indigo);
+    background: var(--indigo);
+    color: var(--marfil);
+    display: grid;
+    place-items: center;
+  }
+  .vit-pon__foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .vit-pon__foto span {
+    font-size: 1.6rem;
+  }
+  .vit-pon__cuerpo {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .vit-pon__tag {
+    justify-self: start;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.3rem;
+    background: var(--magenta);
+    color: #fff;
+  }
+  .vit-pon__cuerpo h3 {
+    font-size: 1.45rem;
+    line-height: 1;
+    margin-top: 0.15rem;
+  }
+  .vit-pon__cargo {
+    font-weight: 700;
+    font-size: 0.95rem;
+    opacity: 0.85;
+  }
+  .vit-pon__tema {
+    font-size: 0.98rem;
+    line-height: 1.4;
+    margin-top: 0.2rem;
+  }
+  .vit-pon__li {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--indigo);
+    text-decoration-color: var(--magenta);
+    margin-top: 0.25rem;
+  }
+</style>

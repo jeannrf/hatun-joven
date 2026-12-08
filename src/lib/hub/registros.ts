@@ -3,7 +3,13 @@
 // 2. Aliados CMS (filtros rápidos por categoría, estado y vínculo con Jauja; botón LinkedIn para Speakers;
 //    modal de vista previa y descarga directa de logos/fotos; cambio de estado en línea sin recargar).
 // Los datos los escribe cualquier visitante: se pintan SIEMPRE con textContent y URLs validadas.
-import { actualizarEstadoAliado, borrar, type Registro } from '../admin';
+import {
+  actualizarEstadoAliado,
+  cambiarAccesoPortalAliado,
+  borrar,
+  obtenerSesionActual,
+  type Registro,
+} from '../admin';
 import type { Vivo } from '../../content/hub';
 import {
   ESTADOS_ALIADO,
@@ -282,9 +288,13 @@ export function montarTabla(sec: HTMLElement) {
       const td = document.createElement('td'); td.className = 'hb-acc';
       const ver = document.createElement('button'); ver.type = 'button'; ver.className = 'hb-editar'; ver.textContent = 'Ver detalles';
       ver.addEventListener('click', () => detalles(r));
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
-      b.addEventListener('click', () => quitar(r));
-      td.append(ver, b); tr.append(td);
+      td.append(ver);
+      if (obtenerSesionActual()?.esAdmin) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'hb-borrar'; b.textContent = 'Borrar';
+        b.addEventListener('click', () => quitar(r));
+        td.append(b);
+      }
+      tr.append(td);
       tbody.append(tr);
     }
     if (!lista.length) {
@@ -311,7 +321,9 @@ export function montarTabla(sec: HTMLElement) {
       titulo: nombreCompleto(r),
       subtitulo: 'Inscripción',
       campos,
-      acciones: [{ texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(r) }],
+      acciones: obtenerSesionActual()?.esAdmin
+        ? [{ texto: 'Borrar', clase: 'hb-btn hb-btn--peligro hb-btn--sm', alPulsar: () => quitar(r) }]
+        : [],
     });
   }
 
@@ -420,7 +432,8 @@ function montarTablaAliados(sec: HTMLElement) {
       { label: 'Entidad / Perfil', sort: 'entidad' },
       { label: 'Contacto y vínculo' },
       { label: 'Recursos / Validación' },
-      { label: 'Estado', sort: 'estado' },
+      { label: 'Estado editorial', sort: 'estado' },
+      { label: 'Portal Aliado' },
     ];
     cols.forEach((c) => {
       const th = document.createElement('th');
@@ -597,50 +610,121 @@ function montarTablaAliados(sec: HTMLElement) {
       tdRec.append(recDiv);
       tr.append(tdRec);
 
-      // 6. Estado editorial en línea (sin recargar la página)
+      // 6. Estado editorial en línea (editable solo por Administradores; lectura para Marketing)
+      const esAdmin = Boolean(obtenerSesionActual()?.esAdmin);
       const tdEst = document.createElement('td');
-      const sel = document.createElement('select');
-      sel.className = `hb-estado-sel hb-estado-sel--${estActual}`;
-      sel.setAttribute('aria-label', `Estado de ${entidadAliadoDe(r)}`);
-      for (const st of ESTADOS_ALIADO) {
-        const opt = new Option(ESTADO_ALIADO_LABELS[st], st, st === estActual, st === estActual);
-        sel.append(opt);
-      }
-      sel.addEventListener('change', async () => {
-        const previo = estadoAliadoDe(r);
-        const nuevo = sel.value as EstadoAliado;
-        if (nuevo === previo) return;
-        sel.disabled = true;
-        try {
-          const etiqueta = `${cat} · ${entidadAliadoDe(r) !== '—' ? entidadAliadoDe(r) : contactoAliadoDe(r)}`;
-          await actualizarEstadoAliado(r.id, previo, nuevo, etiqueta);
-          r.estado = nuevo;
-          sel.className = `hb-estado-sel hb-estado-sel--${nuevo}`;
-          if (datos) pintarKpis(metricas(datos));
-          toast(`Estado actualizado a «${ESTADO_ALIADO_LABELS[nuevo]}».`);
-          // Si hay filtro por estado activo, refrescar tabla para reflejar el filtro
-          if (fEst?.value) pintar();
-        } catch (err) {
-          console.error(err);
-          sel.value = previo;
-          sel.className = `hb-estado-sel hb-estado-sel--${previo}`;
-          toast('No se pudo actualizar el estado.', 'error');
-        } finally {
-          sel.disabled = false;
+      if (esAdmin) {
+        const sel = document.createElement('select');
+        sel.className = `hb-estado-sel hb-estado-sel--${estActual}`;
+        sel.setAttribute('aria-label', `Estado de ${entidadAliadoDe(r)}`);
+        for (const st of ESTADOS_ALIADO) {
+          const opt = new Option(ESTADO_ALIADO_LABELS[st], st, st === estActual, st === estActual);
+          sel.append(opt);
         }
-      });
-      tdEst.append(sel);
+        sel.addEventListener('change', async () => {
+          const previo = estadoAliadoDe(r);
+          const nuevo = sel.value as EstadoAliado;
+          if (nuevo === previo) return;
+          sel.disabled = true;
+          try {
+            const pasaAAprobado = (nuevo === 'aprobado' || nuevo === 'publicado') && previo !== 'aprobado' && previo !== 'publicado';
+            let habilitarPortal = r.portalHabilitado !== false;
+            if (pasaAAprobado) {
+              habilitarPortal = await confirmar({
+                titulo: '¿Habilitar acceso al Portal de Aliados?',
+                texto: `Al aprobar a «${entidadAliadoDe(r) !== '—' ? entidadAliadoDe(r) : contactoAliadoDe(r)}», ¿deseas dejar su cuenta HABILITADA para iniciar sesión en el portal? (Si cancelas, quedará aprobada pero INHABILITADA hasta que decidas activarla).`,
+                accion: 'Sí, dejar Habilitado',
+              });
+            } else if (nuevo !== 'aprobado' && nuevo !== 'publicado') {
+              habilitarPortal = false;
+            }
+            const etiqueta = `${cat} · ${entidadAliadoDe(r) !== '—' ? entidadAliadoDe(r) : contactoAliadoDe(r)}`;
+            await actualizarEstadoAliado(r.id, previo, nuevo, etiqueta, {
+              aliado: r,
+              portalHabilitado: habilitarPortal,
+            });
+            r.estado = nuevo;
+            r.portalHabilitado = habilitarPortal;
+            sel.className = `hb-estado-sel hb-estado-sel--${nuevo}`;
+            if (datos) pintarKpis(metricas(datos));
+            toast(
+              nuevo === 'aprobado' || nuevo === 'publicado'
+                ? `Estado «${ESTADO_ALIADO_LABELS[nuevo]}» · Portal ${habilitarPortal ? 'Habilitado' : 'Inhabilitado'}.`
+                : `Estado actualizado a «${ESTADO_ALIADO_LABELS[nuevo]}».`,
+            );
+            pintar();
+          } catch (err) {
+            console.error(err);
+            sel.value = previo;
+            sel.className = `hb-estado-sel hb-estado-sel--${previo}`;
+            toast('No se pudo actualizar el estado.', 'error');
+          } finally {
+            sel.disabled = false;
+          }
+        });
+        tdEst.append(sel);
+      } else {
+        const tagEst = document.createElement('span');
+        tagEst.className = `hb-estado-sel hb-estado-sel--${estActual}`;
+        tagEst.textContent = ESTADO_ALIADO_LABELS[estActual];
+        tdEst.append(tagEst);
+      }
       tr.append(tdEst);
 
-      // 7. Acciones (Borrar)
+      // 7. Acceso al Portal de Aliados (solo disponible cuando la postulación está aprobada o publicada)
+      const tdPortal = document.createElement('td');
+      const puedeTenerPortal = estActual === 'aprobado' || estActual === 'publicado';
+      const portalActivo = puedeTenerPortal && r.portalHabilitado !== false;
+      if (!puedeTenerPortal) {
+        const sp = document.createElement('span');
+        sp.className = 'hb-vacio';
+        sp.textContent = 'Requiere aprobación';
+        tdPortal.append(sp);
+      } else if (esAdmin) {
+        const selP = document.createElement('select');
+        selP.className = `hb-estado-sel ${portalActivo ? 'hb-estado-sel--aprobado' : 'hb-estado-sel--rechazado'}`;
+        selP.setAttribute('aria-label', `Acceso al portal de ${entidadAliadoDe(r)}`);
+        selP.append(
+          new Option('Habilitado', 'si', portalActivo, portalActivo),
+          new Option('Inhabilitado', 'no', !portalActivo, !portalActivo),
+        );
+        selP.addEventListener('change', async () => {
+          const nuevoHab = selP.value === 'si';
+          selP.disabled = true;
+          try {
+            const etiqueta = `${cat} · ${entidadAliadoDe(r) !== '—' ? entidadAliadoDe(r) : contactoAliadoDe(r)}`;
+            await cambiarAccesoPortalAliado(r, nuevoHab, etiqueta);
+            r.portalHabilitado = nuevoHab;
+            selP.className = `hb-estado-sel ${nuevoHab ? 'hb-estado-sel--aprobado' : 'hb-estado-sel--rechazado'}`;
+            toast(`Portal de aliado ${nuevoHab ? 'Habilitado' : 'Inhabilitado'}.`);
+          } catch (err) {
+            console.error(err);
+            selP.value = portalActivo ? 'si' : 'no';
+            toast('No se pudo actualizar el acceso al portal.', 'error');
+          } finally {
+            selP.disabled = false;
+          }
+        });
+        tdPortal.append(selP);
+      } else {
+        const sp = document.createElement('span');
+        sp.className = 'hb-ficha__tag';
+        sp.textContent = portalActivo ? 'Habilitado' : 'Inhabilitado';
+        tdPortal.append(sp);
+      }
+      tr.append(tdPortal);
+
+      // 8. Acciones (Borrar solo para Administradores)
       const tdAcc = document.createElement('td');
       tdAcc.className = 'hb-acc';
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hb-borrar';
-      b.textContent = 'Borrar';
-      b.addEventListener('click', () => quitar(r));
-      tdAcc.append(b);
+      if (esAdmin) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hb-borrar';
+        b.textContent = 'Borrar';
+        b.addEventListener('click', () => quitar(r));
+        tdAcc.append(b);
+      }
       tr.append(tdAcc);
 
       tbody.append(tr);
@@ -649,7 +733,7 @@ function montarTablaAliados(sec: HTMLElement) {
     if (!lista.length) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 7;
+      td.colSpan = 8;
       td.className = 'hb-vacio';
       td.textContent = datos && datos.aliados.length ? 'Ningún aliado coincide con los filtros.' : vacio;
       tr.append(td);
