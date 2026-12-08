@@ -391,7 +391,7 @@ export const equipo: Modulo = {
     accion: 'Agregar usuario',
     form: [{ titulo: 'Cuenta y permisos', campos: [
       { id: 'nombre', label: 'Nombre completo o entidad', tipo: 'texto', requerido: true },
-      { id: 'correo', label: 'Correo electrónico', tipo: 'correo', requerido: true, ayuda: 'Con este correo ingresará mediante Google o contraseña.' },
+      { id: 'correo', label: 'Correo electrónico', tipo: 'correo', requerido: true, ayuda: 'Usa su correo de Google: el equipo entra al Hub con «Entrar con Google». Aliados e inscritos también pueden usar contraseña en su portal.' },
       { id: 'rol', label: 'Capa / Rol', tipo: 'select', opciones: ['Marketing', 'Administrador', 'Super admin', 'Aliado', 'Inscrito'], requerido: true, ayuda: 'Solo un Super admin puede otorgar rol de Administrador o Super admin.' },
       { id: 'estado', label: 'Estado de participación', tipo: 'select', opciones: ['Habilitado', 'Inhabilitado'], requerido: true },
     ] }],

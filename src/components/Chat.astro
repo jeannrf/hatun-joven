@@ -47,7 +47,7 @@ const conWsp = Boolean(contacto.whatsapp);
   // (chatbot-worker/) si PUBLIC_CHAT_API está configurada. Sin Worker, o si falla, responde con
   // el fragmento recuperado: el chat nunca se queda mudo.
   import { bienvenida, noEntendi, fueraDeTema, temas, RECORRIDO, type Respuesta, type Tema, type Seccion } from '../content/chatbot';
-  import { social, temaLocal, fueraDeTema as esFueraDeTema } from '../lib/rag';
+  import { social, temaLocal, fueraDeTema as esFueraDeTema, aplicarCmsEnVivo } from '../lib/rag';
 
   const API = import.meta.env.PUBLIC_CHAT_API as string | undefined;
   const ESPERA_MAX = 9000;
@@ -59,7 +59,17 @@ const conWsp = Boolean(contacto.whatsapp);
   const form = root.querySelector<HTMLFormElement>('.chat__form')!;
   const input = form.querySelector<HTMLInputElement>('input')!;
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const porId = new Map(temas.map((t) => [t.id, t]));
+  let porId = new Map(temas.map((t) => [t.id, t]));
+
+  // Lo publicado en el CMS después del build: el hidratador de la página (cms-publico.ts) lo trae
+  // y avisa con `hj:cms-publicado`; si ya lo trajo antes, está en sessionStorage.
+  function usarCms(cms: unknown) {
+    if (!cms) return;
+    aplicarCmsEnVivo(cms);
+    porId = new Map(temas.map((t) => [t.id, t]));
+  }
+  try { usarCms(JSON.parse(sessionStorage.getItem('hj-cms-publicado-v1') ?? 'null')?.data); } catch {}
+  addEventListener('hj:cms-publicado', (e) => usarCms((e as CustomEvent).detail));
   const historial: { rol: 'yo' | 'bot'; texto: string }[] = [];
   const vistos = new Set<string>(); // temas ya respondidos: no se vuelven a sugerir
   const seccionesVistas = new Set<string>(); // secciones ya recomendadas: se priorizan otras

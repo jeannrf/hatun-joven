@@ -157,6 +157,9 @@ function pintarPonentesPublicos(ponentes: PonentePublicadoCms[]) {
 }
 
 function aplicarCmsEnDom(cms: Partial<ContenidoCms>) {
+  // El chat rehace sus respuestas con lo mismo que ve la página (src/components/Chat.astro).
+  dispatchEvent(new CustomEvent('hj:cms-publicado', { detail: cms }));
+
   // 1. Hero
   if (cms.hero?.bajada) {
     const bajada = document.querySelector<HTMLElement>('.hero__bajada');

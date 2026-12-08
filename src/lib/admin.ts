@@ -28,7 +28,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore/lite';
 import { CATEGORIAS_ALIADO, type EstadoAliado } from '../content/aliados';
-import { contenidoCmsBase, type ContenidoCms } from './cms-tipos';
+import { contenidoCmsBase, normalizarCms as normalizarCmsBase, seccionesCms, type ContenidoCms } from './cms-tipos';
 
 export { ADMIN_EMAIL, EVENTO_ID, normalizarCorreo, firebaseConfigurado };
 
@@ -1132,41 +1132,7 @@ export type NotificacionAdmin = {
   leidaPor: string | null;
 };
 
-function normalizarCms(raw: Record<string, any> | null): ContenidoCms {
-  const base = contenidoCmsBase(EVENTO_ID);
-  if (!raw) return base;
-  return {
-    eventoId: EVENTO_ID,
-    hero: { ...base.hero, ...(raw.hero ?? {}) },
-    encuentro: {
-      ...base.encuentro,
-      ...(raw.encuentro ?? {}),
-      zonas: Array.isArray(raw.encuentro?.zonas) ? raw.encuentro.zonas : base.encuentro.zonas,
-    },
-    impacto: {
-      ...base.impacto,
-      ...(raw.impacto ?? {}),
-      cifras: Array.isArray(raw.impacto?.cifras) ? raw.impacto.cifras : base.impacto.cifras,
-    },
-    cronograma: {
-      ...base.cronograma,
-      ...(raw.cronograma ?? {}),
-      bloques: Array.isArray(raw.cronograma?.bloques) ? raw.cronograma.bloques : base.cronograma.bloques,
-    },
-    preguntas: {
-      ...base.preguntas,
-      ...(raw.preguntas ?? {}),
-      items: Array.isArray(raw.preguntas?.items) ? raw.preguntas.items : base.preguntas.items,
-    },
-    contacto: {
-      ...base.contacto,
-      ...(raw.contacto ?? {}),
-      redes: Array.isArray(raw.contacto?.redes) ? raw.contacto.redes : base.contacto.redes,
-    },
-    sponsorsPublicados: Array.isArray(raw.sponsorsPublicados) ? raw.sponsorsPublicados : [],
-    ponentesPublicados: Array.isArray(raw.ponentesPublicados) ? raw.ponentesPublicados : [],
-  };
-}
+const normalizarCms = (raw: Record<string, any> | null) => normalizarCmsBase(raw, EVENTO_ID);
 
 export async function leerCmsBorrador(): Promise<{ contenido: ContenidoCms; existe: boolean; actualizado: Date | null; actualizadoNombre: string }> {
   if (!firebaseConfigurado && import.meta.env.DEV) {
@@ -1265,6 +1231,36 @@ export function detectarCambiosCms(antes: ContenidoCms, despues: ContenidoCms): 
     `${antes.contacto.correo} · ${antes.contacto.whatsapp || 'sin WhatsApp'}`,
     `${despues.contacto.correo} · ${despues.contacto.whatsapp || 'sin WhatsApp'}`,
   );
+  revisar(
+    'Fecha del encuentro',
+    [antes.hero.fechaISO, antes.hero.fechaCorta, antes.hero.fechaLarga, antes.hero.ciudad],
+    [despues.hero.fechaISO, despues.hero.fechaCorta, despues.hero.fechaLarga, despues.hero.ciudad],
+    `${antes.hero.fechaLarga} · ${antes.hero.ciudad}`,
+    `${despues.hero.fechaLarga} · ${despues.hero.ciudad}`,
+  );
+  revisar(
+    'Lugar y mapa',
+    antes.lugar,
+    despues.lugar,
+    `${antes.lugar.nombre} (${antes.lugar.lat}, ${antes.lugar.lng})`,
+    `${despues.lugar.nombre} (${despues.lugar.lat}, ${despues.lugar.lng})`,
+  );
+  revisar('Nosotros', antes.nosotros, despues.nosotros, antes.nosotros.titulo, despues.nosotros.titulo);
+  revisar(
+    'Metas para aliados',
+    antes.aliados,
+    despues.aliados,
+    antes.aliados.metas.map((m) => `${m.valor} ${m.texto}`).join(', '),
+    despues.aliados.metas.map((m) => `${m.valor} ${m.texto}`).join(', '),
+  );
+  revisar('Cierre', antes.cierre, despues.cierre, antes.cierre.titulo, despues.cierre.titulo);
+  revisar(
+    'Testimonios',
+    antes.testimonios,
+    despues.testimonios,
+    `${antes.testimonios.mostrar ? 'visibles' : 'ocultos'} · ${antes.testimonios.equipos.length} equipos · ${antes.testimonios.citas.length} citas`,
+    `${despues.testimonios.mostrar ? 'visibles' : 'ocultos'} · ${despues.testimonios.equipos.length} equipos · ${despues.testimonios.citas.length} citas`,
+  );
 
   return { secciones, cambios };
 }
@@ -1282,14 +1278,7 @@ export async function guardarCmsBorrador(contenido: ContenidoCms): Promise<void>
 
   b.set(ref, {
     eventoId: EVENTO_ID,
-    hero: contenido.hero,
-    encuentro: contenido.encuentro,
-    impacto: contenido.impacto,
-    cronograma: contenido.cronograma,
-    preguntas: contenido.preguntas,
-    contacto: contenido.contacto,
-    sponsorsPublicados: contenido.sponsorsPublicados,
-    ponentesPublicados: contenido.ponentesPublicados,
+    ...seccionesCms(contenido),
     actualizado: serverTimestamp(),
     actualizadoPor: correo,
     actualizadoNombre: corto(nombre, 120),
@@ -1336,14 +1325,7 @@ export async function publicarCmsEnWeb(contenido: ContenidoCms): Promise<{ mensa
 
   const payload = {
     eventoId: EVENTO_ID,
-    hero: contenido.hero,
-    encuentro: contenido.encuentro,
-    impacto: contenido.impacto,
-    cronograma: contenido.cronograma,
-    preguntas: contenido.preguntas,
-    contacto: contenido.contacto,
-    sponsorsPublicados: contenido.sponsorsPublicados,
-    ponentesPublicados: contenido.ponentesPublicados,
+    ...seccionesCms(contenido),
   };
 
   const b = writeBatch(db);

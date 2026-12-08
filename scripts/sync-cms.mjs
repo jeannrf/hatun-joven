@@ -38,6 +38,8 @@ async function main() {
     }
     const json = await res.json();
     const data = decodificarValor({ mapValue: { fields: json.fields || {} } }) || {};
+    // Solo el contenido: quién publicó y los ids internos no hacen falta en el repositorio.
+    for (const k of ['publicado', 'publicadoPor', 'publicadoNombre', 'cambio', 'notificacionId']) delete data[k];
     await fs.writeFile(
       OUT_FILE,
       JSON.stringify(

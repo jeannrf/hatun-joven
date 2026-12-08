@@ -1,5 +1,11 @@
 // Todo el texto del Home vive aquí (RNF-11). Fuente: brochure Hatun Joven vía SRS.
 // Lo marcado "por confirmar" corresponde a las preguntas abiertas del SRS, sección 7.
+//
+// Estos son los valores BASE. Lo que Marketing publica desde el CMS (/admin/contenido) se pone
+// encima al final de este archivo (ver cms-aplicar.ts), así que la web, el chatbot y el Worker
+// siempre leen lo publicado. Si cambias algo aquí y no aparece, revisa si el CMS lo sobrescribe.
+import cmsSnapshot from './cms-snapshot.json';
+import { aplicarCms } from './cms-aplicar';
 
 export const evento = {
   fechaISO: '2027-03-06T09:00:00-05:00',
@@ -132,10 +138,12 @@ export const lugar = {
 };
 
 // Página /testimonios (no está en el menú; se llega desde «Ya lo hicimos antes» y desde el Hero).
-// EJEMPLOS INVENTADOS: los equipos, eventos, nombres y citas son de muestra. Para reemplazarlos
-// edita este objeto y pon las fotos reales (4:3) en public/img/testimonios.
+// EJEMPLOS INVENTADOS: los equipos, eventos, nombres y citas son de muestra. Por eso `mostrar`
+// empieza en false: la página y sus accesos se ocultan hasta que Marketing cargue los reales en el
+// CMS (pestaña «Testimonios») y active «Mostrar en la web». Fotos 4:3: una ruta de public/img o https.
 // `mes` (AAAA-MM) ordena los eventos en el quipu y le pone sus nudos.
 export const testimonios = {
+  mostrar: false,
   titulo: 'Lo que ya hicimos',
   bajada: 'Eventos que ya organizamos y lo que cuentan quienes fueron.',
   equipos: [
@@ -220,3 +228,9 @@ export const contacto = {
     { id: 'linkedin', nombre: 'LinkedIn', url: 'https://www.linkedin.com/company/hatun-joven/' },
   ] as { id: 'instagram' | 'facebook' | 'tiktok' | 'linkedin'; nombre: string; url: string }[],
 };
+
+// Lo publicado en el CMS, encima de todo lo anterior (instantánea del build: npm run sync:cms).
+aplicarCms({ evento, hero, encuentro, impacto, cronograma, preguntas, contacto, lugar, nosotros, aliados, cierre, testimonios }, cmsSnapshot);
+
+/** ¿Se muestran /testimonios y sus accesos (Hero, «Ya lo hicimos antes», chatbot)? */
+export const hayTestimonios = testimonios.mostrar && testimonios.equipos.length > 0;

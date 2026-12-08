@@ -510,6 +510,19 @@ html[data-sesion='si'] .hb-login { display: none; }
   display: grid; gap: 0.5rem; padding: 0.85rem; background: var(--marfil); border: 1px solid var(--hb-linea); border-radius: 0.65rem;
 }
 .hb-cms-faq-item .hb-borrar { justify-self: end; }
+.hb-cms-fila-tes {
+  display: grid; grid-template-columns: minmax(10rem, 1.4fr) minmax(8rem, 1fr) 9.5rem minmax(7rem, 0.9fr) minmax(10rem, 1.4fr) auto;
+  gap: 0.5rem; align-items: center;
+}
+.hb-cms-fila-tes input,
+.hb-cms-fila-imp textarea {
+  width: 100%; font: 0.92rem var(--texto); color: var(--indigo); padding: 0.5rem 0.7rem;
+  border: 1.5px solid var(--hb-borde); border-radius: 0.5rem; background: var(--hb-sup);
+}
+.hb-cms-faq-item > .hb-btn { justify-self: start; }
+#cms-lugar-ver { justify-self: start; }
+#cms-lugar-ver[aria-disabled] { opacity: 0.5; pointer-events: none; }
+#hb-confirmar [data-x] { white-space: pre-line; }
 .hb-cms-fila-cro input:not([type='checkbox']),
 .hb-cms-fila-imp input,
 .hb-cms-faq-item input,
@@ -523,5 +536,6 @@ html[data-sesion='si'] .hb-login { display: none; }
   .hb-cms-fila-cro { grid-template-columns: 1fr 1fr; }
   .hb-cms-fila-cro input:nth-child(3) { grid-column: 1 / -1; }
   .hb-cms-fila-imp { grid-template-columns: 1fr; }
+  .hb-cms-fila-tes { grid-template-columns: 1fr 1fr; }
   .hb-top-accion span, .hb-notif-txt, .hb-rol-chip { display: none; }
 }

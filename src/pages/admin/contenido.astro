@@ -8,7 +8,7 @@ import Hub from '../../layouts/Hub.astro';
   <header class="hb-cab hb-cms-cab">
     <div>
       <h1 class="d">Contenido web (CMS)</h1>
-      <p>Edita la publicación de logotipos de sponsors, ponentes visibles, cronograma y textos de marketing. Al publicar, la web se actualiza y se notifica automáticamente a Administración.</p>
+      <p>Edita logotipos, ponentes, cronograma, textos, fecha, lugar y testimonios. Al publicar se notifica a Administración. Logos, ponentes, cronograma, textos e impacto cambian en la web al instante; fecha, lugar, secciones y testimonios, en el siguiente despliegue. El chatbot dice siempre lo mismo que la página.</p>
     </div>
     <div class="hb-cms-acciones">
       <p class="hb-cms-estado" id="cms-estado-sync">Cargando contenido…</p>
@@ -28,6 +28,8 @@ import Hub from '../../layouts/Hub.astro';
     <button role="tab" type="button" id="tab-cms-cronograma" aria-controls="panel-cms-cronograma" aria-selected="false">Cronograma</button>
     <button role="tab" type="button" id="tab-cms-ponentes" aria-controls="panel-cms-ponentes" aria-selected="false">Ponentes en la web</button>
     <button role="tab" type="button" id="tab-cms-textos" aria-controls="panel-cms-textos" aria-selected="false">Textos y Preguntas</button>
+    <button role="tab" type="button" id="tab-cms-evento" aria-controls="panel-cms-evento" aria-selected="false">Fecha, lugar y secciones</button>
+    <button role="tab" type="button" id="tab-cms-testimonios" aria-controls="panel-cms-testimonios" aria-selected="false">Testimonios</button>
   </div>
 
   <!-- 1. Logos de Sponsors y Aliados -->
@@ -142,6 +144,134 @@ import Hub from '../../layouts/Hub.astro';
         <div>
           <button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-faq-agregar">+ Agregar pregunta frecuente</button>
         </div>
+      </div>
+    </div>
+  </section>
+  <!-- 5. Fecha, lugar y secciones (cambian en la web al desplegar) -->
+  <section id="panel-cms-evento" role="tabpanel" aria-labelledby="tab-cms-evento" class="hb-cms-panel" hidden>
+    <p class="hb-aviso">Estos datos se ven en la web <strong>en el siguiente despliegue</strong> (los usan la cuenta regresiva, el mapa y el chatbot, y todos deben cambiar a la vez). Publica aquí y avisa a quien despliega.</p>
+    <div class="hb-cms-stack">
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Fecha del encuentro</h3>
+          <p>Mueve la cuenta regresiva del inicio y el pasaporte. Si la cambias, revisa también «¿Cuándo es?» en Preguntas frecuentes y la meta de aliados.</p>
+        </header>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-fecha">Día y hora de inicio (hora de Perú)</label>
+            <input id="cms-fecha" type="datetime-local" required />
+            <p class="hb-ayuda" id="cms-fecha-vista"></p>
+          </div>
+          <div class="hb-campo">
+            <label for="cms-ciudad">Ciudad</label>
+            <input id="cms-ciudad" type="text" maxlength="60" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Lugar y mapa (Cómo llegar)</h3>
+          <p>Para las coordenadas: en Google Maps, clic derecho sobre el local y copia los dos números (latitud, longitud).</p>
+        </header>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-lugar-nombre">Nombre del local</label>
+            <input id="cms-lugar-nombre" type="text" maxlength="160" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-lugar-dir">Dirección</label>
+            <input id="cms-lugar-dir" type="text" maxlength="160" />
+          </div>
+          <div class="hb-campo hb-campo--completo">
+            <label for="cms-lugar-ref">Referencia (opcional)</label>
+            <input id="cms-lugar-ref" type="text" maxlength="200" placeholder="Ej. El auditorio está en el 4.º piso." />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-lugar-coord">Coordenadas (latitud, longitud)</label>
+            <input id="cms-lugar-coord" type="text" inputmode="decimal" maxlength="60" placeholder="-11.7684208, -75.496641" />
+          </div>
+          <div class="hb-campo">
+            <span class="hb-ayuda">Comprueba el punto antes de publicar:</span>
+            <a class="hb-btn hb-btn--s hb-btn--sm" id="cms-lugar-ver" href="#" target="_blank" rel="noopener">Ver punto en el mapa ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Nosotros, meta para aliados y cierre</h3>
+        </header>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-nos-titulo">Título de Nosotros</label>
+            <input id="cms-nos-titulo" type="text" maxlength="120" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-nos-campos">Campos del puente (separados por comas)</label>
+            <input id="cms-nos-campos" type="text" maxlength="300" placeholder="Tecnología, Emprendimiento, Activismo" />
+          </div>
+          <div class="hb-campo hb-campo--completo">
+            <label for="cms-nos-texto">Quiénes somos</label>
+            <textarea id="cms-nos-texto" rows="2" maxlength="600"></textarea>
+          </div>
+          <div class="hb-campo hb-campo--completo">
+            <label for="cms-ali-bajada">Texto antes de las metas (sección Aliados)</label>
+            <input id="cms-ali-bajada" type="text" maxlength="300" />
+          </div>
+        </div>
+        <div id="cms-ali-metas" class="hb-cms-bloques"></div>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-cie-titulo">Título del cierre</label>
+            <input id="cms-cie-titulo" type="text" maxlength="80" placeholder="¿Te vemos en Jauja?" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-cie-hashtag">Hashtag</label>
+            <input id="cms-cie-hashtag" type="text" maxlength="40" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Testimonios (/testimonios, Hero y «Ya lo hicimos antes») -->
+  <section id="panel-cms-testimonios" role="tabpanel" aria-labelledby="tab-cms-testimonios" class="hb-cms-panel" hidden>
+    <p class="hb-aviso">Los testimonios se ven en la web <strong>en el siguiente despliegue</strong>. Mientras «Mostrar en la web» esté apagado, /testimonios dice «Muy pronto» y los accesos del inicio se ocultan. Usa solo historias reales y con permiso de quien aparece.</p>
+    <div class="hb-cms-stack">
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Página «Lo que ya hicimos»</h3>
+        </header>
+        <label class="hb-cms-switch"><input id="cms-tes-mostrar" type="checkbox" /> <span>Mostrar en la web</span></label>
+        <div class="hb-campos">
+          <div class="hb-campo">
+            <label for="cms-tes-titulo">Título</label>
+            <input id="cms-tes-titulo" type="text" maxlength="120" />
+          </div>
+          <div class="hb-campo">
+            <label for="cms-tes-bajada">Bajada</label>
+            <input id="cms-tes-bajada" type="text" maxlength="300" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Equipos y sus eventos</h3>
+          <p>Foto 4:3 de cada evento: una ruta del proyecto (<code>/img/testimonios/archivo.webp</code>) o un enlace <code>https://</code> directo a la imagen. Las tres primeras fotos salen en el inicio.</p>
+        </header>
+        <div id="cms-tes-equipos" class="hb-cms-bloques"></div>
+        <div><button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-tes-agregar-equipo">+ Agregar equipo</button></div>
+      </div>
+
+      <div class="hb-panel">
+        <header class="hb-panel__h">
+          <h3>Lo que cuentan (citas)</h3>
+          <p>Nombre corto (p. ej. «Lucía M.») y detalle sin datos sensibles: edad y distrito bastan.</p>
+        </header>
+        <div id="cms-tes-citas" class="hb-cms-bloques"></div>
+        <div><button class="hb-btn hb-btn--s hb-btn--sm" type="button" id="cms-tes-agregar-cita">+ Agregar cita</button></div>
       </div>
     </div>
   </section>
