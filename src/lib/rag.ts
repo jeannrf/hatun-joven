@@ -1,10 +1,13 @@
 // RAG del chatbot, parte "R" (recuperación). Lo usan el navegador y el Worker (chatbot-worker/),
 // así los dos buscan sobre el mismo corpus y con el mismo algoritmo.
 //
-// Corpus: un documento por tema de src/content/chatbot.ts, que a su vez se arma con home.ts.
+// Corpus: un documento por tema de src/content/chatbot.ts, que a su vez se arma con home.ts
+// (con lo publicado en el CMS encima). `aplicarCmsEnVivo()` lo rehace con una publicación nueva.
 // Buscador: BM25 (el clásico de los buscadores) con un recorte de palabras a 6 letras,
 // que en español junta "inscribo / inscribir / inscripción" sin necesitar un diccionario.
-import { temas, type Tema } from '../content/chatbot';
+import { temas, recargarChatbot, type Tema } from '../content/chatbot';
+import { evento, hero, encuentro, impacto, cronograma, preguntas, contacto, lugar, nosotros, aliados, cierre, testimonios } from '../content/home';
+import { aplicarCms } from '../content/cms-aplicar';
 
 export interface Documento { id: string; titulo: string; texto: string; tema: Tema }
 export interface Resultado { doc: Documento; puntaje: number }
@@ -27,7 +30,7 @@ export function raices(s: string, conVacias = false): string[] {
     .map((w) => (w.length > 6 ? w.slice(0, 6) : w));
 }
 
-export const documentos: Documento[] = temas
+const armarDocumentos = (): Documento[] => temas
   .filter((t) => !SOCIALES.has(t.id))
   .map((t) => ({
     id: t.id,
@@ -35,6 +38,7 @@ export const documentos: Documento[] = temas
     texto: [...t.r.texto, ...(t.r.lista ?? [])].filter(Boolean).join('\n'),
     tema: t,
   }));
+export let documentos: Documento[] = armarDocumentos();
 
 // ---------- Índice BM25 ----------
 const K1 = 1.2, B = 0.75;
@@ -54,7 +58,7 @@ function indexar(docs: Documento[]) {
   const idf = (w: string) => { const n = df.get(w) ?? 0; return Math.log(1 + (docs.length - n + 0.5) / (n + 0.5)); };
   return { filas, promedio, idf };
 }
-const indice = indexar(documentos);
+let indice = indexar(documentos);
 
 /** Los k documentos más parecidos a la pregunta, de mayor a menor puntaje. */
 export function buscar(pregunta: string, k = 3): Resultado[] {
@@ -81,7 +85,21 @@ export const UMBRAL = 1.2;
 // Palabras de pregunta que aparecen en el corpus pero no dicen de qué trata la pregunta
 // ("¿quién descubrió América?" no tiene nada que ver con "¿quién puede ir?").
 const GENERICAS = new Set(['quien', 'quiene', 'cual', 'cuales', 'cuando', 'donde', 'cuanto', 'cuanta', 'porque', 'saber', 'decir', 'dime', 'puede', 'pueden', 'hacer', 'hace', 'tiene', 'tienen', 'esto', 'eso', 'algo', 'todo', 'cosa', 'gente', 'persona', 'primer', 'mas', 'muy', 'bien', 'nada', 'otra', 'otro', 'debo', 'debe', 'deben', 'hay', 'estan', 'esta', 'vez']);
-const vocabulario = new Set(indice.filas.flatMap((f) => [...f.tf.keys()]));
+const armarVocabulario = () => new Set(indice.filas.flatMap((f) => [...f.tf.keys()]));
+let vocabulario = armarVocabulario();
+
+/**
+ * Pone encima el documento publicado del CMS (`cms_publicado`) y rehace respuestas e índice.
+ * Solo aplica lo que la página también actualiza en vivo: así el bot nunca dice algo que la
+ * página todavía no muestra (lo demás llega con el siguiente despliegue, en el build).
+ */
+export function aplicarCmsEnVivo(cms: unknown) {
+  aplicarCms({ evento, hero, encuentro, impacto, cronograma, preguntas, contacto, lugar, nosotros, aliados, cierre, testimonios }, cms, { enVivo: true });
+  recargarChatbot();
+  documentos = armarDocumentos();
+  indice = indexar(documentos);
+  vocabulario = armarVocabulario();
+}
 
 /**
  * ¿La pregunta habla de otra cosa? Sin IA no podemos entenderla, pero sí ver si sus palabras

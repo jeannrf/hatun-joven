@@ -15,7 +15,30 @@ import {
 } from '../admin';
 import { urlFoto } from './ponentes';
 import { confirmar, toast } from './ui';
+import { fechasDesdeLocal, fechaLocalDesdeISO, validarCms } from '../cms-tipos';
 import type { ContenidoCms, SponsorPublicadoCms, PonentePublicadoCms } from '../cms-tipos';
+
+/** Input de texto para las listas editables (metas, equipos, eventos, citas). */
+function entrada(valor: string, etiqueta: string, alCambiar: (v: string) => void, opc: { tipo?: string; max?: number; placeholder?: string; area?: boolean } = {}) {
+  const el = opc.area ? document.createElement('textarea') : document.createElement('input');
+  if (el instanceof HTMLInputElement) el.type = opc.tipo ?? 'text';
+  else el.rows = 2;
+  el.value = valor;
+  if (opc.max) el.maxLength = opc.max;
+  el.placeholder = opc.placeholder ?? '';
+  el.setAttribute('aria-label', etiqueta);
+  el.addEventListener('input', () => alCambiar(el.value));
+  return el;
+}
+
+function botonQuitar(texto: string, alQuitar: () => void) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'hb-borrar';
+  b.textContent = texto;
+  b.addEventListener('click', alQuitar);
+  return b;
+}
 
 function entidadAliado(r: Registro): string {
   const d = (r.detalles_categoria as Record<string, any>) ?? {};
@@ -148,6 +171,135 @@ export async function montarCms() {
     estadoCms.contacto.correo = $<HTMLInputElement>('cms-cont-correo').value.trim();
     estadoCms.contacto.whatsapp = $<HTMLInputElement>('cms-cont-wsp').value.replace(/\D/g, '');
     estadoCms.preguntas.titulo = $<HTMLInputElement>('cms-faq-titulo').value.trim() || estadoCms.preguntas.titulo;
+
+    // Fecha, lugar y secciones
+    const fechas = fechasDesdeLocal($<HTMLInputElement>('cms-fecha').value);
+    if (fechas) Object.assign(estadoCms.hero, fechas);
+    estadoCms.hero.ciudad = $<HTMLInputElement>('cms-ciudad').value.trim();
+    estadoCms.lugar.nombre = $<HTMLInputElement>('cms-lugar-nombre').value.trim();
+    estadoCms.lugar.direccion = $<HTMLInputElement>('cms-lugar-dir').value.trim();
+    estadoCms.lugar.referencia = $<HTMLInputElement>('cms-lugar-ref').value.trim();
+    const [lat, lng] = $<HTMLInputElement>('cms-lugar-coord').value.split(',').map((x) => Number(x.trim()));
+    estadoCms.lugar.lat = lat;
+    estadoCms.lugar.lng = lng;
+    estadoCms.nosotros.titulo = $<HTMLInputElement>('cms-nos-titulo').value.trim();
+    estadoCms.nosotros.texto = $<HTMLTextAreaElement>('cms-nos-texto').value.trim();
+    estadoCms.nosotros.campos = $<HTMLInputElement>('cms-nos-campos').value.split(',').map((x) => x.trim()).filter(Boolean);
+    estadoCms.aliados.bajada = $<HTMLInputElement>('cms-ali-bajada').value.trim();
+    estadoCms.cierre.titulo = $<HTMLInputElement>('cms-cie-titulo').value.trim();
+    estadoCms.cierre.hashtag = $<HTMLInputElement>('cms-cie-hashtag').value.trim();
+    estadoCms.testimonios.mostrar = $<HTMLInputElement>('cms-tes-mostrar').checked;
+    estadoCms.testimonios.titulo = $<HTMLInputElement>('cms-tes-titulo').value.trim();
+    estadoCms.testimonios.bajada = $<HTMLInputElement>('cms-tes-bajada').value.trim();
+    pintarVistaLugarYFecha();
+  }
+
+  function pintarVistaLugarYFecha() {
+    if (!estadoCms) return;
+    const f = fechasDesdeLocal($<HTMLInputElement>('cms-fecha').value);
+    $('cms-fecha-vista').textContent = f ? `En la web: «${f.fechaLarga}» · «${f.fechaCorta}»` : 'Elige día y hora.';
+    const { lat, lng } = estadoCms.lugar;
+    const ver = $<HTMLAnchorElement>('cms-lugar-ver');
+    const ok = Number.isFinite(lat) && Number.isFinite(lng);
+    ver.href = ok ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}` : '#';
+    ver.toggleAttribute('aria-disabled', !ok);
+  }
+
+  // ---------- 5. Metas para aliados ----------
+  function pintarMetas() {
+    const cont = $('cms-ali-metas');
+    cont.replaceChildren();
+    if (!estadoCms) return;
+    const metas = estadoCms.aliados.metas;
+    metas.forEach((m, idx) => {
+      const fila = document.createElement('div');
+      fila.className = 'hb-cms-fila-imp';
+      fila.append(
+        entrada(m.valor, `Meta ${idx + 1}: valor`, (v) => { m.valor = v.trim(); actualizarIndicadorCambios(); }, { max: 12, placeholder: '+350' }),
+        entrada(m.texto, `Meta ${idx + 1}: texto`, (v) => { m.texto = v.trim(); actualizarIndicadorCambios(); }, { max: 120, placeholder: 'jóvenes de 14 a 20 años' }),
+        botonQuitar('Quitar', () => { metas.splice(idx, 1); pintarMetas(); actualizarIndicadorCambios(); }),
+      );
+      cont.append(fila);
+    });
+    if (metas.length < 4) {
+      const mas = document.createElement('button');
+      mas.type = 'button';
+      mas.className = 'hb-btn hb-btn--s hb-btn--sm';
+      mas.textContent = '+ Agregar meta';
+      mas.addEventListener('click', () => { metas.push({ valor: '', texto: '' }); pintarMetas(); actualizarIndicadorCambios(); });
+      cont.append(mas);
+    }
+  }
+
+  // ---------- 6. Testimonios ----------
+  function pintarTestimonios() {
+    if (!estadoCms) return;
+    const t = estadoCms.testimonios;
+    const contEq = $('cms-tes-equipos');
+    contEq.replaceChildren();
+    if (!t.equipos.length) {
+      const p = document.createElement('p');
+      p.className = 'hb-vacio hb-vacio--bloque';
+      p.textContent = 'Sin equipos todavía. Agrega el primero con al menos un evento y su foto.';
+      contEq.append(p);
+    }
+    t.equipos.forEach((eq, i) => {
+      const box = document.createElement('div');
+      box.className = 'hb-cms-faq-item';
+      const cab = document.createElement('div');
+      cab.className = 'hb-cms-fila-imp';
+      cab.append(
+        entrada(eq.nombre, `Equipo ${i + 1}: nombre`, (v) => { eq.nombre = v.trim(); actualizarIndicadorCambios(); }, { max: 80, placeholder: 'Nombre del equipo' }),
+        entrada(eq.descripcion, `Equipo ${i + 1}: descripción`, (v) => { eq.descripcion = v.trim(); actualizarIndicadorCambios(); }, { max: 300, placeholder: 'Qué hace este equipo (una línea)' }),
+        botonQuitar('Quitar equipo', () => { t.equipos.splice(i, 1); pintarTestimonios(); actualizarIndicadorCambios(); }),
+      );
+      box.append(cab);
+      eq.eventos.forEach((v, k) => {
+        const fila = document.createElement('div');
+        fila.className = 'hb-cms-fila-tes';
+        const ed = (campo: keyof typeof v, max: number, ph: string, tipo = 'text') =>
+          entrada(v[campo], `Evento ${k + 1}: ${ph}`, (x) => { v[campo] = x.trim(); actualizarIndicadorCambios(); }, { max, placeholder: ph, tipo });
+        fila.append(
+          ed('titulo', 120, 'Título del evento'),
+          ed('fecha', 40, 'Fecha visible (Octubre 2025)'),
+          ed('mes', 7, 'Mes', 'month'),
+          ed('lugar', 80, 'Lugar'),
+          ed('imagen', 500, 'Foto: /img/... o https://'),
+          botonQuitar('Quitar', () => { eq.eventos.splice(k, 1); pintarTestimonios(); actualizarIndicadorCambios(); }),
+        );
+        box.append(fila);
+      });
+      const masEv = document.createElement('button');
+      masEv.type = 'button';
+      masEv.className = 'hb-btn hb-btn--s hb-btn--sm';
+      masEv.textContent = '+ Agregar evento';
+      masEv.addEventListener('click', () => {
+        eq.eventos.push({ titulo: '', fecha: '', mes: '', lugar: '', imagen: '' });
+        pintarTestimonios();
+        actualizarIndicadorCambios();
+      });
+      box.append(masEv);
+      contEq.append(box);
+    });
+
+    const contCi = $('cms-tes-citas');
+    contCi.replaceChildren();
+    t.citas.forEach((ci, i) => {
+      const box = document.createElement('div');
+      box.className = 'hb-cms-faq-item';
+      const fila = document.createElement('div');
+      fila.className = 'hb-cms-fila-imp';
+      fila.append(
+        entrada(ci.nombre, `Cita ${i + 1}: nombre`, (v) => { ci.nombre = v.trim(); actualizarIndicadorCambios(); }, { max: 60, placeholder: 'Lucía M.' }),
+        entrada(ci.detalle, `Cita ${i + 1}: detalle`, (v) => { ci.detalle = v.trim(); actualizarIndicadorCambios(); }, { max: 80, placeholder: '17 años · Sausa' }),
+      );
+      box.append(
+        fila,
+        entrada(ci.texto, `Cita ${i + 1}: lo que cuenta`, (v) => { ci.texto = v.trim(); actualizarIndicadorCambios(); }, { max: 400, area: true, placeholder: 'Lo que cuenta, con sus palabras' }),
+        botonQuitar('Quitar cita', () => { t.citas.splice(i, 1); pintarTestimonios(); actualizarIndicadorCambios(); }),
+      );
+      contCi.append(box);
+    });
   }
 
   // ---------- 1. Pintar Logos de Sponsors y Aliados ----------
@@ -527,11 +679,28 @@ export async function montarCms() {
       $<HTMLInputElement>('cms-cont-correo').value = estadoCms.contacto.correo;
       $<HTMLInputElement>('cms-cont-wsp').value = estadoCms.contacto.whatsapp;
       $<HTMLInputElement>('cms-faq-titulo').value = estadoCms.preguntas.titulo;
+      $<HTMLInputElement>('cms-fecha').value = fechaLocalDesdeISO(estadoCms.hero.fechaISO);
+      $<HTMLInputElement>('cms-ciudad').value = estadoCms.hero.ciudad;
+      $<HTMLInputElement>('cms-lugar-nombre').value = estadoCms.lugar.nombre;
+      $<HTMLInputElement>('cms-lugar-dir').value = estadoCms.lugar.direccion;
+      $<HTMLInputElement>('cms-lugar-ref').value = estadoCms.lugar.referencia;
+      $<HTMLInputElement>('cms-lugar-coord').value = `${estadoCms.lugar.lat}, ${estadoCms.lugar.lng}`;
+      $<HTMLInputElement>('cms-nos-titulo').value = estadoCms.nosotros.titulo;
+      $<HTMLTextAreaElement>('cms-nos-texto').value = estadoCms.nosotros.texto;
+      $<HTMLInputElement>('cms-nos-campos').value = estadoCms.nosotros.campos.join(', ');
+      $<HTMLInputElement>('cms-ali-bajada').value = estadoCms.aliados.bajada;
+      $<HTMLInputElement>('cms-cie-titulo').value = estadoCms.cierre.titulo;
+      $<HTMLInputElement>('cms-cie-hashtag').value = estadoCms.cierre.hashtag;
+      $<HTMLInputElement>('cms-tes-mostrar').checked = estadoCms.testimonios.mostrar;
+      $<HTMLInputElement>('cms-tes-titulo').value = estadoCms.testimonios.titulo;
+      $<HTMLInputElement>('cms-tes-bajada').value = estadoCms.testimonios.bajada;
 
       pintarSponsors();
       pintarCronograma();
       pintarPonentesWeb();
       pintarImpactoYPreguntas();
+      pintarMetas();
+      pintarTestimonios();
 
       estadoSync.textContent = pubRes.publicado
         ? `Última publicación web: ${pubRes.publicado.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} por ${pubRes.publicadoNombre}`
@@ -559,8 +728,37 @@ export async function montarCms() {
     'cms-cont-correo',
     'cms-cont-wsp',
     'cms-faq-titulo',
+    'cms-fecha',
+    'cms-ciudad',
+    'cms-lugar-nombre',
+    'cms-lugar-dir',
+    'cms-lugar-ref',
+    'cms-lugar-coord',
+    'cms-nos-titulo',
+    'cms-nos-texto',
+    'cms-nos-campos',
+    'cms-ali-bajada',
+    'cms-cie-titulo',
+    'cms-cie-hashtag',
+    'cms-tes-mostrar',
+    'cms-tes-titulo',
+    'cms-tes-bajada',
   ].forEach((id) => {
     document.getElementById(id)?.addEventListener('input', actualizarIndicadorCambios);
+  });
+
+  $('cms-tes-agregar-equipo').addEventListener('click', () => {
+    if (!estadoCms) return;
+    estadoCms.testimonios.equipos.push({ nombre: '', descripcion: '', eventos: [{ titulo: '', fecha: '', mes: '', lugar: '', imagen: '' }] });
+    pintarTestimonios();
+    actualizarIndicadorCambios();
+  });
+
+  $('cms-tes-agregar-cita').addEventListener('click', () => {
+    if (!estadoCms) return;
+    estadoCms.testimonios.citas.push({ texto: '', nombre: '', detalle: '' });
+    pintarTestimonios();
+    actualizarIndicadorCambios();
   });
 
   $('cms-cro-agregar').addEventListener('click', () => {
@@ -597,6 +795,15 @@ export async function montarCms() {
   btnPublicar.addEventListener('click', async () => {
     if (!estadoCms || !publicadoActual) return;
     leerInputsSimples();
+    const errores = validarCms(estadoCms);
+    if (errores.length) {
+      await confirmar({
+        titulo: errores.length === 1 ? 'Falta corregir una cosa' : `Faltan corregir ${errores.length} cosas`,
+        texto: errores.slice(0, 6).join('\n') + (errores.length > 6 ? `\n…y ${errores.length - 6} más.` : ''),
+        accion: 'Entendido',
+      });
+      return;
+    }
     const { secciones } = detectarCambiosCms(publicadoActual, estadoCms);
     const resumen = secciones.length ? secciones.join(', ') : 'Contenido general de la web';
 

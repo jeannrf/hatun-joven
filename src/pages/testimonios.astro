@@ -6,7 +6,7 @@ import Sitio from '../layouts/Sitio.astro';
 import KnitBand from '../components/KnitBand.astro';
 import Quipu from '../components/Quipu.astro';
 import Persona from '../components/Persona.astro';
-import { testimonios, hero } from '../content/home';
+import { testimonios, hero, hayTestimonios } from '../content/home';
 import { cells, type Motif } from '../components/motifs';
 
 const { equipos, citas } = testimonios;
@@ -23,9 +23,24 @@ const anios = eventos.map((v) => v.mes.slice(0, 4));
 const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
 ---
 <Sitio
+  indexar={hayTestimonios}
   title="Lo que ya hicimos · Hatun Joven"
   description="Eventos que ya organizaron los equipos detrás de Hatun Joven en Jauja y el valle del Mantaro, y lo que cuentan los jóvenes que estuvieron."
 >
+  {!hayTestimonios ? (
+    <section class="ts-in ts-in--pronto wrap" aria-labelledby="ts-t">
+      <div class="ts-in__txt">
+        <a class="ts-in__volver" href="/">← Volver al inicio</a>
+        <p><span class="cinta">Testimonios</span></p>
+        <h1 class="ts-in__t d" id="ts-t">Muy pronto</h1>
+        <p class="ts-in__bajada">Estamos juntando las fotos y las historias reales de los eventos que ya organizamos. Apenas estén listas, las verás aquí.</p>
+        <div class="ts-in__ctas hero__ctas">
+          <a class="btn btn--p" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
+          <a class="ts-in__llegar" href="/evento">Conoce el encuentro</a>
+        </div>
+      </div>
+    </section>
+  ) : (<Fragment>
     <section class="ts-in wrap" aria-labelledby="ts-t">
       <div class="ts-in__txt">
         <a class="ts-in__volver" href="/">← Volver al inicio</a>
@@ -54,7 +69,7 @@ const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
     <Quipu eventos={eventos} equipos={equipos.map((e) => e.nombre)} />
 
     <div class="ts-cuerpo">
-      <!-- Salta de equipo en equipo; se queda bajo la barra superior mientras se lee -->
+      {/* Salta de equipo en equipo; se queda bajo la barra superior mientras se lee */}
       <nav class="saltos" aria-label="En esta página">
         <ul class="wrap">
           {equipos.map((e, i) => (
@@ -62,7 +77,7 @@ const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
               <svg viewBox="0 0 10 10" width="20" height="20" aria-hidden="true" shape-rendering="crispEdges">{marca(i).map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}</svg>{e.nombre}
             </a></li>
           ))}
-          <li><a href="#cuentan">Lo que cuentan</a></li>
+          {citas.length > 0 && <li><a href="#cuentan">Lo que cuentan</a></li>}
         </ul>
       </nav>
 
@@ -93,6 +108,7 @@ const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
         </div>
       </div>
 
+      {citas.length > 0 && (<Fragment>
       <KnitBand dir="right" motifs={['greca', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)']} />
 
       <section class="voces wrap" id="cuentan" aria-labelledby="voces-t" data-salto>
@@ -125,8 +141,9 @@ const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
           <button class="voces__chat" type="button" data-chat>¿Dudas? Pregúntale al chat</button>
         </div>
       </section>
+      </Fragment>)}
     </div>
-  <!-- Foto ampliada -->
+  {/* Foto ampliada */}
   <dialog class="ampliada" aria-label="Foto ampliada">
     <figure>
       <img alt="" />
@@ -138,72 +155,80 @@ const collage = equipos.slice(0, 3).map((e) => e.eventos[0]);
     <button class="ampliada__b ampliada__a" type="button" data-foto="-1" aria-label="Foto anterior">←</button>
     <button class="ampliada__b ampliada__s" type="button" data-foto="1" aria-label="Foto siguiente">→</button>
   </dialog>
+  </Fragment>)}
 
 </Sitio>
 
 <script>
   type Dato = Record<'titulo' | 'fecha' | 'lugar' | 'imagen' | 'equipo', string>;
-  const eventos = JSON.parse(document.getElementById('qp-datos')!.textContent!) as Dato[];
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Sin testimonios publicados la página solo muestra «Muy pronto»: no hay nada que montar.
+  const fuente = document.getElementById('qp-datos');
+  if (fuente) montar(JSON.parse(fuente.textContent!) as Dato[]);
 
-  // ---------- Foto ampliada: se recorre en orden, con botones o flechas ----------
-  const dlg = document.querySelector<HTMLDialogElement>('.ampliada')!;
-  const img = dlg.querySelector('img')!;
-  let actual = 0;
-  const ver = (i: number) => {
-    actual = (i + eventos.length) % eventos.length;
-    const v = eventos[actual];
-    img.src = v.imagen; img.alt = v.titulo;
-    dlg.querySelector('figcaption strong')!.textContent = v.titulo;
-    dlg.querySelector('figcaption span')!.textContent = `${v.fecha} · ${v.lugar} · ${v.equipo}`;
-  };
-  document.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-ampliar]');
-    if (btn) { ver(Number(btn.dataset.ampliar)); dlg.showModal(); }
-  });
-  dlg.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-foto]');
-    if (e.target === dlg || b?.dataset.foto === '0') dlg.close();
-    else if (b) ver(actual + Number(b.dataset.foto));
-  });
-  dlg.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') ver(actual + 1);
-    if (e.key === 'ArrowLeft') ver(actual - 1);
-  });
+  function montar(eventos: Dato[]) {
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---------- Voces: una historia a la vez ----------
-  const gente = [...document.querySelectorAll<HTMLButtonElement>('.persona')];
-  const globos = [...document.querySelectorAll<HTMLElement>('.globo')];
-  const zona = document.querySelector<HTMLElement>('.globos')!;
-  let voz = 0;
-  const hablar = (i: number) => {
-    voz = (i + gente.length) % gente.length;
-    gente.forEach((p, k) => { p.setAttribute('aria-selected', String(k === voz)); p.tabIndex = k === voz ? 0 : -1; });
-    globos.forEach((g, k) => (g.hidden = k !== voz));
-    zona.style.setProperty('--i', String(voz));
-  };
-  zona.style.setProperty('--n', String(gente.length));
-  gente.forEach((p, i) => p.addEventListener('click', () => hablar(i)));
-  document.querySelector<HTMLElement>('.gente')!.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    hablar(voz + (e.key === 'ArrowRight' ? 1 : -1));
-    gente[voz].focus();
-  });
-  document.querySelectorAll<HTMLElement>('[data-voz]').forEach((b) => b.addEventListener('click', () => hablar(voz + Number(b.dataset.voz))));
+    // ---------- Foto ampliada: se recorre en orden, con botones o flechas ----------
+    const dlg = document.querySelector<HTMLDialogElement>('.ampliada')!;
+    const img = dlg.querySelector('img')!;
+    let actual = 0;
+    const ver = (i: number) => {
+      actual = (i + eventos.length) % eventos.length;
+      const v = eventos[actual];
+      img.src = v.imagen; img.alt = v.titulo;
+      dlg.querySelector('figcaption strong')!.textContent = v.titulo;
+      dlg.querySelector('figcaption span')!.textContent = `${v.fecha} · ${v.lugar} · ${v.equipo}`;
+    };
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-ampliar]');
+      if (btn) { ver(Number(btn.dataset.ampliar)); dlg.showModal(); }
+    });
+    dlg.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-foto]');
+      if (e.target === dlg || b?.dataset.foto === '0') dlg.close();
+      else if (b) ver(actual + Number(b.dataset.foto));
+    });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') ver(actual + 1);
+      if (e.key === 'ArrowLeft') ver(actual - 1);
+    });
 
-  // ---------- Marca en la barra de saltos el equipo que se está viendo ----------
-  const saltos = new Map([...document.querySelectorAll<HTMLAnchorElement>('.saltos a')].map((a) => [a.hash.slice(1), a]));
-  const lista = document.querySelector<HTMLElement>('.saltos ul')!;
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((en) => en.forEach((x) => {
-      const a = saltos.get(x.target.id);
-      if (!a) return;
-      if (!x.isIntersecting) { a.removeAttribute('aria-current'); return; }
-      a.setAttribute('aria-current', 'true');
-      lista.scrollTo({ left: a.offsetLeft - lista.clientWidth / 2 + a.offsetWidth / 2, behavior: quieto ? 'auto' : 'smooth' });
-    }), { rootMargin: '-45% 0px -54% 0px' });
-    document.querySelectorAll('[data-salto]').forEach((s) => io.observe(s));
+    // ---------- Voces: una historia a la vez ----------
+    const gente = [...document.querySelectorAll<HTMLButtonElement>('.persona')];
+    const globos = [...document.querySelectorAll<HTMLElement>('.globo')];
+    const zona = document.querySelector<HTMLElement>('.globos');
+    if (zona && gente.length) {
+    let voz = 0;
+    const hablar = (i: number) => {
+      voz = (i + gente.length) % gente.length;
+      gente.forEach((p, k) => { p.setAttribute('aria-selected', String(k === voz)); p.tabIndex = k === voz ? 0 : -1; });
+      globos.forEach((g, k) => (g.hidden = k !== voz));
+      zona.style.setProperty('--i', String(voz));
+    };
+    zona.style.setProperty('--n', String(gente.length));
+    gente.forEach((p, i) => p.addEventListener('click', () => hablar(i)));
+    document.querySelector<HTMLElement>('.gente')!.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      hablar(voz + (e.key === 'ArrowRight' ? 1 : -1));
+      gente[voz].focus();
+    });
+    document.querySelectorAll<HTMLElement>('[data-voz]').forEach((b) => b.addEventListener('click', () => hablar(voz + Number(b.dataset.voz))));
+    }
+
+    // ---------- Marca en la barra de saltos el equipo que se está viendo ----------
+    const saltos = new Map([...document.querySelectorAll<HTMLAnchorElement>('.saltos a')].map((a) => [a.hash.slice(1), a]));
+    const lista = document.querySelector<HTMLElement>('.saltos ul')!;
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((en) => en.forEach((x) => {
+        const a = saltos.get(x.target.id);
+        if (!a) return;
+        if (!x.isIntersecting) { a.removeAttribute('aria-current'); return; }
+        a.setAttribute('aria-current', 'true');
+        lista.scrollTo({ left: a.offsetLeft - lista.clientWidth / 2 + a.offsetWidth / 2, behavior: quieto ? 'auto' : 'smooth' });
+      }), { rootMargin: '-45% 0px -54% 0px' });
+      document.querySelectorAll('[data-salto]').forEach((s) => io.observe(s));
+    }
   }
 </script>
 

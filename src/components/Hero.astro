@@ -1,6 +1,6 @@
 ---
 import KnitBand from './KnitBand.astro';
-import { evento, hero, testimonios } from '../content/home';
+import { evento, hero, testimonios, hayTestimonios } from '../content/home';
 import { cells } from './motifs';
 
 // Fondo tejido del hero: rombos y flores en Índigo muy tenue, en la retícula de 8 px.
@@ -32,13 +32,15 @@ const tejido = `url("data:image/svg+xml,${encodeURIComponent(
         <a class="btn btn--p" href={hero.ctaPrimario.href} data-modal={hero.ctaPrimario.modal}>{hero.ctaPrimario.label}</a>
         <a class="btn btn--s" href={hero.ctaSecundario.href} data-modal={hero.ctaSecundario.modal}>{hero.ctaSecundario.label}</a>
       </div>
-      <a class="hero__mira" href="/testimonios">
-        <span class="hero__minis" aria-hidden="true">
-          {testimonios.equipos.slice(0, 3).map((e) => <img src={e.eventos[0].imagen} width="960" height="720" alt="" decoding="async" />)}
-        </span>
-        <span class="hero__mira-t">Mira lo que hicimos</span>
-        <span class="hero__flecha" aria-hidden="true">→</span>
-      </a>
+      {hayTestimonios && (
+        <a class="hero__mira" href="/testimonios">
+          <span class="hero__minis" aria-hidden="true">
+            {testimonios.equipos.slice(0, 3).map((e) => <img src={e.eventos[0].imagen} width="960" height="720" alt="" decoding="async" />)}
+          </span>
+          <span class="hero__mira-t">Mira lo que hicimos</span>
+          <span class="hero__flecha" aria-hidden="true">→</span>
+        </a>
+      )}
     </div>
   </div>
   <KnitBand weave motifs={['rombo', 'llama', 'flor', 'venado']} accents={['var(--marfil)', 'var(--amarillo)', 'var(--verde)', 'var(--marfil)']} />

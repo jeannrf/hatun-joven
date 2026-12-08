@@ -622,7 +622,8 @@ service cloud.firestore {
         && eventoId == 'hj-2027'
         && request.resource.data.keys().hasOnly([
             'eventoId', 'hero', 'encuentro', 'impacto', 'cronograma', 'preguntas', 'contacto',
-            'sponsorsPublicados', 'ponentesPublicados', 'actualizado', 'actualizadoPor',
+            'sponsorsPublicados', 'ponentesPublicados', 'lugar', 'nosotros', 'aliados', 'cierre',
+            'testimonios', 'actualizado', 'actualizadoPor',
             'actualizadoNombre', 'cambio'])
         && request.resource.data.keys().hasAll(['eventoId', 'actualizado', 'actualizadoPor', 'cambio'])
         && request.resource.data.eventoId == 'hj-2027'
@@ -634,6 +635,11 @@ service cloud.firestore {
         && bloqueCmsOpcional(request.resource.data.get('contacto', null))
         && bloqueCmsOpcional(request.resource.data.get('sponsorsPublicados', null))
         && bloqueCmsOpcional(request.resource.data.get('ponentesPublicados', null))
+        && bloqueCmsOpcional(request.resource.data.get('lugar', null))
+        && bloqueCmsOpcional(request.resource.data.get('nosotros', null))
+        && bloqueCmsOpcional(request.resource.data.get('aliados', null))
+        && bloqueCmsOpcional(request.resource.data.get('cierre', null))
+        && bloqueCmsOpcional(request.resource.data.get('testimonios', null))
         && request.resource.data.actualizado == request.time
         && request.resource.data.actualizadoPor == correoAuth()
         && textoOpcional(request.resource.data.get('actualizadoNombre', null), 120)
@@ -652,7 +658,8 @@ service cloud.firestore {
         && eventoId == 'hj-2027'
         && request.resource.data.keys().hasOnly([
             'eventoId', 'hero', 'encuentro', 'impacto', 'cronograma', 'preguntas', 'contacto',
-            'sponsorsPublicados', 'ponentesPublicados', 'publicado', 'publicadoPor',
+            'sponsorsPublicados', 'ponentesPublicados', 'lugar', 'nosotros', 'aliados', 'cierre',
+            'testimonios', 'publicado', 'publicadoPor',
             'publicadoNombre', 'cambio', 'notificacionId'])
         && request.resource.data.keys().hasAll([
             'eventoId', 'publicado', 'publicadoPor', 'cambio', 'notificacionId'])
@@ -665,6 +672,11 @@ service cloud.firestore {
         && bloqueCmsOpcional(request.resource.data.get('contacto', null))
         && bloqueCmsOpcional(request.resource.data.get('sponsorsPublicados', null))
         && bloqueCmsOpcional(request.resource.data.get('ponentesPublicados', null))
+        && bloqueCmsOpcional(request.resource.data.get('lugar', null))
+        && bloqueCmsOpcional(request.resource.data.get('nosotros', null))
+        && bloqueCmsOpcional(request.resource.data.get('aliados', null))
+        && bloqueCmsOpcional(request.resource.data.get('cierre', null))
+        && bloqueCmsOpcional(request.resource.data.get('testimonios', null))
         && request.resource.data.publicado == request.time
         && request.resource.data.publicadoPor == correoAuth()
         && textoOpcional(request.resource.data.get('publicadoNombre', null), 120)

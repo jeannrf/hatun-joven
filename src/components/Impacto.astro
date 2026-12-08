@@ -2,7 +2,7 @@
 import KnitBand from './KnitBand.astro';
 import Manga from './Manga.astro';
 import MiraLoQueHicimos from './MiraLoQueHicimos.astro';
-import { impacto } from '../content/home';
+import { impacto, hayTestimonios } from '../content/home';
 const fmt = (v: number, dec = 0) => v.toFixed(dec);
 ---
 <section class="imp" id="impacto" aria-labelledby="imp-t">
@@ -28,7 +28,7 @@ const fmt = (v: number, dec = 0) => v.toFixed(dec);
         </ul>
 
         {impacto.nota && <p class="imp__nota">{impacto.nota}</p>}
-        <MiraLoQueHicimos />
+        {hayTestimonios && <MiraLoQueHicimos />}
       </div>
       <div class="imp__manga"><Manga /></div>
     </div>

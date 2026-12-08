@@ -3,12 +3,14 @@
 // así que este Worker de Cloudflare hace de intermediario:
 //   1. recibe la pregunta (y las últimas del chat) desde la web,
 //   2. le da a Claude TODA la información de la página (son 22 temas: entra completa y
-//      queda en caché, así que no hace falta adivinar qué fragmento mandar),
+//      queda en caché, así que no hace falta adivinar qué fragmento mandar). Esa información sale
+//      del build (home.ts + lo publicado en el CMS) y se refresca con `cms_publicado` cada 5 min,
+//      igual que la página: el bot no contradice lo que la gente ve,
 //   3. Claude decide si la pregunta tiene que ver con el encuentro y responde en JSON:
 //      { relacionada, respuesta, temas }.
 // Si este Worker no está configurado o falla, la web responde sola con su buscador local.
 import Anthropic from '@anthropic-ai/sdk';
-import { documentos } from '../../src/lib/rag';
+import { documentos, aplicarCmsEnVivo } from '../../src/lib/rag';
 
 export interface Env {
   ANTHROPIC_API_KEY: string;
@@ -16,6 +18,8 @@ export interface Env {
   MODELO?: string;
   /** Orígenes permitidos, separados por comas. */
   ORIGENES?: string;
+  /** Proyecto de Firebase del que se lee `cms_publicado` (por defecto, hatun-joven). */
+  FIREBASE_PROJECT_ID?: string;
   /** Límite por IP (binding opcional de Rate Limiting, ver wrangler.toml). */
   LIMITE?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -26,7 +30,8 @@ interface Salida { relacionada: boolean; respuesta: string; temas: string[] }
 
 const MAX_PREGUNTA = 300;
 const MAX_TURNOS = 6;
-const IDS = documentos.map((d) => d.id);
+const EVENTO_ID = 'hj-2027';
+const CMS_TTL_MS = 5 * 60_000;
 
 const REGLAS = `Eres el asistente del chat de la web de Hatun Joven, un movimiento juvenil de Jauja (Junín, Perú) que organiza un encuentro gratuito para jóvenes. Quien te escribe suele ser un adolescente que entra desde el celular.
 
@@ -45,24 +50,64 @@ Cómo escribes:
 En "temas" pon los id de los documentos de <informacion> que usaste para responder (el más importante primero). Si la pregunta no es relacionada, deja "temas" vacío.`;
 
 // La información completa de la página, en un orden fijo: así el prefijo es idéntico en cada
-// pedido y Claude lo lee desde la caché (más rápido y ~10 veces más barato).
-const INFORMACION = `<informacion>\n${documentos
+// pedido y Claude lo lee desde la caché (más rápido y ~10 veces más barato). Solo cambia cuando
+// Marketing publica algo nuevo en el CMS.
+const armarInformacion = () => `<informacion>\n${documentos
   .map((d) => `<documento id="${d.id}" titulo="${d.titulo}">\n${d.texto}\n</documento>`)
   .join('\n')}\n</informacion>`;
 
-const FORMATO = {
+const armarFormato = (ids: string[]) => ({
   type: 'json_schema' as const,
   schema: {
     type: 'object',
     properties: {
       relacionada: { type: 'boolean', description: '¿La pregunta tiene que ver con Hatun Joven o el encuentro?' },
       respuesta: { type: 'string', description: 'Lo que verá la persona en el chat.' },
-      temas: { type: 'array', items: { type: 'string', enum: IDS }, description: 'Documentos usados; vacío si no es relacionada.' },
+      temas: { type: 'array', items: { type: 'string', enum: ids }, description: 'Documentos usados; vacío si no es relacionada.' },
     },
     required: ['relacionada', 'respuesta', 'temas'],
     additionalProperties: false,
   },
-};
+});
+
+let IDS = documentos.map((d) => d.id);
+let INFORMACION = armarInformacion();
+let FORMATO = armarFormato(IDS);
+
+// ---------- Lo publicado en el CMS (cms_publicado, lectura pública por la API REST) ----------
+type Valor = Record<string, any>;
+function decodificar(v: Valor | undefined): unknown {
+  if (!v || typeof v !== 'object') return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('arrayValue' in v) return (v.arrayValue.values ?? []).map(decodificar);
+  if ('mapValue' in v) return Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, decodificar(x as Valor)]));
+  return null;
+}
+
+let cmsLeido = 0;
+let cmsVersion = '';
+/** Como mucho una lectura cada 5 min por instancia; si falla, sigue con lo que ya tenía. */
+async function refrescarCms(env: Env) {
+  if (Date.now() - cmsLeido < CMS_TTL_MS) return;
+  cmsLeido = Date.now();
+  try {
+    const proyecto = env.FIREBASE_PROJECT_ID || 'hatun-joven';
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${proyecto}/databases/(default)/documents/cms_publicado/${EVENTO_ID}`, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return;
+    const doc = (await r.json()) as { fields?: Valor; updateTime?: string };
+    if (!doc.updateTime || doc.updateTime === cmsVersion) return;
+    cmsVersion = doc.updateTime;
+    aplicarCmsEnVivo(decodificar({ mapValue: { fields: doc.fields ?? {} } }));
+    IDS = documentos.map((d) => d.id);
+    INFORMACION = armarInformacion();
+    FORMATO = armarFormato(IDS);
+  } catch (e) {
+    console.warn('CMS: no se pudo leer cms_publicado', e);
+  }
+}
 
 function cors(origen: string | null, env: Env): Record<string, string> {
   const permitidos = (env.ORIGENES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -119,6 +164,7 @@ export default {
     const pregunta = typeof body.pregunta === 'string' ? body.pregunta.trim() : '';
     if (!pregunta || pregunta.length > MAX_PREGUNTA) return json({ error: 'Pregunta vacía o muy larga' }, 400, h);
     const historial = limpiarHistorial(body.historial);
+    await refrescarCms(env);
 
     // Historial como turnos alternos; la API exige empezar con "user".
     const previos: Anthropic.Beta.BetaMessageParam[] = historial.map((t) => ({ role: t.rol === 'yo' ? 'user' : 'assistant', content: t.texto }));

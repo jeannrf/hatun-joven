@@ -10,6 +10,8 @@ compatibility_flags = ["nodejs_compat"]
 MODELO = "claude-opus-5-5"
 # Solo estas webs pueden usar el chatbot.
 ORIGENES = "https://hatun-joven.web.app,https://hatun-joven.firebaseapp.com,http://localhost:4321"
+# De aquí lee lo publicado en el CMS (cms_publicado/hj-2027, lectura pública) para no contradecir la web.
+FIREBASE_PROJECT_ID = "hatun-joven"
 
 # Máximo 10 preguntas por minuto por IP (plan gratuito de Workers).
 [[ratelimits]]
