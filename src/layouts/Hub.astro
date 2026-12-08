@@ -55,20 +55,15 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
             <label for="hb-clave">Contraseña</label>
             <input id="hb-clave" name="clave" type="password" autocomplete="current-password" required />
 
-            <div id="hb-nombre-wrap" class="hb-login__extra" hidden>
-              <label for="hb-nombre-reg">Tu nombre (para el historial)</label>
-              <input id="hb-nombre-reg" name="nombre" type="text" maxlength="120" placeholder="Ej. María López" />
-            </div>
-
             <p class="hb-login__error" id="hb-login-error" role="alert"></p>
             <p class="hb-login__ok" id="hb-login-ok" role="status"></p>
 
             <button class="hb-btn hb-btn--p" type="submit" id="hb-submit-btn">Entrar al Hub</button>
 
             <div class="hb-login__links">
-              <button type="button" class="hb-link-btn" id="hb-modo-clave">¿Primera vez con correo autorizado? Crear contraseña</button>
               <button type="button" class="hb-link-btn" id="hb-recuperar">Olvidé mi contraseña</button>
             </div>
+            <p class="hb-login__nota">¿Te habilitaron en el equipo? Entra con <strong>Google</strong> usando ese mismo correo.</p>
           </form>
         </div>
 
@@ -285,7 +280,6 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
       import {
         entrar,
         entrarHubConGoogle,
-        activarClaveConCorreo,
         recuperarClave,
         salir,
         alCambiarEstadoHub,
@@ -304,23 +298,9 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
 
       const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
-      let modoCrearClave = false;
       let cacheNotifs: NotificacionAdmin[] = [];
 
-      const btnModo = $<HTMLButtonElement>('#hb-modo-clave');
-      const wrapNombre = $('#hb-nombre-wrap');
       const btnSubmit = $<HTMLButtonElement>('#hb-submit-btn');
-
-      btnModo.addEventListener('click', () => {
-        modoCrearClave = !modoCrearClave;
-        wrapNombre.hidden = !modoCrearClave;
-        btnSubmit.textContent = modoCrearClave ? 'Crear contraseña y entrar' : 'Entrar al Hub';
-        btnModo.textContent = modoCrearClave
-          ? '← Ya tengo contraseña, iniciar sesión'
-          : '¿Primera vez con correo autorizado? Crear contraseña';
-        $('#hb-login-error').textContent = '';
-        $('#hb-login-ok').textContent = '';
-      });
 
       $('#hb-recuperar').addEventListener('click', async () => {
         const err = $('#hb-login-error');
@@ -364,33 +344,23 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
         ok.textContent = '';
         const correoInput = $<HTMLInputElement>('#hb-correo').value.trim();
         const clave = $<HTMLInputElement>('#hb-clave').value;
-        const nombre = $<HTMLInputElement>('#hb-nombre-reg').value.trim();
 
         if (!clave || clave.length < 6) {
           err.textContent = 'Ingresa tu contraseña (mínimo 6 caracteres).';
-          return;
-        }
-        if (modoCrearClave && !correoInput) {
-          err.textContent = 'Escribe el correo electrónico que el administrador habilitó para ti.';
           return;
         }
 
         btnSubmit.disabled = true;
         btnSubmit.textContent = 'Verificando…';
         try {
-          if (modoCrearClave) {
-            await activarClaveConCorreo(correoInput, clave, nombre);
-          } else {
-            await entrar(clave, correoInput || ADMIN_EMAIL);
-          }
+          await entrar(clave, correoInput || ADMIN_EMAIL);
         } catch (e: any) {
           const code = e?.code ?? '';
           if (code === 'auth/too-many-requests') err.textContent = 'Demasiados intentos. Espera unos minutos.';
-          else if (code === 'auth/email-already-in-use') err.textContent = 'Este correo ya tiene contraseña. Pulsa «Ya tengo contraseña» o «Olvidé mi contraseña».';
           else err.textContent = 'Correo o contraseña incorrectos.';
         } finally {
           btnSubmit.disabled = false;
-          btnSubmit.textContent = modoCrearClave ? 'Crear contraseña y entrar' : 'Entrar al Hub';
+          btnSubmit.textContent = 'Entrar al Hub';
         }
       });
 
@@ -595,6 +565,12 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
           irPortal.hidden = false;
           $('#hb-bloqueo-titulo').textContent = `Cuenta de ${ROL_LABELS[res.rol]}`;
           $('#hb-bloqueo-desc').textContent = `Entraste con ${res.correo}. Tu perfil e información del evento se gestionan desde el Portal de Participantes y Aliados.`;
+        } else if (res.estado === 'sin_verificar') {
+          controles.hidden = true;
+          bloqueo.hidden = false;
+          irPortal.hidden = true;
+          $('#hb-bloqueo-titulo').textContent = 'Correo sin verificar';
+          $('#hb-bloqueo-desc').textContent = `La cuenta ${res.correo} no tiene el correo verificado, así que no puede entrar al Hub. Pulsa «Cambiar de cuenta» y entra con Google usando ese mismo correo.`;
         } else {
           controles.hidden = true;
           bloqueo.hidden = false;

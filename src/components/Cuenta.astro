@@ -5,6 +5,7 @@
 // - Aliados aprobados y habilitados: ven su ficha por categoría, KPIs/gráficos agregados del evento
 //   (sin acceso a ningún dato personal de inscritos) y solicitan cambios a su propia ficha.
 import { evento, encuentro, miCuenta, modales } from '../content/home';
+import KnitBand from './KnitBand.astro';
 import {
   VINCULOS_JAUJA,
   RANGOS_APORTE,
@@ -33,12 +34,19 @@ const camposInscrito = [
   </div>
 
   <!-- 1. Sin sesión: Login unificado (Google + Correo/Contraseña) -->
-  <div class="cta__invitado" data-solo="invitado" hidden>
-    <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" class="cta__chuto" decoding="async" />
-    <h1 class="cta__t d" id="cta-t">Portal Hatun Joven</h1>
-    <p class="cta__bajada">Ingresa con tu correo como <strong>Inscrito</strong> o <strong>Aliado aprobado</strong> para ver tu participación, indicadores y gestionar tus datos.</p>
-
+  <div class="cta__invitado cta__entrar" data-solo="invitado" hidden>
+    <div class="cta__ficha">
+    <KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} />
     <div class="cta__login-box">
+      <div class="cta__intro">
+        <img src="/img/chuto-rostro.webp" width="284" height="292" alt="" class="cta__chuto" decoding="async" />
+        <div class="cta__intro-txt">
+          <h1 class="cta__t d" id="cta-t">Portal Hatun Joven</h1>
+          <p class="cta__bajada">Ingresa con tu correo como <strong>Inscrito</strong> o <strong>Aliado aprobado</strong> para ver tu participación, indicadores y gestionar tus datos.</p>
+        </div>
+      </div>
+      <div class="cta__acceso">
+
       <button class="btn btn--google cta__w100" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
       <p class="cta__div"><span>o ingresa con tu correo</span></p>
 
@@ -72,6 +80,8 @@ const camposInscrito = [
           <button class="btn btn--s" type="button" data-ver-demo="inscrito">Ver Portal de Inscrito</button>
         </div>
       </div>
+      </div>
+    </div>
     </div>
   </div>
 
@@ -91,8 +101,11 @@ const camposInscrito = [
     <p class="cta__bajada" data-aviso-texto></p>
     <div class="cta__acc">
       <a class="btn btn--p" href="/admin" data-ir-hub hidden>Ir al Event Hub (/admin)</a>
+      <button class="btn btn--p" type="button" data-ya-verifique hidden>Ya verifiqué mi correo</button>
+      <button class="btn btn--s" type="button" data-reenviar-verificacion hidden>Reenviar el correo</button>
       <button class="btn btn--s" type="button" data-salir>Cerrar sesión</button>
     </div>
+    <p class="cta__bajada" data-verificacion-estado role="status" hidden></p>
   </div>
 
   <!-- 4. Portal de INSCRITO -->
@@ -326,6 +339,8 @@ const camposInscrito = [
     entrarPortalConCorreo,
     crearAccesoPortalConCorreo,
     recuperarClavePortal,
+    reenviarVerificacion,
+    revisarVerificacion,
     salirCuenta,
     cancelado,
     leerPerfil,
@@ -347,6 +362,7 @@ const camposInscrito = [
     type EstadoCuentaPortal,
   } from '../lib/cuenta';
   import { ESTADO_ALIADO_LABELS, type EstadoAliado } from '../content/aliados';
+  import { miCuenta } from '../content/home';
   import { limpiarCel, validar, camposDe } from '../lib/validacion';
 
   const raiz = document.querySelector<HTMLElement>('.cta')!;
@@ -637,8 +653,19 @@ const camposInscrito = [
   // ---------- Orquestador de Estado de Sesión ----------
   async function procesarEstado(est: EstadoCuentaPortal) {
     estadoActual = est;
+    const verificando = est.tipo === 'sin_verificar';
+    $('[data-ya-verifique]').hidden = !verificando;
+    $('[data-reenviar-verificacion]').hidden = !verificando;
+    $('[data-verificacion-estado]').hidden = true;
     if (est.tipo === 'invitado') {
       mostrar('invitado');
+      return;
+    }
+    if (est.tipo === 'sin_verificar') {
+      $('[data-aviso-titulo]').textContent = 'Confirma tu correo';
+      $('[data-aviso-texto]').textContent = `Te enviamos un enlace a ${est.correo}. Ábrelo para activar tu cuenta y luego pulsa «Ya verifiqué mi correo». Si no lo ves, revisa la carpeta de spam.`;
+      $('[data-ir-hub]').hidden = true;
+      mostrar('aviso');
       return;
     }
     if (est.tipo === 'equipo_hub') {
@@ -693,6 +720,39 @@ const camposInscrito = [
       b.addEventListener('click', () => entrarModoDemoLocalPortal(b.dataset.verDemo as 'aliado' | 'inscrito')),
     );
   }
+
+  // ---------- Verificación de correo (cuentas con contraseña) ----------
+  const avisoVerif = $('[data-verificacion-estado]');
+  const decirVerif = (texto: string) => { avisoVerif.textContent = texto; avisoVerif.hidden = false; };
+
+  $('[data-ya-verifique]').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('[data-ya-verifique]');
+    btn.disabled = true;
+    try {
+      const est = await revisarVerificacion();
+      if (est.tipo === 'sin_verificar') decirVerif('Todavía no aparece verificado. Abre el enlace del correo y vuelve a intentarlo.');
+      else await procesarEstado(est);
+    } catch {
+      decirVerif('No pudimos comprobarlo. Revisa tu conexión e inténtalo de nuevo.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('[data-reenviar-verificacion]').addEventListener('click', async () => {
+    const btn = $<HTMLButtonElement>('[data-reenviar-verificacion]');
+    btn.disabled = true;
+    try {
+      await reenviarVerificacion();
+      decirVerif('Listo, te enviamos otro enlace.');
+    } catch (e: any) {
+      decirVerif(e?.code === 'auth/too-many-requests'
+        ? 'Ya enviamos varios correos. Espera unos minutos antes de pedir otro.'
+        : 'No pudimos enviar el correo. Inténtalo de nuevo.');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   // ---------- Controles de Login ----------
   $('[data-google]').addEventListener('click', async () => {
@@ -930,6 +990,47 @@ const camposInscrito = [
   .cta__ok { font-weight: 700; color: var(--indigo); background: var(--marfil-hondo); padding: 0.6rem 0.9rem; border-radius: 0.6rem; }
   .cta__acc { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
   .cta__w100 { width: 100%; justify-content: center; }
+
+  /* Login: una sola ficha, con la misma gramática que los modales de inscripción (banda tejida arriba,
+     fondo claro, borde Índigo). La identidad va en la cabecera de la ficha y el formulario debajo,
+     así todo entra en la primera pantalla, en escritorio y en el celular. */
+  .cta:has(.cta__entrar:not([hidden])) {
+    padding-block: clamp(1rem, 4vh, 3rem); display: grid; align-content: center;
+    min-height: calc(100dvh - 4.75rem); /* alto de la ventana menos el header: la ficha queda al centro */
+  }
+  .cta__entrar { max-width: 31rem; }
+  .cta__ficha {
+    width: 100%; overflow: hidden; text-align: left;
+    background: #fffdf8; border: 3px solid var(--indigo); border-radius: 1rem;
+    box-shadow: 0 26px 50px -30px rgb(29 17 134 / 0.6);
+  }
+  .cta__ficha .cta__login-box { max-width: none; background: none; border: 0; border-radius: 0; padding: clamp(1.15rem, 3.5vw, 1.75rem); }
+  .cta__intro {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem;
+    padding-bottom: 1.1rem; margin-bottom: 0.15rem; border-bottom: 3px dashed rgb(42 27 180 / 0.3);
+  }
+  /* En el celular el texto se suelta en la cuadrícula: chuto y título en una fila, la bajada a lo ancho debajo. */
+  .cta__intro-txt { display: contents; }
+  .cta__acceso { display: grid; gap: 1rem; }
+  .cta__entrar .cta__chuto { width: clamp(4.25rem, 17vw, 5.5rem); }
+  .cta__entrar .cta__t { font-size: clamp(1.6rem, 7vw, 2.25rem); line-height: 0.95; text-wrap: balance; }
+  .cta__entrar .cta__bajada { grid-column: 1 / -1; font-size: 1.125rem; line-height: 1.45; }
+  /* Pantallas anchas: presentación y acceso lado a lado dentro de la misma ficha (más baja, cabe en un portátil). */
+  @media (min-width: 900px) {
+    .cta__entrar { max-width: 56rem; }
+    .cta__ficha .cta__login-box { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); column-gap: clamp(2rem, 3.5vw, 3rem); padding: clamp(1.5rem, 2.5vw, 2.25rem); }
+    .cta__intro {
+      grid-template-columns: 1fr; align-content: center; justify-items: start; gap: 1.1rem;
+      padding: 0 clamp(2rem, 3.5vw, 3rem) 0 0; margin: 0; border-bottom: 0; border-right: 3px dashed rgb(42 27 180 / 0.3);
+    }
+    .cta__intro-txt { display: grid; gap: 0.6rem; }
+    .cta__entrar .cta__chuto { width: clamp(6rem, 9vw, 8rem); }
+    .cta__entrar .cta__t { font-size: 2.75rem; }
+    .cta__entrar .cta__bajada { max-width: 30ch; }
+  }
+  .cta__ficha .cta__login-form input { background: var(--marfil); }
+  .cta__ficha .cta__login-form input::placeholder { color: rgb(42 27 180 / 0.58); }
+  .cta__ficha .cta__login-form input:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
 
   .cta__login-box { width: 100%; max-width: 26rem; display: grid; gap: 1rem; padding: 1.5rem; background: var(--marfil-hondo); border: 3px solid var(--indigo); border-radius: 1rem; text-align: left; }
   .cta__div { display: flex; align-items: center; gap: 0.75rem; font-size: 0.88rem; font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }

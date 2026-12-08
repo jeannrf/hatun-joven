@@ -1,10 +1,11 @@
 ---
-// Páginas públicas del sitio (Home, Nosotros, Evento, Preguntas): mismo header, pie, modales y botón de WhatsApp.
+// Páginas públicas del sitio (Home, Nosotros, Evento, Preguntas, Testimonios): mismo header, pie, modales, chat y botón de WhatsApp.
 import Base from './Base.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Modales from '../components/Modales.astro';
 import Whatsapp from '../components/Whatsapp.astro';
+import Chat from '../components/Chat.astro';
 
 interface Props { title: string; description: string; ld?: boolean; precarga?: boolean; indexar?: boolean }
 const { title, description, ld = false, precarga = false, indexar = true } = Astro.props;
@@ -19,11 +20,13 @@ const { title, description, ld = false, precarga = false, indexar = true } = Ast
   </div>
   <Modales />
   <Whatsapp />
+  <Chat />
 </Base>
 
 <script>
-  import { hidratarCmsPublico } from '../lib/cms-publico';
-  const iniciar = () => { hidratarCmsPublico(); };
+  // Import dinámico: Firebase (~54 KB comprimido) se descarga cuando la página ya está libre,
+  // no junto con la carga inicial. Pesa en celulares con señal débil.
+  const iniciar = () => { import('../lib/cms-publico').then((m) => m.hidratarCmsPublico()).catch(console.error); };
   if ('requestIdleCallback' in window) (window as any).requestIdleCallback(iniciar, { timeout: 1500 });
   else setTimeout(iniciar, 200);
 </script>

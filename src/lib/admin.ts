@@ -8,9 +8,7 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
   sendPasswordResetEmail,
-  updateProfile,
   signOut,
   onAuthStateChanged,
   type User,
@@ -94,6 +92,7 @@ export type EstadoAccesoHub =
   | { estado: 'activa'; sesion: SesionHub }
   | { estado: 'inhabilitada'; correo: string; rol: RolUsuario }
   | { estado: 'externo'; correo: string; rol: 'aliado' | 'inscrito' }
+  | { estado: 'sin_verificar'; correo: string }
   | { estado: 'sin_permiso'; correo: string };
 
 let sesionActual: SesionHub | null = null;
@@ -236,16 +235,6 @@ export async function entrarHubConGoogle() {
   }
 }
 
-/** Permite a un miembro ya autorizado en `usuarios/{correo}` crear su contraseña inicial con su correo corporativo. */
-export async function activarClaveConCorreo(correo: string, password: string, nombre?: string) {
-  const email = normalizarCorreo(correo);
-  const cred = await createUserWithEmailAndPassword(exigirAuth(), email, password);
-  if (nombre?.trim()) {
-    await updateProfile(cred.user, { displayName: nombre.trim() }).catch(() => {});
-  }
-  return cred;
-}
-
 /** Envía un correo de restablecimiento de contraseña mediante Firebase Auth. */
 export async function recuperarClave(correo: string) {
   return sendPasswordResetEmail(exigirAuth(), normalizarCorreo(correo));
@@ -310,6 +299,13 @@ async function evaluarUsuarioHub(u: User | null): Promise<EstadoAccesoHub> {
     };
     registrarEntradaHub(u);
     return { estado: 'activa', sesion: sesionActual };
+  }
+
+  // Un correo sin verificar no prueba que la cuenta sea de esa persona: firestore.rules lo rechaza,
+  // así que aquí se avisa en vez de mostrar un Hub que fallaría en cada lectura.
+  if (!u.emailVerified) {
+    sesionActual = null;
+    return { estado: 'sin_verificar', correo };
   }
 
   // 2. Consultar `usuarios/{correo}` para verificar capa y estado habilitado/inhabilitado.

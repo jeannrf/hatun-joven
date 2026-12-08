@@ -6,6 +6,6 @@ export default defineConfig({
   site: 'https://hatun-joven.web.app',
   // En desarrollo, Firebase se pre-empaqueta al arrancar: si Vite lo descubre a mitad de sesión,
   // la primera carga de /cuenta o del modal de inscripción falla hasta recargar la página.
-  vite: { optimizeDeps: { include: ['firebase/app', 'firebase/auth', 'firebase/firestore/lite'] } },
+  vite: { optimizeDeps: { include: ['firebase/app', 'firebase/auth', 'firebase/firestore/lite', 'leaflet'] } },
   integrations: [sitemap({ filter: (page) => !page.includes('/admin') && !page.includes('/404') && !page.includes('/cuenta') })],
 });

@@ -88,10 +88,17 @@ service cloud.firestore {
     // Identidad, RBAC de 4 capas y trazabilidad en `historial`
     // ===============================================================
 
+    // Identidad por correo: solo cuenta si el correo está VERIFICADO. Sin esto, cualquiera podría
+    // crear una cuenta con contraseña usando el correo de otra persona (p. ej. un Admin invitado que
+    // aún no entra, o un inscrito) y heredar sus permisos o leer sus datos. Google ya da el correo
+    // verificado; con contraseña, el portal envía el enlace de verificación al crear la cuenta.
+    // Excepción: la cuenta compartida del panel, que ya existe y nadie más puede registrar.
     function tieneCorreo() {
       return request.auth != null
         && 'email' in request.auth.token
-        && request.auth.token.email is string;
+        && request.auth.token.email is string
+        && (request.auth.token.get('email_verified', false) == true
+            || request.auth.token.email.lower() == 'admin@hatun-joven.web.app');
     }
     function correoAuth() {
       return request.auth.token.email.lower();

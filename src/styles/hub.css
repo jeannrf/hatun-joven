@@ -409,6 +409,7 @@ html[data-sesion='si'] .hb-login { display: none; }
 .hb-login__ok { font-size: 0.88rem; font-weight: 700; color: var(--indigo); background: var(--marfil); padding: 0.5rem 0.7rem; border-radius: 0.5rem; }
 .hb-login__ok:empty { display: none; }
 .hb-login__links { display: grid; gap: 0.3rem; justify-items: start; margin-top: 0.2rem; }
+.hb-login__nota { font-size: 0.85rem; line-height: 1.4; margin: 0.2rem 0 0; opacity: 0.85; }
 .hb-login__bloqueo { display: grid; gap: 0.6rem; padding: 1rem; background: var(--marfil); border: 2px solid var(--indigo); border-radius: 0.75rem; text-align: center; }
 .hb-login__bloqueo-t { font-weight: 700; font-size: 1.05rem; }
 .hb-login__bloqueo-d { font-size: 0.9rem; color: var(--hb-suave); }

@@ -4,6 +4,7 @@ rules_version = '2';
 // Solo se permiten archivos de imagen válidos (<= 5 MB) bajo /aliados/.
 service firebase.storage {
   match /b/{bucket}/o {
+    // Mismo criterio que firestore.rules: el rol por correo solo vale con el correo verificado.
     function esAdmin() {
       return request.auth != null
         && 'email' in request.auth.token
@@ -11,7 +12,8 @@ service firebase.storage {
         && (
           request.auth.token.email.lower() == 'admin@hatun-joven.web.app'
           || (
-            firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower()))
+            request.auth.token.get('email_verified', false) == true
+            && firestore.exists(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower()))
             && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower())).data.activo == true
             && firestore.get(/databases/(default)/documents/usuarios/$(request.auth.token.email.lower())).data.rol in ['superadmin', 'admin']
           )

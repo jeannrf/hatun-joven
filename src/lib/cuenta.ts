@@ -12,6 +12,7 @@ import {
   signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   updateProfile,
   signOut,
@@ -97,6 +98,7 @@ export type MiSolicitudCambio = {
 
 export type EstadoCuentaPortal =
   | { tipo: 'invitado' }
+  | { tipo: 'sin_verificar'; user: User; correo: string }
   | { tipo: 'equipo_hub'; user: User; rol: string; correo: string }
   | { tipo: 'inhabilitado'; user: User; rol: string; correo: string }
   | { tipo: 'aliado_no_aprobado'; user: User; correo: string }
@@ -121,6 +123,12 @@ export async function evaluarSesionPortal(u: User | null): Promise<EstadoCuentaP
 
   if (correo === ADMIN_EMAIL) {
     return { tipo: 'equipo_hub', user: u, rol: 'Super admin', correo };
+  }
+
+  // Cuenta con contraseña cuyo correo aún no se confirmó: firestore.rules no le da acceso a nada
+  // (ni a su rol ni a datos ligados a ese correo) hasta que abra el enlace de verificación.
+  if (!u.emailVerified) {
+    return { tipo: 'sin_verificar', user: u, correo };
   }
 
   try {
@@ -243,7 +251,28 @@ export async function crearAccesoPortalConCorreo(correo: string, password: strin
   if (nombre?.trim()) {
     await updateProfile(cred.user, { displayName: nombre.trim() }).catch(() => {});
   }
+  // Sin este enlace el correo queda sin verificar y la cuenta no tiene acceso (ver firestore.rules).
+  await sendEmailVerification(cred.user).catch((e) => console.error('Enviando verificación:', e));
   return cred;
+}
+
+/** Vuelve a enviar el enlace de verificación a la cuenta con sesión iniciada. */
+export async function reenviarVerificacion() {
+  const u = exigirAuth().currentUser;
+  if (!u) throw new Error('No hay sesión iniciada.');
+  await sendEmailVerification(u);
+}
+
+/**
+ * Tras abrir el enlace de verificación: recarga la cuenta y renueva el token para que
+ * firestore.rules vea `email_verified` en true sin cerrar sesión. Devuelve el estado nuevo.
+ */
+export async function revisarVerificacion(): Promise<EstadoCuentaPortal> {
+  const u = exigirAuth().currentUser;
+  if (!u) return { tipo: 'invitado' };
+  await u.reload();
+  if (u.emailVerified) await u.getIdToken(true);
+  return evaluarSesionPortal(u);
 }
 
 export async function recuperarClavePortal(correo: string) {
