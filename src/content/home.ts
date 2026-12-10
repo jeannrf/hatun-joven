@@ -81,6 +81,10 @@ export const modales = {
     titulo: 'Inscríbete al encuentro',
     exitoTitulo: '¡Nos vemos en Jauja!',
     exito: 'Ya estás inscrito. El equipo de Hatun Joven se comunicará contigo con los detalles.',
+    // Pase de entrada que aparece al terminar la inscripción (src/lib/pase.ts).
+    paseTitulo: 'Tu pase de entrada',
+    paseNota: 'Guárdalo: descárgalo o tómale una captura. Lo mostrarás en la entrada el día del encuentro.',
+    paseCuenta: 'También lo encuentras siempre en «Mi perfil».',
   },
   aliado: {
     titulo: 'Postula como Aliado',
@@ -106,7 +110,8 @@ export const miCuenta = {
   invitado: 'Entra con tu cuenta de Google para inscribirte al encuentro, ver tu inscripción y mantener tus datos al día.',
   inscripcionesTitulo: 'Mis inscripciones',
   sinInscripciones: 'Todavía no te inscribiste al encuentro.',
-  qr: 'Aquí aparecerá tu código QR para entrar al encuentro.',
+  qr: 'Código QR de tu pase de entrada al encuentro',
+  qrNota: 'Muéstralo en la entrada el día del encuentro.',
   perfilTitulo: 'Mi perfil',
   perfil: 'Estos datos se usan para tus inscripciones. Si cambian, actualízalos aquí.',
 };

@@ -3,7 +3,7 @@
 // Sin selector intermedio: «Inscríbete» abre #modal-inscripcion y «Sé aliado» (o cualquier tarjeta) abre #modal-aliado.
 import KnitBand from './KnitBand.astro';
 import FormAliado from './FormAliado.astro';
-import { modales } from '../content/home';
+import { modales, evento } from '../content/home';
 import { NOTA_PARTICIPANTE_TEXTO } from '../content/aliados';
 import { cells } from './motifs';
 
@@ -91,6 +91,13 @@ const motivoNota = cells('flor');
     <div class="exito" data-exito="participante" hidden tabindex="-1">
       <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
       <p>{modales.inscripcion.exito}</p>
+      <div class="pase" data-pase data-fecha={evento.fechaLarga} data-ciudad={evento.ciudad} hidden>
+        <p class="pase__t d">{modales.inscripcion.paseTitulo}</p>
+        <canvas data-pase-qr width="220" height="220" role="img" aria-label="Código QR de tu pase de entrada"></canvas>
+        <p class="pase__codigo"><span>Tu código</span><strong class="d" data-pase-codigo></strong></p>
+        <p class="pase__nota">{modales.inscripcion.paseNota} <span data-pase-cuenta hidden>{modales.inscripcion.paseCuenta}</span></p>
+        <a class="btn btn--p" data-pase-bajar href="#" download="pase-hatun-joven.png">Descargar mi pase</a>
+      </div>
       <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
     </div>
   </div>
@@ -179,6 +186,7 @@ const motivoNota = cells('flor');
     todosModales.forEach((d) => d.open && d.close());
     if (!exitoParticipante.hidden) {
       exitoParticipante.hidden = true;
+      exitoParticipante.querySelector<HTMLElement>('[data-pase]')!.hidden = true;
       contParticipante.hidden = false;
       formParticipante.hidden = false;
       formParticipante.reset();
@@ -466,11 +474,18 @@ const motivoNota = cells('flor');
           };
           if (Number(v('edad')) < 14) datos.autorizacionAdulto = true;
 
+          let codigo: string | null = null;
+          let conCuenta = false;
           if (!honeypot) {
+            const { firebaseConfigurado } = await import('../lib/firebase');
             const { cuentaActual, inscribirme } = await import('../lib/cuenta');
             const u = await cuentaActual().catch(() => null);
-            if (u) {
-              await inscribirme(
+            if (!firebaseConfigurado && import.meta.env.DEV) {
+              // Modo demo local (sin .env): no guarda nada, pero muestra el pase para probarlo.
+              codigo = (await import('../lib/pase')).codigoDemo();
+            } else if (u) {
+              conCuenta = true;
+              codigo = await inscribirme(
                 u,
                 {
                   nombres: v('nombres'),
@@ -486,9 +501,19 @@ const motivoNota = cells('flor');
                 },
               );
             } else {
-              const { guardar } = await import('../lib/firebase');
-              await guardar('inscripciones', datos);
+              const { inscribirPublico } = await import('../lib/firebase');
+              codigo = await inscribirPublico(datos);
             }
+          }
+          // Pase de entrada: el código (C12KM) y su QR.
+          const pase = exitoParticipante.querySelector<HTMLElement>('[data-pase]')!;
+          pase.hidden = true;
+          if (codigo) {
+            pase.querySelector<HTMLElement>('[data-pase-cuenta]')!.hidden = !conCuenta;
+            try {
+              const { mostrarPase } = await import('../lib/pase');
+              await mostrarPase(pase, codigo, { nombre: `${v('nombres')} ${v('apellidoPaterno')}`.trim(), fecha: pase.dataset.fecha!, ciudad: pase.dataset.ciudad! });
+            } catch (err) { console.warn('No se pudo dibujar el pase', err); }
           }
           contParticipante.hidden = true;
           exitoParticipante.hidden = false;
@@ -774,6 +799,15 @@ const motivoNota = cells('flor');
   .modal .exito:focus { outline: none; }
   .modal .exito__t { font-size: clamp(2rem, 3.4vw, 2.75rem); color: var(--magenta); }
   .modal .exito p { font-size: 1.15rem; line-height: 1.5; max-width: 44ch; }
+  /* Pase de entrada: QR y código que se generan al inscribirse. */
+  .modal .pase { width: 100%; display: grid; gap: 0.75rem; justify-items: center; text-align: center; padding: 1.25rem; border: 3px dashed var(--indigo); border-radius: 1rem; background: #fff; }
+  .modal .pase[hidden] { display: none; }
+  .modal .pase__t { font-size: clamp(1.5rem, 2.4vw, 1.9rem); color: var(--indigo); }
+  .modal .pase canvas { width: 220px; height: 220px; max-width: 100%; image-rendering: pixelated; }
+  .modal .exito .pase__codigo { display: grid; gap: 0.1rem; }
+  .modal .pase__codigo span { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .modal .pase__codigo strong { font-size: clamp(1.75rem, 3vw, 2.25rem); color: var(--magenta); letter-spacing: 0.04em; }
+  .modal .exito .pase__nota { font-size: 1rem; }
 
   @media (max-width: 860px) {
     .participante-grid { grid-template-columns: 1fr; }

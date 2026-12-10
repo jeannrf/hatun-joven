@@ -74,6 +74,18 @@ service cloud.firestore {
     function booleanoOpcional(v) { return v == null || v is bool; }
     function numeroOpcionalNoNegativo(v) { return v == null || (v is number && v >= 0); }
     function celularPeru(v) { return v is string && v.matches('^9[0-9]{8}$'); }
+
+    // Código de entrada (src/lib/pase.ts): C + número en orden + 2 letras al azar sin I ni O (C1XY, C2KM…).
+    // contadores/inscripciones = { n, ultimo }: sube de 1 en 1 y SOLO en la misma escritura que crea
+    // la inscripción `ultimo` con el código C{n}XX. Así el número nunca se repite.
+    function rutaContador() { return /databases/$(database)/documents/contadores/inscripciones; }
+    function nAntes() { return exists(rutaContador()) ? get(rutaContador()).data.n : 0; }
+    function codigoNuevoValido(id, d) {
+      return d.codigo is string
+        && getAfter(rutaContador()).data.n == nAntes() + 1
+        && getAfter(rutaContador()).data.ultimo == id
+        && d.codigo.matches('C' + string(nAntes() + 1) + '[A-HJ-NP-Z]{2}');
+    }
     function correoValido(v) { return texto(v, 120) && v.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$'); }
     function urlValida(v, max) { return texto(v, max) && v.lower().matches('^https?://.+'); }
     function urlOpcional(v, max) { return v == null || urlValida(v, max); }
@@ -445,9 +457,10 @@ service cloud.firestore {
           // 1. Inscripción pública directa (sin login con Google).
           request.resource.data.keys().hasOnly([
               'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'compartirAliados', 'autorizacionAdulto', 'creado'])
+              'compartirAliados', 'autorizacionAdulto', 'codigo', 'creado'])
           && request.resource.data.keys().hasAll([
-              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento', 'creado'])
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento', 'codigo', 'creado'])
+          && codigoNuevoValido(id, request.resource.data)
           && texto(request.resource.data.nombres, 80)
           && texto(request.resource.data.apellidoPaterno, 60)
           && texto(request.resource.data.apellidoMaterno, 60)
@@ -464,10 +477,11 @@ service cloud.firestore {
           esInscritoActivo()
           && request.resource.data.keys().hasOnly([
               'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado'])
+              'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'codigo', 'creado'])
           && request.resource.data.keys().hasAll([
               'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'uid', 'correo', 'eventoId', 'creado'])
+              'uid', 'correo', 'eventoId', 'codigo', 'creado'])
+          && codigoNuevoValido(id, request.resource.data)
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.eventoId == 'hj-2027'
           && id == request.resource.data.eventoId + '_' + request.auth.uid
@@ -490,7 +504,7 @@ service cloud.firestore {
       allow update: if esAdmin()
         && request.resource.data.keys().hasOnly([
             'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-            'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'creado', 'actualizado', 'cambio'])
+            'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'codigo', 'creado', 'actualizado', 'cambio'])
         && request.resource.data.keys().hasAll([
             'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular',
             'consentimiento', 'creado', 'actualizado', 'cambio'])
@@ -498,6 +512,7 @@ service cloud.firestore {
         && request.resource.data.get('uid', null) == resource.data.get('uid', null)
         && request.resource.data.get('correo', null) == resource.data.get('correo', null)
         && request.resource.data.get('eventoId', null) == resource.data.get('eventoId', null)
+        && request.resource.data.get('codigo', null) == resource.data.get('codigo', null)
         && texto(request.resource.data.nombres, 80)
         && texto(request.resource.data.apellidoPaterno, 60)
         && texto(request.resource.data.apellidoMaterno, 60)
@@ -517,6 +532,18 @@ service cloud.firestore {
     // ===============================================================
     // 4. Postulaciones y fichas de aliados (`aliados/{id}`)
     // ===============================================================
+    // Contador de códigos de entrada. Lectura pública: solo es un número (cero datos personales).
+    match /contadores/inscripciones {
+      allow get: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['n', 'ultimo'])
+        && request.resource.data.n is int
+        && request.resource.data.n == nAntes() + 1
+        && request.resource.data.ultimo is string
+        && !exists(/databases/$(database)/documents/inscripciones/$(request.resource.data.ultimo))
+        && existsAfter(/databases/$(database)/documents/inscripciones/$(request.resource.data.ultimo));
+      allow list, delete: if false;
+    }
+
     match /aliados/{id} {
       allow create: if esAliadoValido(request.resource.data);
 

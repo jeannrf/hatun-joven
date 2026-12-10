@@ -2,7 +2,7 @@
 // la seguridad la ponen las reglas de firestore.rules y storage.rules.
 // Usa Firestore "lite" (solo escrituras puntuales, sin tiempo real) para pesar poco en móvil.
 import { initializeApp, getApps } from 'firebase/app';
-import { getFirestore, addDoc, collection, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore, addDoc, collection, doc, serverTimestamp } from 'firebase/firestore/lite';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { MAX_ARCHIVO_BYTES, type AliadoPayload } from '../content/aliados';
 
@@ -42,6 +42,12 @@ export const normalizarCorreo = (correo: string) => correo.trim().toLowerCase();
 /** Guarda un registro público directo (inscripción sin sesión o postulación); el sello lo pone el servidor. */
 export function guardar(coleccion: 'inscripciones' | 'aliados', datos: Record<string, unknown>) {
   return addDoc(collection(db, coleccion), { ...datos, creado: serverTimestamp() });
+}
+
+/** Inscripción pública (sin cuenta): se guarda con su código de entrada y devuelve ese código. */
+export async function inscribirPublico(datos: Record<string, unknown>): Promise<string> {
+  const { crearConCodigo } = await import('./pase');
+  return crearConCodigo(db, doc(collection(db, 'inscripciones')), { ...datos, creado: serverTimestamp() });
 }
 
 /** Sube un logotipo (SVG/PNG) o foto de perfil (JPG/PNG/WEBP) de un aliado a Firebase Storage. */

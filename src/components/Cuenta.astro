@@ -134,8 +134,11 @@ const camposInscrito = [
               <div><dt>Inscrito el</dt><dd data-inscrito-el>—</dd></div>
             </dl>
           </div>
-          <div class="boleto__qr" role="img" aria-label={miCuenta.qr}>
-            <span>{miCuenta.qr}</span>
+          <div class="boleto__qr" data-pase data-fecha={evento.fechaLarga} data-ciudad={evento.ciudad}>
+            <canvas data-pase-qr width="220" height="220" role="img" aria-label={miCuenta.qr}></canvas>
+            <p class="boleto__codigo"><span>Tu código</span><strong class="d" data-pase-codigo>—</strong></p>
+            <p class="boleto__nota">{miCuenta.qrNota}</p>
+            <a class="boleto__bajar" data-pase-bajar href="#" download="pase-hatun-joven.png">Descargar pase</a>
           </div>
         </article>
 
@@ -430,6 +433,16 @@ const camposInscrito = [
 
     $('[data-boleto]').hidden = !ins;
     $('[data-sin-inscripcion]').hidden = !!ins;
+    const bloque = $<HTMLElement>('[data-boleto] [data-pase]');
+    bloque.hidden = !ins?.codigo; // inscripciones anteriores a los códigos: sin pase
+    if (ins?.codigo) {
+      // Pase de entrada: el código (C12KM) y su QR (src/lib/pase.ts).
+      const codigo = ins.codigo;
+      const nombre = `${ins.nombres ?? ''} ${ins.apellidoPaterno ?? ''}`.trim();
+      import('../lib/pase')
+        .then(({ mostrarPase }) => mostrarPase(bloque, codigo, { nombre, fecha: bloque.dataset.fecha!, ciudad: bloque.dataset.ciudad! }))
+        .catch((e) => console.warn('No se pudo dibujar el pase', e));
+    }
     if (ins?.creado) {
       $('[data-inscrito-el]').textContent = ins.creado.toLocaleDateString('es-PE', {
         day: 'numeric',
@@ -1065,7 +1078,13 @@ const camposInscrito = [
   .boleto__datos div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; align-items: baseline; }
   .boleto__datos dt { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
   .boleto__datos dd { margin: 0; font-weight: 700; }
-  .boleto__qr { width: clamp(7.5rem, 14vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; text-align: center; border: 3px dashed rgb(247 242 233 / 0.55); border-radius: 0.75rem; padding: 0.75rem; font-size: 0.85rem; line-height: 1.35; font-weight: 700; }
+  .boleto__qr { width: clamp(11rem, 18vw, 13.5rem); display: grid; gap: 0.45rem; justify-items: center; text-align: center; background: var(--marfil); color: var(--indigo); border-radius: 0.9rem; padding: 0.85rem; font-weight: 700; }
+  .boleto__qr canvas { width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 0.4rem; }
+  .boleto__codigo { display: grid; gap: 0.05rem; }
+  .boleto__codigo span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .boleto__codigo strong { font-size: 1.35rem; color: var(--magenta); letter-spacing: 0.03em; }
+  .boleto__nota { font-size: 0.8rem; line-height: 1.3; font-weight: 400; }
+  .boleto__bajar { font-size: 0.85rem; color: var(--indigo); text-decoration-color: var(--magenta); }
 
   .cta__vacio { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 3px dashed rgb(42 27 180 / 0.3); border-radius: 1rem; }
 

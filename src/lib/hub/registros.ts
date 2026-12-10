@@ -207,6 +207,8 @@ const colFecha: Col = { t: 'Fecha', v: (r) => fecha(r.creado), orden: (r) => r.c
 const colsInscripciones: Col[] = [
   colFecha,
   { t: 'Nombre completo', v: nombreCompleto },
+  // Código del pase de entrada (C12KM, src/lib/pase.ts): se puede buscar en la tabla el día del evento.
+  { t: 'Código', v: (r) => txt(r.codigo) },
   { t: 'Edad', v: (r) => txt(r.edad), orden: edadDe },
   { t: 'Colegio o institución', v: (r) => txt(r.colegio) },
   { t: 'Celular', v: (r) => txt(r.celular), tipo: 'wsp' },

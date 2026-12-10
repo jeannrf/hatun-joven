@@ -5,6 +5,7 @@
 //   `metricas_publicas/hj-2027` (cero datos personales de inscritos) y solicitan cambios a su propia ficha.
 import { app, ADMIN_EMAIL, EVENTO_ID, normalizarCorreo, subirArchivoAliado, firebaseConfigurado } from './firebase';
 import { FOTO_PERFIL } from './perfil-local';
+import { crearConCodigo } from './pase';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -30,7 +31,6 @@ import {
   collection,
   query,
   where,
-  writeBatch,
   serverTimestamp,
 } from 'firebase/firestore/lite';
 import type { CategoriaAliado } from '../content/aliados';
@@ -66,6 +66,8 @@ export type Perfil = {
 
 export type Inscripcion = Perfil & {
   id: string;
+  /** Código del pase de entrada (C12KM). Las inscripciones anteriores a los códigos no lo tienen. */
+  codigo?: string;
   eventoId: string;
   compartirAliados: boolean;
   autorizacionAdulto?: boolean;
@@ -364,6 +366,7 @@ export async function misInscripciones(uid: string): Promise<Inscripcion[]> {
   if (!firebaseConfigurado && import.meta.env.DEV) {
     return [{
       id: `${EVENTO_ID}_${uid}`,
+      codigo: 'C7KM',
       eventoId: EVENTO_ID,
       nombres: 'Luis Alberto',
       apellidoPaterno: 'Huamán',
@@ -386,11 +389,8 @@ export async function inscribirme(
 ) {
   await asegurarUsuarioInscrito(u, `${p.nombres} ${p.apellidoPaterno}`.trim());
   const perfilExistente = await leerPerfil(u.uid);
-  const b = writeBatch(db);
-  if (!perfilExistente) {
-    b.set(doc(db, 'participantes', u.uid), docPerfil(u, p));
-  }
-  b.set(doc(db, 'inscripciones', idInscripcion(u.uid)), {
+  // Inscripción, perfil y contador de códigos van juntos: o se guarda todo o nada (src/lib/pase.ts).
+  return crearConCodigo(db, doc(db, 'inscripciones', idInscripcion(u.uid)), {
     ...p,
     compartirAliados: extra.compartirAliados,
     ...(extra.autorizacionAdulto ? { autorizacionAdulto: true } : {}),
@@ -399,8 +399,9 @@ export async function inscribirme(
     correo: normalizarCorreo(u.email ?? ''),
     eventoId: EVENTO_ID,
     creado: serverTimestamp(),
+  }, (tx) => {
+    if (!perfilExistente) tx.set(doc(db, 'participantes', u.uid), docPerfil(u, p));
   });
-  await b.commit();
 }
 
 // ---------- Solicitudes de Cambio (Inscritos y Aliados) ----------
