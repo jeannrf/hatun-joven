@@ -1,17 +1,17 @@
 ---
 // Modales directos de inscripción (Participantes) y postulación (Aliados).
+// La inscripción exige cuenta (una por persona): cuenta → formulario precargado → pase. Si ya se inscribió, abre su pase.
 // Sin selector intermedio: «Inscríbete» abre #modal-inscripcion y «Sé aliado» (o cualquier tarjeta) abre #modal-aliado.
 import KnitBand from './KnitBand.astro';
+import IconoGoogle from './IconoGoogle.astro';
+import CampoTelefono from './CampoTelefono.astro';
 import FormAliado from './FormAliado.astro';
 import { modales, evento } from '../content/home';
-import { NOTA_PARTICIPANTE_TEXTO } from '../content/aliados';
-import { cells } from './motifs';
 
 const cerrar = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`;
-const motivoNota = cells('flor');
 ---
-<!-- Inscripción directa de Participantes (2 columnas: formulario a8b7792 + Nota lateral) -->
-<dialog class="modal modal--participante" id="modal-inscripcion" aria-labelledby="mi-t">
+<!-- Inscripción de Participantes -->
+<dialog class="modal" id="modal-inscripcion" aria-labelledby="mi-t">
   <div class="modal__band">
     <KnitBand cell={4} motifs={['llama', 'rombo', 'venado', 'rombo']} fg="var(--indigo)" bg="var(--marfil)" accents={['var(--indigo)', 'var(--magenta)', 'var(--indigo)', 'var(--magenta)']} />
   </div>
@@ -21,8 +21,60 @@ const motivoNota = cells('flor');
       <button class="modal__x" type="button" data-cerrar aria-label="Cerrar" set:html={cerrar} />
     </header>
 
-    <div class="participante-grid" data-contenido-participante>
-      <form class="form" data-form="inscripciones" novalidate>
+    <div data-contenido-participante>
+      <div class="paso" data-paso="cargando" role="status"><p>Un momento…</p></div>
+
+      <!-- Paso 1: cuenta obligatoria -->
+      <div class="paso" data-paso="cuenta" hidden>
+        <div class="paso__intro">
+          <h3 class="paso__t d" tabindex="-1" data-paso-foco>{modales.inscripcion.cuentaTitulo}</h3>
+          <p>{modales.inscripcion.cuentaBajada}</p>
+        </div>
+        <button class="btn btn--google" type="button" data-i-google><IconoGoogle /> Continuar con Google</button>
+        <p class="paso__o"><span>o con tu correo</span></p>
+        <form class="form" data-i-acceso novalidate>
+          <div class="campo campo--full">
+            <label for="i-acceso-correo">Correo electrónico</label>
+            <input id="i-acceso-correo" name="correo" type="email" autocomplete="email" placeholder="tucorreo@dominio.com" required maxlength="120" />
+          </div>
+          <div class="campo campo--full">
+            <label for="i-acceso-clave">Contraseña</label>
+            <input id="i-acceso-clave" name="clave" type="password" autocomplete="new-password" minlength="6" required aria-describedby="i-acceso-ayuda" />
+            <p class="campo__ayuda" id="i-acceso-ayuda">Mínimo 6 caracteres.</p>
+          </div>
+          <div class="form__pie campo--full">
+            <button class="btn btn--p" type="submit" data-i-acceso-boton>Crear mi cuenta</button>
+            <div class="paso__enlaces">
+              <button class="paso__enlace" type="button" data-i-olvide hidden>Olvidé mi contraseña</button>
+              <button class="paso__enlace" type="button" data-i-alternar>Ya tengo cuenta</button>
+            </div>
+            <p class="form__estado" data-i-acceso-error role="alert"></p>
+          </div>
+        </form>
+      </div>
+
+      <!-- Avisos: correo sin confirmar, cuenta que no puede inscribirse o error al cargar -->
+      <div class="paso" data-paso="aviso" hidden>
+        <div class="paso__intro">
+          <h3 class="paso__t d" tabindex="-1" data-paso-foco data-i-aviso-t></h3>
+          <p data-i-aviso></p>
+        </div>
+        <div class="paso__acc">
+          <button class="btn btn--p" type="button" data-i-verifique hidden>Ya confirmé mi correo</button>
+          <button class="btn btn--s" type="button" data-i-reenviar hidden>Reenviar el correo</button>
+          <button class="btn btn--p" type="button" data-i-reintentar hidden>Reintentar</button>
+          <button class="paso__enlace" type="button" data-i-otra-cuenta>Usar otra cuenta</button>
+        </div>
+        <p class="form__estado" data-i-aviso-estado role="status"></p>
+      </div>
+
+      <!-- Paso 2: datos, con el nombre y el correo de la cuenta ya puestos -->
+      <form class="form" data-form="inscripciones" data-paso="formulario" novalidate hidden>
+        <div class="campo campo--full">
+          <label for="i-correo">Tu correo</label>
+          <input id="i-correo" type="email" readonly aria-describedby="i-correo-ayuda" data-i-correo />
+          <p class="campo__ayuda" id="i-correo-ayuda">Es el de tu cuenta y no se puede cambiar. <button class="paso__enlace" type="button" data-i-otra-cuenta>Usar otra cuenta</button></p>
+        </div>
         <div class="campo campo--full">
           <label for="i-nombres">Nombres</label>
           <input id="i-nombres" name="nombres" autocomplete="given-name" required maxlength="80" />
@@ -45,7 +97,7 @@ const motivoNota = cells('flor');
         </div>
         <div class="campo">
           <label for="i-celular">Celular (WhatsApp)</label>
-          <input id="i-celular" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required />
+          <CampoTelefono id="i-celular" />
           <p class="campo__error" id="i-celular-e" aria-live="polite"></p>
         </div>
         <div class="campo campo--full">
@@ -69,36 +121,27 @@ const motivoNota = cells('flor');
           <input id="i-compartir" name="compartirAliados" type="checkbox" />
           <label for="i-compartir">{modales.compartirAliados}</label>
         </div>
-        <div class="trampa" aria-hidden="true"><label>No llenar <input name="web" tabindex="-1" autocomplete="off" /></label></div>
         <div class="form__pie campo--full">
           <button class="btn btn--p" type="submit">Inscribirme</button>
           <p class="form__estado" role="status" aria-live="polite"></p>
         </div>
       </form>
-
-      <!-- Recuadro lateral "Nota:" (desktop: derecha; móvil: arriba) -->
-      <aside class="nota-participante" aria-label="Nota sobre participación">
-        <div class="nota-participante__hd">
-          <svg viewBox="0 0 10 10" width="28" height="28" aria-hidden="true" shape-rendering="crispEdges">
-            {motivoNota.map(([x, y]) => <rect x={x} y={y} width="1" height="1" />)}
-          </svg>
-          <h3 class="nota-participante__t d">Nota:</h3>
-        </div>
-        <p class="nota-participante__txt">{NOTA_PARTICIPANTE_TEXTO}</p>
-      </aside>
     </div>
 
     <div class="exito" data-exito="participante" hidden tabindex="-1">
-      <p class="exito__t d">{modales.inscripcion.exitoTitulo}</p>
-      <p>{modales.inscripcion.exito}</p>
+      <p class="exito__t d" data-i-listo-t>{modales.inscripcion.exitoTitulo}</p>
+      <p data-i-listo>{modales.inscripcion.exito}</p>
       <div class="pase" data-pase data-fecha={evento.fechaLarga} data-ciudad={evento.ciudad} hidden>
         <p class="pase__t d">{modales.inscripcion.paseTitulo}</p>
         <canvas data-pase-qr width="220" height="220" role="img" aria-label="Código QR de tu pase de entrada"></canvas>
         <p class="pase__codigo"><span>Tu código</span><strong class="d" data-pase-codigo></strong></p>
-        <p class="pase__nota">{modales.inscripcion.paseNota} <span data-pase-cuenta hidden>{modales.inscripcion.paseCuenta}</span></p>
+        <p class="pase__nota">{modales.inscripcion.paseNota} {modales.inscripcion.paseCuenta}</p>
         <a class="btn btn--p" data-pase-bajar href="#" download="pase-hatun-joven.png">Descargar mi pase</a>
       </div>
-      <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
+      <div class="paso__acc">
+        <button class="btn btn--s" type="button" data-cerrar>Cerrar</button>
+        <button class="paso__enlace" type="button" data-i-otra-cuenta>Inscribir a otra persona con su cuenta</button>
+      </div>
     </div>
   </div>
 </dialog>
@@ -126,7 +169,10 @@ const motivoNota = cells('flor');
 </dialog>
 
 <script>
-  import { limpiarCel, correoOk, validar as validarParticipante, camposDe, type Campo } from '../lib/validacion';
+  import { conectarCel, leerCel, ponerCel } from '../lib/telefono';
+  import { correoOk, validar as validarParticipante, camposDe, type Campo } from '../lib/validacion';
+  import { modales } from '../content/home';
+  import type { User } from '../lib/cuenta';
   import { ALIADOS_CATEGORIAS_INFO, MAX_ARCHIVO_BYTES, type CategoriaAliado, type VinculoJauja } from '../content/aliados';
 
   // ---------- Abrir / cerrar modales ----------
@@ -182,20 +228,204 @@ const motivoNota = cells('flor');
   });
   temaInput?.addEventListener('input', actualizarContadorTema);
 
+  // ---------- Inscripción: cuenta obligatoria → datos → pase ----------
+  // La librería de cuentas se descarga recién al abrir el modal; queda en memoria para que el clic en
+  // «Continuar con Google» abra su ventana al instante (si no, Safari la bloquea).
+  let cuenta: typeof import('../lib/cuenta') | null = null;
+  let usuario: User | null = null;
+  let turno = 0; // descarta respuestas viejas si el estado cambió mientras cargaba
+  let modoCrear = true;
+  const enIns = <T extends HTMLElement>(sel: string) => modalInscripcion.querySelector<T>(sel)!;
+  const campoIns = (n: string) => formParticipante.elements.namedItem(n) as HTMLInputElement;
+  const formAcceso = enIns<HTMLFormElement>('[data-i-acceso]');
+  const errorAcceso = enIns('[data-i-acceso-error]');
+  const estadoAviso = enIns('[data-i-aviso-estado]');
+
+  type Paso = 'cargando' | 'cuenta' | 'aviso' | 'formulario' | 'listo';
+  function irAPaso(paso: Paso) {
+    contParticipante.hidden = paso === 'listo';
+    exitoParticipante.hidden = paso !== 'listo';
+    modalInscripcion.querySelectorAll<HTMLElement>('[data-paso]').forEach((el) => { el.hidden = el.dataset.paso !== paso; });
+    if (!modalInscripcion.open) return;
+    modalInscripcion.scrollTop = 0;
+    if (paso === 'listo') exitoParticipante.focus();
+    else if (paso === 'formulario') (camposDe(formParticipante).find((c) => !c.value && !(c as HTMLInputElement).readOnly) ?? campoIns('nombres')).focus();
+    else enIns(`[data-paso="${paso}"]`).querySelector<HTMLElement>('[data-paso-foco]')?.focus();
+  }
+
+  function mostrarAviso(titulo: string, texto: string, accion?: 'verificar' | 'reintentar') {
+    enIns('[data-i-aviso-t]').textContent = titulo;
+    enIns('[data-i-aviso]').textContent = texto;
+    enIns('[data-i-verifique]').hidden = enIns('[data-i-reenviar]').hidden = accion !== 'verificar';
+    enIns('[data-i-reintentar]').hidden = accion !== 'reintentar';
+    estadoAviso.textContent = '';
+    irAPaso('aviso');
+  }
+
+  function vaciarInscripcion() {
+    formParticipante.reset();
+    formParticipante.querySelectorAll('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+    formParticipante.querySelectorAll('.campo__error, .form__estado').forEach((e) => { e.textContent = ''; });
+  }
+
+  /** Nombre de la cuenta → nombres y apellidos. Es una propuesta: la persona puede corregirla. */
+  function separarNombre(completo: string) {
+    const t = completo.trim().split(/\s+/).filter(Boolean);
+    if (t.length < 2) return { nombres: t.join(' '), apellidoPaterno: '', apellidoMaterno: '' };
+    if (t.length === 2) return { nombres: t[0], apellidoPaterno: t[1], apellidoMaterno: '' };
+    return { nombres: t.slice(0, -2).join(' '), apellidoPaterno: t.at(-2)!, apellidoMaterno: t.at(-1)! };
+  }
+
+  async function mostrarListo(ins: { codigo?: string; nombres: string; apellidoPaterno: string }, recien: boolean) {
+    enIns('[data-i-listo-t]').textContent = recien ? modales.inscripcion.exitoTitulo : modales.inscripcion.yaTitulo;
+    enIns('[data-i-listo]').textContent = recien ? modales.inscripcion.exito : modales.inscripcion.ya;
+    const pase = exitoParticipante.querySelector<HTMLElement>('[data-pase]')!;
+    pase.hidden = true;
+    if (ins.codigo) {
+      try {
+        const { mostrarPase } = await import('../lib/pase');
+        await mostrarPase(pase, ins.codigo, { nombre: `${ins.nombres} ${ins.apellidoPaterno}`.trim(), fecha: pase.dataset.fecha!, ciudad: pase.dataset.ciudad! });
+      } catch (err) { console.warn('No se pudo dibujar el pase', err); }
+    }
+    irAPaso('listo');
+  }
+
+  /** Revisa la sesión y lleva al paso que corresponde. */
+  async function actualizarInscripcion() {
+    const mio = ++turno;
+    irAPaso('cargando');
+    try {
+      cuenta ??= await import('../lib/cuenta');
+      const est = await cuenta.estadoCuenta();
+      if (mio !== turno) return;
+      if (est.tipo === 'invitado') return irAPaso('cuenta');
+      if (est.tipo === 'sin_verificar') {
+        return mostrarAviso('Confirma tu correo', `Te enviamos un enlace a ${est.correo}. Ábrelo y vuelve aquí para terminar tu inscripción. Si no lo ves, revisa la carpeta de spam.`, 'verificar');
+      }
+      if (est.tipo === 'inhabilitado') return mostrarAviso('Cuenta inhabilitada', `La cuenta ${est.correo} está inhabilitada y no puede inscribirse.`);
+      if (est.tipo !== 'inscrito') {
+        const de = est.tipo === 'equipo_hub' ? 'del equipo organizador' : 'de aliado';
+        return mostrarAviso('Esta cuenta no es de participante', `${est.correo} es una cuenta ${de}. Para inscribirte al encuentro, usa una cuenta personal.`);
+      }
+
+      const u = est.user;
+      const [ins, perfil] = await Promise.all([cuenta.miInscripcion(u.uid), cuenta.leerPerfil(u.uid)]);
+      if (mio !== turno) return;
+      if (usuario?.uid !== u.uid) {
+        // Solo al entrar con una cuenta distinta: si cierra y reabre el modal, conserva lo que escribió.
+        vaciarInscripcion();
+        const datos: Record<string, unknown> = perfil ?? separarNombre(u.displayName ?? '');
+        for (const n of ['nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio']) campoIns(n).value = String(datos[n] ?? '');
+        ponerCel(campoIns('celular'), String(datos.celular ?? ''));
+        revisarEdad();
+        enIns<HTMLInputElement>('[data-i-correo]').value = est.correo;
+      }
+      usuario = u;
+      if (ins) return await mostrarListo(ins, false);
+      irAPaso('formulario');
+    } catch (err) {
+      console.error(err);
+      if (mio === turno) mostrarAviso('No pudimos cargar tu cuenta', 'Revisa tu conexión e inténtalo de nuevo.', 'reintentar');
+    }
+  }
+
   function abrirInscripcion() {
     todosModales.forEach((d) => d.open && d.close());
-    if (!exitoParticipante.hidden) {
-      exitoParticipante.hidden = true;
-      exitoParticipante.querySelector<HTMLElement>('[data-pase]')!.hidden = true;
-      contParticipante.hidden = false;
-      formParticipante.hidden = false;
-      formParticipante.reset();
-    }
     modalInscripcion.showModal();
-    modalInscripcion.scrollTop = 0;
     document.documentElement.classList.add('con-modal');
-    formParticipante.querySelector<HTMLInputElement>('input:not([type=checkbox]):not([name=web])')?.focus();
+    actualizarInscripcion();
   }
+
+  const mensajeAcceso = (e: unknown) => {
+    switch ((e as { code?: string })?.code) {
+      case 'auth/email-already-in-use': return 'Ese correo ya tiene cuenta. Pulsa «Ya tengo cuenta» para entrar.';
+      case 'auth/invalid-email': return 'Revisa el correo, parece incompleto.';
+      case 'auth/weak-password': return 'Elige una contraseña más larga.';
+      case 'auth/too-many-requests': return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+      case 'auth/network-request-failed': return 'No hay conexión. Inténtalo de nuevo.';
+      case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': return 'Correo o contraseña incorrectos.';
+      default: return 'No pudimos entrar a tu cuenta. Inténtalo de nuevo.';
+    }
+  };
+
+  enIns('[data-i-google]').addEventListener('click', async (e) => {
+    const boton = e.currentTarget as HTMLButtonElement;
+    errorAcceso.textContent = '';
+    boton.disabled = true;
+    // Si el navegador obliga a salir a la página de Google, al volver el modal se abre solo.
+    const antes = location.href;
+    history.replaceState(history.state, '', '#inscribete');
+    try {
+      await cuenta!.entrarConGoogle();
+      await actualizarInscripcion();
+    } catch (err) {
+      if (!cuenta?.cancelado(err)) { console.error(err); errorAcceso.textContent = mensajeAcceso(err); }
+    } finally {
+      history.replaceState(history.state, '', antes);
+      boton.disabled = false;
+    }
+  });
+
+  enIns('[data-i-alternar]').addEventListener('click', () => {
+    modoCrear = !modoCrear;
+    enIns('[data-i-acceso-boton]').textContent = modoCrear ? 'Crear mi cuenta' : 'Entrar';
+    enIns('[data-i-alternar]').textContent = modoCrear ? 'Ya tengo cuenta' : 'Crear una cuenta nueva';
+    enIns('[data-i-olvide]').hidden = modoCrear;
+    enIns('#i-acceso-ayuda').hidden = !modoCrear;
+    (formAcceso.elements.namedItem('clave') as HTMLInputElement).autocomplete = modoCrear ? 'new-password' : 'current-password';
+    errorAcceso.textContent = '';
+  });
+
+  enIns('[data-i-olvide]').addEventListener('click', async () => {
+    const correo = (formAcceso.elements.namedItem('correo') as HTMLInputElement).value.trim();
+    if (!correoOk(correo)) { errorAcceso.textContent = 'Escribe tu correo arriba y vuelve a pulsar.'; return; }
+    try {
+      await cuenta!.recuperarClavePortal(correo);
+      errorAcceso.textContent = `Si ${correo} tiene cuenta, le enviamos un enlace para cambiar la contraseña.`;
+    } catch (err) { errorAcceso.textContent = mensajeAcceso(err); }
+  });
+
+  formAcceso.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const correo = (formAcceso.elements.namedItem('correo') as HTMLInputElement).value.trim();
+    const clave = (formAcceso.elements.namedItem('clave') as HTMLInputElement).value;
+    if (!correoOk(correo)) { errorAcceso.textContent = 'Revisa el correo, parece incompleto.'; return; }
+    if (clave.length < 6) { errorAcceso.textContent = 'La contraseña debe tener al menos 6 caracteres.'; return; }
+    const boton = enIns<HTMLButtonElement>('[data-i-acceso-boton]');
+    errorAcceso.textContent = '';
+    boton.disabled = true;
+    try {
+      await (modoCrear ? cuenta!.crearAccesoPortalConCorreo(correo, clave) : cuenta!.entrarPortalConCorreo(correo, clave));
+      formAcceso.reset();
+      await actualizarInscripcion();
+    } catch (err) {
+      console.error(err);
+      errorAcceso.textContent = mensajeAcceso(err);
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  enIns('[data-i-verifique]').addEventListener('click', async () => {
+    try {
+      const est = await cuenta!.revisarVerificacion();
+      if (est.tipo === 'sin_verificar') estadoAviso.textContent = 'Todavía no aparece confirmado. Abre el enlace del correo y vuelve a intentarlo.';
+      else await actualizarInscripcion();
+    } catch { estadoAviso.textContent = 'No pudimos comprobarlo. Revisa tu conexión e inténtalo de nuevo.'; }
+  });
+  enIns('[data-i-reenviar]').addEventListener('click', async () => {
+    try {
+      await cuenta!.reenviarVerificacion();
+      estadoAviso.textContent = 'Listo, te enviamos otro enlace.';
+    } catch (err) { estadoAviso.textContent = (err as { code?: string })?.code === 'auth/too-many-requests' ? 'Ya enviamos varios correos. Espera unos minutos.' : 'No pudimos enviar el correo. Inténtalo de nuevo.'; }
+  });
+  enIns('[data-i-reintentar]').addEventListener('click', () => actualizarInscripcion());
+  modalInscripcion.querySelectorAll('[data-i-otra-cuenta]').forEach((b) => b.addEventListener('click', async () => {
+    await cuenta?.salirCuenta();
+    usuario = null;
+    vaciarInscripcion();
+    await actualizarInscripcion();
+  }));
 
   function abrirAliado(categoriaPreseleccionada?: string) {
     todosModales.forEach((d) => d.open && d.close());
@@ -250,9 +480,6 @@ const motivoNota = cells('flor');
       abrirInscripcion();
     }
   });
-
-  if (location.hash === '#inscribete') abrirInscripcion();
-  else if (location.hash === '#comunidad') abrirAliado();
 
   // ---------- Previsualización y validación de archivos (SVG/PNG logos, JPG/PNG/WEBP foto) ----------
   const MIMES_LOGO = ['image/svg+xml', 'image/png'];
@@ -426,14 +653,18 @@ const motivoNota = cells('flor');
   const trasElClic = (fn: () => void) => (punteroAbajo ? pendientes.push(fn) : fn());
 
   // Revalidar teléfono al cambiar código de país
+  conectarCel(campoIns('celular'), () => {
+    const cel = campoIns('celular');
+    if (cel.value || cel.getAttribute('aria-invalid') === 'true') validar(cel, formParticipante);
+  });
   document.getElementById('a-codigo-pais')?.addEventListener('change', () => {
     const tel = document.getElementById('a-telefono') as HTMLInputElement | null;
     if (tel && (tel.value || tel.getAttribute('aria-invalid') === 'true')) validar(tel, formAliado);
   });
 
-  // ---------- Envío directo a Firestore (Participantes directo a8b7792 + Aliados con detalles_categoria y Storage) ----------
-  document.querySelectorAll<HTMLFormElement>('.modal .form').forEach((f) => {
-    f.querySelectorAll<Campo>('input:not([name=web]), select, textarea').forEach((c) => {
+  // ---------- Envío a Firestore (Participantes con cuenta + Aliados con detalles_categoria y Storage) ----------
+  document.querySelectorAll<HTMLFormElement>('.modal form[data-form]').forEach((f) => {
+    f.querySelectorAll<Campo>('input:not([name=web]), select:not(.tel__select), textarea').forEach((c) => {
       if (c instanceof HTMLInputElement && c.type === 'file') return;
       c.addEventListener('blur', () => trasElClic(() => {
         if (!c.closest('[hidden]') && (c.value || c.hasAttribute('aria-invalid'))) validar(c, f);
@@ -460,66 +691,24 @@ const motivoNota = cells('flor');
 
       try {
         if (coleccion === 'inscripciones') {
-          // --- Envío directo de Participantes (a8b7792, sin login obligatorio con Google) ---
-          const v = (n: string) => ((f.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '').trim();
-          const datos: Record<string, unknown> = {
+          const u = usuario;
+          if (!u || !cuenta) { await actualizarInscripcion(); return; }
+          const v = (n: string) => campoIns(n).value.trim();
+          const datos = {
             nombres: v('nombres'),
             apellidoPaterno: v('apellidoPaterno'),
             apellidoMaterno: v('apellidoMaterno'),
             edad: Number(v('edad')),
             colegio: v('colegio'),
-            celular: limpiarCel(v('celular')),
-            consentimiento: true,
-            compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked,
+            celular: leerCel(campoIns('celular')),
           };
-          if (Number(v('edad')) < 14) datos.autorizacionAdulto = true;
-
-          let codigo: string | null = null;
-          let conCuenta = false;
-          if (!honeypot) {
-            const { firebaseConfigurado } = await import('../lib/firebase');
-            const { cuentaActual, inscribirme } = await import('../lib/cuenta');
-            const u = await cuentaActual().catch(() => null);
-            if (!firebaseConfigurado && import.meta.env.DEV) {
-              // Modo demo local (sin .env): no guarda nada, pero muestra el pase para probarlo.
-              codigo = (await import('../lib/pase')).codigoDemo();
-            } else if (u) {
-              conCuenta = true;
-              codigo = await inscribirme(
-                u,
-                {
-                  nombres: v('nombres'),
-                  apellidoPaterno: v('apellidoPaterno'),
-                  apellidoMaterno: v('apellidoMaterno'),
-                  edad: Number(v('edad')),
-                  colegio: v('colegio'),
-                  celular: limpiarCel(v('celular')),
-                },
-                {
-                  compartirAliados: (f.elements.namedItem('compartirAliados') as HTMLInputElement).checked,
-                  autorizacionAdulto: Number(v('edad')) < 14,
-                },
-              );
-            } else {
-              const { inscribirPublico } = await import('../lib/firebase');
-              codigo = await inscribirPublico(datos);
-            }
-          }
-          // Pase de entrada: el código (C12KM) y su QR.
-          const pase = exitoParticipante.querySelector<HTMLElement>('[data-pase]')!;
-          pase.hidden = true;
-          if (codigo) {
-            pase.querySelector<HTMLElement>('[data-pase-cuenta]')!.hidden = !conCuenta;
-            try {
-              const { mostrarPase } = await import('../lib/pase');
-              await mostrarPase(pase, codigo, { nombre: `${v('nombres')} ${v('apellidoPaterno')}`.trim(), fecha: pase.dataset.fecha!, ciudad: pase.dataset.ciudad! });
-            } catch (err) { console.warn('No se pudo dibujar el pase', err); }
-          }
-          contParticipante.hidden = true;
-          exitoParticipante.hidden = false;
-          exitoParticipante.focus();
-          f.reset();
-          f.querySelectorAll<Campo>('[aria-invalid]').forEach((c) => c.removeAttribute('aria-invalid'));
+          const codigo = await cuenta.inscribirme(u, datos, {
+            compartirAliados: campoIns('compartirAliados').checked,
+            ...(datos.edad < 14 ? { autorizacionAdulto: true } : {}),
+          });
+          // Lo guardado manda: si ya se había inscrito en otra pestaña, el pase muestra esos datos.
+          const guardada = await cuenta.miInscripcion(u.uid).catch(() => null);
+          await mostrarListo(guardada ?? { ...datos, codigo: codigo ?? undefined }, true);
         } else {
           // --- Envío de Aliados con detalles_categoria (JSONB) y subida de archivos ---
           const categoria = selectCategoria.value as CategoriaAliado;
@@ -588,13 +777,19 @@ const motivoNota = cells('flor');
         }
       } catch (err) {
         console.error(err);
-        estado.textContent = 'No pudimos enviar tus datos. Revisa tu conexión e inténtalo de nuevo.';
+        estado.textContent = (err as { code?: string })?.code === 'permission-denied'
+          ? 'El sistema no aceptó el registro. No es tu conexión: escríbenos y lo resolvemos.'
+          : 'No pudimos enviar tus datos. Revisa tu conexión e inténtalo de nuevo.';
       } finally {
         boton.disabled = false;
         boton.textContent = textoBoton;
       }
     });
   });
+
+  // Al final: abrir el modal usa todo lo definido arriba.
+  if (location.hash === '#inscribete') abrirInscripcion();
+  else if (location.hash === '#comunidad') abrirAliado();
 </script>
 
 <style is:global>
@@ -613,9 +808,6 @@ const motivoNota = cells('flor');
     overflow: auto;
     overscroll-behavior: contain;
   }
-  .modal--participante {
-    width: min(100% - 2rem, 64rem);
-  }
   .modal::backdrop { background: rgb(20 12 90 / 0.62); }
   .modal__band { line-height: 0; position: sticky; top: 0; z-index: 2; }
   .modal__in { padding: clamp(1.4rem, 3.2vw, 2.35rem); display: grid; gap: 1.5rem; }
@@ -627,29 +819,6 @@ const motivoNota = cells('flor');
     border: 0; border-radius: 50%; background: var(--indigo); color: var(--marfil); cursor: pointer; transition: background-color 0.2s;
   }
   .modal__x:hover { background: var(--magenta); }
-
-  /* Participantes: Layout de 2 columnas (Formulario directo + Nota lateral) */
-  .participante-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(16.5rem, 1fr);
-    gap: clamp(1.25rem, 2.8vw, 2rem);
-    align-items: start;
-  }
-  .nota-participante {
-    position: sticky;
-    top: 4.5rem;
-    display: grid;
-    gap: 0.85rem;
-    padding: 1.4rem 1.5rem;
-    border-radius: 0.9rem;
-    background: var(--indigo);
-    color: var(--marfil);
-    border: 3px solid var(--indigo);
-  }
-  .nota-participante__hd { display: flex; align-items: center; gap: 0.65rem; }
-  .nota-participante__hd svg { fill: var(--verde); flex: none; }
-  .nota-participante__t { font-size: 1.55rem; color: var(--verde); }
-  .nota-participante__txt { font-size: 1.02rem; line-height: 1.55; color: var(--marfil); }
 
   /* Aliados: Bloques del formulario dinámico */
   .modal .bloque-form {
@@ -799,6 +968,23 @@ const motivoNota = cells('flor');
   .modal .exito:focus { outline: none; }
   .modal .exito__t { font-size: clamp(2rem, 3.4vw, 2.75rem); color: var(--magenta); }
   .modal .exito p { font-size: 1.15rem; line-height: 1.5; max-width: 44ch; }
+  /* Pasos de la inscripción: cuenta, avisos y formulario. */
+  .modal .paso:not(.form) { display: grid; gap: 1.15rem; }
+  .modal .paso__intro { display: grid; gap: 0.5rem; font-size: 1.08rem; line-height: 1.5; }
+  .modal .paso__t { font-size: clamp(1.5rem, 2.4vw, 1.9rem); }
+  .modal .paso__t:focus { outline: none; }
+  .modal .paso .btn--google { justify-content: center; }
+  .modal .paso__o { display: flex; align-items: center; gap: 0.85rem; font-weight: 700; }
+  .modal .paso__o::before, .modal .paso__o::after { content: ''; flex: 1; border-top: 2px solid rgb(42 27 180 / 0.22); }
+  .modal .paso__acc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem 1.15rem; }
+  /* A la derecha, al alcance del pulgar; el mensaje de error va debajo, en su propia línea. */
+  .modal .paso__enlaces { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 1.5rem; margin-left: auto; }
+  .modal .paso__enlaces .paso__enlace { min-height: 2.75rem; }
+  .modal [data-i-acceso] .form__estado { flex-basis: 100%; }
+  .modal .paso__enlace { font: 700 0.98rem var(--texto); color: var(--indigo); background: none; border: 0; padding: 0.35rem 0; cursor: pointer; text-align: left; text-decoration: underline 2px var(--magenta); text-underline-offset: 0.2em; }
+  .modal .campo__ayuda { font-size: 0.92rem; line-height: 1.4; }
+  .modal .campo__ayuda .paso__enlace { font-size: inherit; padding: 0; }
+  .modal form[data-form='inscripciones'] input[readonly] { background: transparent; border-style: dashed; }
   /* Pase de entrada: QR y código que se generan al inscribirse. */
   .modal .pase { width: 100%; display: grid; gap: 0.75rem; justify-items: center; text-align: center; padding: 1.25rem; border: 3px dashed var(--indigo); border-radius: 1rem; background: #fff; }
   .modal .pase[hidden] { display: none; }
@@ -809,17 +995,12 @@ const motivoNota = cells('flor');
   .modal .pase__codigo strong { font-size: clamp(1.75rem, 3vw, 2.25rem); color: var(--magenta); letter-spacing: 0.04em; }
   .modal .exito .pase__nota { font-size: 1rem; }
 
-  @media (max-width: 860px) {
-    .participante-grid { grid-template-columns: 1fr; }
-    .nota-participante { position: static; order: -1; }
-  }
-
   @media (max-width: 680px) {
     .modal .bloque-form__grid { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 560px) {
-    .modal, .modal--participante {
+    .modal {
       width: 100%; max-width: none; max-height: 100dvh; height: 100dvh; border-radius: 0; border-width: 0;
     }
     .modal .form { grid-template-columns: 1fr; }

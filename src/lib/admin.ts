@@ -968,51 +968,6 @@ export type MetricasPublicasEvento = {
   sincronizadoPor: string | null;
 };
 
-export async function leerMetricasPublicas(): Promise<MetricasPublicasEvento | null> {
-  if (!firebaseConfigurado && import.meta.env.DEV) {
-    return {
-      eventoId: EVENTO_ID,
-      totalInscritos: 342,
-      inscritosRangoObjetivo: 298,
-      compartenConAliados: 215,
-      inscritosUltimaSemana: 46,
-      porEdad: { menor14: 16, de14a17: 184, de18a20: 114, mayor20: 28 },
-      inscripcionesPorSemana: [{ semana: '2 Dic', total: 124 }],
-      totalAliados: 24,
-      aliadosAprobados: 18,
-      aliadosPublicados: 12,
-      aliadosPorCategoria: { 'Sponsor Financiero': 5 },
-      ponentesConfirmados: 9,
-      sincronizado: new Date(),
-      sincronizadoPor: ADMIN_EMAIL,
-    };
-  }
-  const snap = await getDoc(doc(db, 'metricas_publicas', EVENTO_ID));
-  if (!snap.exists()) return null;
-  const d = snap.data() as Record<string, any>;
-  return {
-    eventoId: String(d.eventoId || EVENTO_ID),
-    totalInscritos: Number(d.totalInscritos ?? 0),
-    inscritosRangoObjetivo: Number(d.inscritosRangoObjetivo ?? 0),
-    compartenConAliados: Number(d.compartenConAliados ?? 0),
-    inscritosUltimaSemana: Number(d.inscritosUltimaSemana ?? 0),
-    porEdad: {
-      menor14: Number(d.porEdad?.menor14 ?? 0),
-      de14a17: Number(d.porEdad?.de14a17 ?? 0),
-      de18a20: Number(d.porEdad?.de18a20 ?? 0),
-      mayor20: Number(d.porEdad?.mayor20 ?? 0),
-    },
-    inscripcionesPorSemana: Array.isArray(d.inscripcionesPorSemana) ? d.inscripcionesPorSemana : [],
-    totalAliados: Number(d.totalAliados ?? 0),
-    aliadosAprobados: Number(d.aliadosAprobados ?? 0),
-    aliadosPublicados: Number(d.aliadosPublicados ?? 0),
-    aliadosPorCategoria: (d.aliadosPorCategoria as Record<string, number>) ?? {},
-    ponentesConfirmados: Number(d.ponentesConfirmados ?? 0),
-    sincronizado: d.sincronizado?.toDate ? d.sincronizado.toDate() : null,
-    sincronizadoPor: d.sincronizadoPor ?? null,
-  };
-}
-
 /**
  * Botón «Sincronizar métricas» (Plan Spark, sin Cloud Functions):
  * Calcula exclusivamente totales y series anonimizadas (cero datos personales) para el Portal de Aliados.

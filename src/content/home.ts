@@ -79,8 +79,13 @@ export const cierre = {
 export const modales = {
   inscripcion: {
     titulo: 'Inscríbete al encuentro',
+    // Paso 1: la cuenta es obligatoria (una inscripción por persona).
+    cuentaTitulo: 'Primero, tu cuenta',
+    cuentaBajada: 'Así tu inscripción queda a tu nombre y puedes volver a ver tu pase cuando quieras.',
     exitoTitulo: '¡Nos vemos en Jauja!',
     exito: 'Ya estás inscrito. El equipo de Hatun Joven se comunicará contigo con los detalles.',
+    yaTitulo: 'Ya estás inscrito',
+    ya: 'Tu lugar en el encuentro está registrado con esta cuenta.',
     // Pase de entrada que aparece al terminar la inscripción (src/lib/pase.ts).
     paseTitulo: 'Tu pase de entrada',
     paseNota: 'Guárdalo: descárgalo o tómale una captura. Lo mostrarás en la entrada el día del encuentro.',
@@ -107,7 +112,7 @@ export const modales = {
 export const miCuenta = {
   titulo: 'Mi perfil',
   invitadoTitulo: 'Tu perfil Hatun Joven',
-  invitado: 'Entra con tu cuenta de Google para inscribirte al encuentro, ver tu inscripción y mantener tus datos al día.',
+  invitado: 'Entra con tu cuenta para inscribirte al encuentro, ver tu inscripción y mantener tus datos al día.',
   inscripcionesTitulo: 'Mis inscripciones',
   sinInscripciones: 'Todavía no te inscribiste al encuentro.',
   qr: 'Código QR de tu pase de entrada al encuentro',
@@ -217,8 +222,8 @@ export const preguntas = {
     { p: '¿Necesito saber de tecnología o emprendimiento?', r: 'No. Vienes a conocer: vas a escuchar a jóvenes que salieron de Jauja a estudiar y trabajar, y a descubrir oportunidades en tecnología, emprendimiento, activismo, ciencia y sociedad.' },
     { p: '¿Qué voy a hacer ese día?', r: 'Escucharás charlas y paneles en el escenario principal y recorrerás todos los stands de la feria de agrupaciones juveniles. El detalle por hora está en el cronograma, en la página del evento.' },
     { p: '¿Cuándo es?', r: 'El sábado 6 de marzo de 2027, en Jauja. El check-in empieza a las 9:00 y terminamos a las 17:00.' },
-    { p: '¿Cómo me inscribo?', r: 'Toca «Inscríbete» y llena tus nombres, apellidos, edad, colegio y celular. Te toma un minuto.' },
-    { p: '¿Cómo sé que quedé inscrito?', r: 'Al enviar el formulario verás un mensaje de confirmación, y el equipo te escribirá al celular que registraste.' },
+    { p: '¿Cómo me inscribo?', r: 'Toca «Inscríbete», entra con tu cuenta de Google o crea una con tu correo, y completa tus nombres, apellidos, edad, colegio y celular. Cada persona se inscribe una sola vez, con su propia cuenta.' },
+    { p: '¿Cómo sé que quedé inscrito?', r: 'Al enviar el formulario verás tu pase de entrada con su código QR. Lo encuentras siempre en «Mi perfil», y el equipo te escribirá al celular que registraste.' },
   ],
 };
 

@@ -28,6 +28,7 @@ import {
   type Datos,
 } from './vivo';
 import { confirmar, toast, verDetalles, type Detalle } from './ui';
+import { enlaceWsp, verCel } from '../telefono';
 
 type Col = { t: string; v: (r: Registro) => string; tipo?: 'wsp' | 'mail' | 'largo'; orden?: (r: Registro) => number | string };
 
@@ -211,7 +212,7 @@ const colsInscripciones: Col[] = [
   { t: 'Código', v: (r) => txt(r.codigo) },
   { t: 'Edad', v: (r) => txt(r.edad), orden: edadDe },
   { t: 'Colegio o institución', v: (r) => txt(r.colegio) },
-  { t: 'Celular', v: (r) => txt(r.celular), tipo: 'wsp' },
+  { t: 'Celular', v: (r) => verCel(txt(r.celular)), tipo: 'wsp' },
   // Cuenta de Google con la que se inscribió (las inscripciones anteriores a las cuentas no la tienen).
   { t: 'Cuenta (Google)', v: (r) => txt(r.correo), tipo: 'mail' },
   { t: 'Comparte con aliados', v: (r) => (r.compartirAliados ? 'Sí' : 'No') },
@@ -278,7 +279,7 @@ export function montarTabla(sec: HTMLElement) {
         const td = document.createElement('td');
         const val = c.v(r);
         if (c.tipo === 'wsp' && val !== '—') {
-          const a = document.createElement('a'); a.href = `https://wa.me/51${val.replace(/\D/g, '').replace(/^51/, '')}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = val; td.append(a);
+          const a = document.createElement('a'); a.href = enlaceWsp(val); a.target = '_blank'; a.rel = 'noopener'; a.textContent = val; td.append(a);
         } else if (c.tipo === 'mail' && val !== '—') {
           const a = document.createElement('a'); a.href = `mailto:${val}`; a.textContent = val; td.append(a);
         } else {
@@ -530,9 +531,8 @@ function montarTablaAliados(sec: HTMLElement) {
       }
       const tel = telefonoAliadoDe(r);
       if (tel !== '—') {
-        const digitos = tel.replace(/\D/g, '');
         const aWsp = document.createElement('a');
-        aWsp.href = `https://wa.me/${digitos.length === 9 ? `51${digitos}` : digitos}`;
+        aWsp.href = enlaceWsp(tel);
         aWsp.target = '_blank';
         aWsp.rel = 'noopener noreferrer';
         aWsp.textContent = tel;

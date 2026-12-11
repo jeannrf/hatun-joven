@@ -23,17 +23,21 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * `antes` permite escribir otros documentos en la misma transacción (p. ej. el perfil del participante).
  * Si dos personas se inscriben en el mismo instante, las reglas rechazan a la segunda (su número
  * ya se usó); aquí se reintenta con el número siguiente. Devuelve el código asignado.
+ * Si `ref` ya existe (doble envío, dos pestañas) no escribe nada y devuelve el código que ya tenía
+ * (null si la inscripción es anterior a los códigos).
  */
 export async function crearConCodigo(
   db: Firestore,
   ref: DocumentReference,
   datos: Record<string, unknown>,
   antes?: (tx: Transaction) => void,
-): Promise<string> {
+): Promise<string | null> {
   const contador = doc(db, 'contadores', 'inscripciones');
   for (let i = 1; ; i++) {
     try {
       return await runTransaction(db, async (tx) => {
+        const previa = await tx.get(ref);
+        if (previa.exists()) return (previa.data().codigo as string | undefined) ?? null;
         const actual = await tx.get(contador);
         const n = (actual.exists() ? (actual.data().n as number) : 0) + 1;
         const codigo = nuevoCodigo(n);

@@ -1,6 +1,8 @@
 // Piezas de interfaz compartidas del Hub: avisos breves y confirmación de acciones destructivas.
 // El marcado (#hb-toasts, #hb-confirmar) vive en src/layouts/Hub.astro.
 
+import { enlaceWsp } from '../telefono';
+
 export function toast(texto: string, tipo: 'ok' | 'error' | 'info' = 'ok') {
   const zona = document.getElementById('hb-toasts');
   if (!zona) return;
@@ -33,7 +35,7 @@ export function verDetalles(opts: { titulo: string; subtitulo?: string; campos: 
     const enlace = (href: string) => { const a = document.createElement('a'); a.href = href; a.textContent = v; if (!href.startsWith('mailto:')) { a.target = '_blank'; a.rel = 'noopener'; } dd.append(a); };
     if (v === '—') dd.textContent = v;
     else if (c.tipo === 'mail') enlace(`mailto:${v}`);
-    else if (c.tipo === 'wsp') enlace(`https://wa.me/51${v.replace(/\D/g, '').replace(/^51/, '')}`);
+    else if (c.tipo === 'wsp') enlace(enlaceWsp(v));
     else if (c.tipo === 'url' && /^https:\/\//.test(v)) enlace(v);
     else { dd.textContent = v; if (c.tipo === 'largo') dd.className = 'hb-detalle__largo'; }
     fila.append(dt, dd); dl.append(fila);

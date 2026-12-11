@@ -25,11 +25,12 @@ rules_version = '2';
 //      actualización SOLO por Admin con trazabilidad en `historial`, tras aprobar `solicitudes_cambio`; sin borrado).
 //    - Campos:
 //      * nombres (1..80), apellidoPaterno (1..60), apellidoMaterno (1..60), edad (int 1..120),
-//        colegio (1..120), celular (^9[0-9]{8}$), correo (inmutable en update), consentimiento (true),
+//        colegio (1..120), celular (9 dígitos de Perú, o internacional con «+»), correo (inmutable en update), consentimiento (true),
 //        actualizado (request.time), cambio (opcional en create, requerido en update por Admin).
 //
 // 3. Colección: inscripciones/{id}
-//    - Inscripción al evento (creación pública directa sin login o autenticada como `hj-2027_{uid}`).
+//    - Inscripción al evento: solo con cuenta de correo verificado y una por persona (id `hj-2027_{uid}`).
+//      Las que no tienen `uid` son anteriores a la cuenta obligatoria.
 //    - Lectura por Hub o por el propio inscrito (por `uid` o por `correo`); actualización y borrado SOLO por Admin
 //      con trazabilidad en `historial`. Campos `creado`, `uid`, `correo` y `eventoId` son inmutables.
 //
@@ -73,7 +74,8 @@ service cloud.firestore {
     function textoOpcional(v, max) { return v == null || (v is string && v.size() <= max); }
     function booleanoOpcional(v) { return v == null || v is bool; }
     function numeroOpcionalNoNegativo(v) { return v == null || (v is number && v >= 0); }
-    function celularPeru(v) { return v is string && v.matches('^9[0-9]{8}$'); }
+    // Perú: 9 dígitos sin prefijo. Otro país: formato internacional con «+» (src/lib/telefono.ts).
+    function celularValido(v) { return v is string && v.matches('^(9[0-9]{8}|[+]([2-46-9][0-9]|1[2-9]|5[02-9])[0-9]{6,13})$'); }
 
     // Código de entrada (src/lib/pase.ts): C + número en orden + 2 letras al azar sin I ni O (C1XY, C2KM…).
     // contadores/inscripciones = { n, ultimo }: sube de 1 en 1 y SOLO en la misma escritura que crea
@@ -184,7 +186,7 @@ service cloud.firestore {
         && texto(d.apellidoMaterno, 60)
         && d.edad is int && d.edad >= 1 && d.edad <= 120
         && texto(d.colegio, 120)
-        && celularPeru(d.celular)
+        && celularValido(d.celular)
         && tieneCorreo()
         && d.correo is string
         && correoValido(d.correo)
@@ -223,7 +225,7 @@ service cloud.firestore {
         && texto(d.apellidoMaterno, 60)
         && d.edad is int && d.edad >= 1 && d.edad <= 120
         && texto(d.colegio, 120)
-        && celularPeru(d.celular)
+        && celularValido(d.celular)
         && correoValido(d.correo)
         && d.consentimiento == true
         && d.actualizado == request.time;
@@ -437,14 +439,30 @@ service cloud.firestore {
         && esParticipanteBaseValido(request.resource.data)
         && datosPersona(request.resource.data);
 
-      // Solo un Admin actualiza el perfil (al aprobar una solicitud de cambio), dejando rastro en `historial`.
-      allow update: if esAdmin()
-        && request.resource.data.keys().hasOnly([
-            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
-            'consentimiento', 'actualizado', 'cambio'])
-        && esParticipanteBaseValido(request.resource.data)
-        && request.resource.data.correo == resource.data.correo
-        && conHistorialNuevo(request.resource.data.get('cambio', null));
+      // La condición barata del dueño va primero: Firestore corta la evaluación a las 1000 expresiones.
+      allow update: if (
+          // 1. El dueño, solo en la misma escritura que crea su inscripción: así el perfil y la
+          //    inscripción nacen con los mismos datos aunque el perfil ya existiera.
+          request.auth != null
+          && request.auth.uid == uid
+          && !exists(ruta('inscripciones', 'hj-2027_' + uid))
+          && existsAfter(ruta('inscripciones', 'hj-2027_' + uid))
+          && request.resource.data.keys().hasOnly([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
+              'consentimiento', 'actualizado'])
+          && datosPersona(request.resource.data)
+          && request.resource.data.actualizado == request.time
+          && esInscritoActivo()
+        ) || (
+          // 2. Un Admin actualiza el perfil (al aprobar una solicitud de cambio), dejando rastro en `historial`.
+          esAdmin()
+          && request.resource.data.keys().hasOnly([
+              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'correo',
+              'consentimiento', 'actualizado', 'cambio'])
+          && esParticipanteBaseValido(request.resource.data)
+          && request.resource.data.correo == resource.data.correo
+          && conHistorialNuevo(request.resource.data.get('cambio', null))
+        );
 
       allow delete: if false;
     }
@@ -453,43 +471,23 @@ service cloud.firestore {
     // 3. Inscripciones al evento (`inscripciones/{id}`)
     // ===============================================================
     match /inscripciones/{id} {
-      allow create: if (
-          // 1. Inscripción pública directa (sin login con Google).
-          request.resource.data.keys().hasOnly([
-              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'compartirAliados', 'autorizacionAdulto', 'codigo', 'creado'])
-          && request.resource.data.keys().hasAll([
-              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento', 'codigo', 'creado'])
-          && codigoNuevoValido(id, request.resource.data)
-          && texto(request.resource.data.nombres, 80)
-          && texto(request.resource.data.apellidoPaterno, 60)
-          && texto(request.resource.data.apellidoMaterno, 60)
-          && request.resource.data.edad is int
-          && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
-          && texto(request.resource.data.colegio, 120)
-          && celularPeru(request.resource.data.celular)
-          && request.resource.data.consentimiento == true
-          && request.resource.data.get('compartirAliados', false) is bool
-          && request.resource.data.get('autorizacionAdulto', false) is bool
-          && request.resource.data.creado == request.time
-        ) || (
-          // 2. Inscripción autenticada desde /cuenta o modal (una por persona: el id es <evento>_<uid>).
-          esInscritoActivo()
-          && request.resource.data.keys().hasOnly([
-              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'codigo', 'creado'])
-          && request.resource.data.keys().hasAll([
-              'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
-              'uid', 'correo', 'eventoId', 'codigo', 'creado'])
-          && codigoNuevoValido(id, request.resource.data)
-          && request.resource.data.uid == request.auth.uid
-          && request.resource.data.eventoId == 'hj-2027'
-          && id == request.resource.data.eventoId + '_' + request.auth.uid
-          && datosPersona(request.resource.data)
-          && request.resource.data.get('compartirAliados', false) is bool
-          && request.resource.data.get('autorizacionAdulto', false) is bool
-          && request.resource.data.creado == request.time
-        );
+      // Solo con cuenta (correo verificado) y una por persona: el id es siempre <evento>_<uid>, así que un
+      // segundo intento sería un `update`, que solo puede hacer un Admin. No hay inscripción sin cuenta.
+      allow create: if esInscritoActivo()
+        && request.resource.data.keys().hasOnly([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+            'compartirAliados', 'autorizacionAdulto', 'uid', 'correo', 'eventoId', 'codigo', 'creado'])
+        && request.resource.data.keys().hasAll([
+            'nombres', 'apellidoPaterno', 'apellidoMaterno', 'edad', 'colegio', 'celular', 'consentimiento',
+            'uid', 'correo', 'eventoId', 'codigo', 'creado'])
+        && codigoNuevoValido(id, request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.eventoId == 'hj-2027'
+        && id == request.resource.data.eventoId + '_' + request.auth.uid
+        && datosPersona(request.resource.data)
+        && request.resource.data.get('compartirAliados', false) is bool
+        && request.resource.data.get('autorizacionAdulto', false) is bool
+        && request.resource.data.creado == request.time;
 
       allow read: if esHub() || (request.auth != null && (
         (resource == null && id == 'hj-2027_' + request.auth.uid)
@@ -519,7 +517,7 @@ service cloud.firestore {
         && request.resource.data.edad is int
         && request.resource.data.edad >= 1 && request.resource.data.edad <= 120
         && texto(request.resource.data.colegio, 120)
-        && celularPeru(request.resource.data.celular)
+        && celularValido(request.resource.data.celular)
         && request.resource.data.consentimiento == true
         && booleanoOpcional(request.resource.data.get('compartirAliados', null))
         && booleanoOpcional(request.resource.data.get('autorizacionAdulto', null))
