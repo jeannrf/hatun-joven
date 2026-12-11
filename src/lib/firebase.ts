@@ -39,11 +39,6 @@ export const db = getFirestore(app);
 /** Normaliza un correo electrónico para usarlo como ID de documento en `usuarios/{correo}`. */
 export const normalizarCorreo = (correo: string) => correo.trim().toLowerCase();
 
-/** Guarda un registro público directo (inscripción sin sesión o postulación); el sello lo pone el servidor. */
-export function guardar(coleccion: 'inscripciones' | 'aliados', datos: Record<string, unknown>) {
-  return addDoc(collection(db, coleccion), { ...datos, creado: serverTimestamp() });
-}
-
 /** Sube un logotipo (SVG/PNG) o foto de perfil (JPG/PNG/WEBP) de un aliado a Firebase Storage. */
 export async function subirArchivoAliado(
   file: File,

@@ -5,6 +5,7 @@
 //   `metricas_publicas/hj-2027` (cero datos personales de inscritos) y solicitan cambios a su propia ficha.
 import { app, ADMIN_EMAIL, EVENTO_ID, normalizarCorreo, subirArchivoAliado, firebaseConfigurado } from './firebase';
 import { FOTO_PERFIL } from './perfil-local';
+import { crearConCodigo, codigoDemo } from './pase';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -30,7 +31,6 @@ import {
   collection,
   query,
   where,
-  writeBatch,
   serverTimestamp,
 } from 'firebase/firestore/lite';
 import type { CategoriaAliado } from '../content/aliados';
@@ -66,6 +66,8 @@ export type Perfil = {
 
 export type Inscripcion = Perfil & {
   id: string;
+  /** Código del pase de entrada (C12KM). Las inscripciones anteriores a los códigos no lo tienen. */
+  codigo?: string;
   eventoId: string;
   compartirAliados: boolean;
   autorizacionAdulto?: boolean;
@@ -130,6 +132,13 @@ export async function evaluarSesionPortal(u: User | null): Promise<EstadoCuentaP
   if (!u.emailVerified) {
     return { tipo: 'sin_verificar', user: u, correo };
   }
+  // Si verificó en otra pestaña, el token guardado puede seguir diciendo «sin verificar» hasta 1 hora
+  // y las reglas lo rechazarían: se renueva.
+  try {
+    if (!(await u.getIdTokenResult()).claims.email_verified) await u.getIdToken(true);
+  } catch (e) {
+    console.error('Renovando sesión:', e);
+  }
 
   try {
     const refU = doc(db, 'usuarios', correo);
@@ -181,18 +190,21 @@ export async function evaluarSesionPortal(u: User | null): Promise<EstadoCuentaP
 
 const listenersDemoPortal: ((estado: EstadoCuentaPortal) => void)[] = [];
 
-export function entrarModoDemoLocalPortal(rol: 'inscrito' | 'aliado') {
-  if (!import.meta.env.DEV || firebaseConfigurado) return;
+function estadoDemo(rol: 'inscrito' | 'aliado'): EstadoCuentaPortal {
   const fakeUser = {
     uid: 'demo-portal-uid',
     email: rol === 'aliado' ? 'alianzas@cajacentro.pe' : 'luis.huaman@gmail.com',
     displayName: rol === 'aliado' ? 'Caja Centro' : 'Luis Huamán',
   } as User;
+  return rol === 'aliado'
+    ? { tipo: 'aliado', user: fakeUser, correo: fakeUser.email!, aliadoId: 'demo-aliado', categoria: 'Sponsor Financiero' }
+    : { tipo: 'inscrito', user: fakeUser, correo: fakeUser.email! };
+}
+
+export function entrarModoDemoLocalPortal(rol: 'inscrito' | 'aliado') {
+  if (!import.meta.env.DEV || firebaseConfigurado) return;
   try { sessionStorage.setItem('cta-demo-rol', rol); } catch {}
-  const est: EstadoCuentaPortal =
-    rol === 'aliado'
-      ? { tipo: 'aliado', user: fakeUser, correo: fakeUser.email!, aliadoId: 'demo-aliado', categoria: 'Sponsor Financiero' }
-      : { tipo: 'inscrito', user: fakeUser, correo: fakeUser.email! };
+  const est = estadoDemo(rol);
   listenersDemoPortal.forEach((cb) => cb(est));
 }
 
@@ -215,18 +227,22 @@ export function alCambiarEstadoPortal(cb: (estado: EstadoCuentaPortal) => void) 
   });
 }
 
-/** Compatibilidad para modales públicos: devuelve el usuario solo si es un inscrito activo. */
-export const cuentaActual = async (): Promise<User | null> => {
+/** Estado de la sesión en este momento (modal de inscripción). */
+export const estadoCuenta = async (): Promise<EstadoCuentaPortal> => {
   const a = obtenerAuth();
-  if (!a) return null;
+  if (!a) {
+    let rol: string | null = null;
+    try { rol = sessionStorage.getItem('cta-demo-rol'); } catch {}
+    return import.meta.env.DEV && (rol === 'inscrito' || rol === 'aliado') ? estadoDemo(rol) : { tipo: 'invitado' };
+  }
   await a.authStateReady();
-  const est = await evaluarSesionPortal(a.currentUser);
-  return est.tipo === 'inscrito' ? est.user : null;
+  return evaluarSesionPortal(a.currentUser);
 };
 
 // ---------- Métodos de autenticación (Google + Correo/Contraseña) ----------
 
 export async function entrarConGoogle() {
+  if (!firebaseConfigurado && import.meta.env.DEV) return entrarModoDemoLocalPortal('inscrito');
   const auth = exigirAuth();
   const proveedor = new GoogleAuthProvider();
   proveedor.setCustomParameters({ prompt: 'select_account' });
@@ -321,12 +337,14 @@ async function asegurarUsuarioInscrito(u: User, nombreCompleto: string) {
 export async function leerPerfil(uid: string): Promise<(Perfil & { consentimiento: boolean }) | null> {
   if (!firebaseConfigurado && import.meta.env.DEV) {
     return {
-      nombres: 'Luis Alberto',
-      apellidoPaterno: 'Huamán',
-      apellidoMaterno: 'Quispe',
-      edad: 18,
-      colegio: 'I.E. San José de Jauja',
-      celular: '964123456',
+      ...(leerInscripcionDemo() ?? {
+        nombres: 'Luis Alberto',
+        apellidoPaterno: 'Huamán',
+        apellidoMaterno: 'Quispe',
+        edad: 18,
+        colegio: 'I.E. San José de Jauja',
+        celular: '964123456',
+      }),
       consentimiento: true,
     };
   }
@@ -355,25 +373,27 @@ const aInscripcion = (id: string, data: Record<string, any>): Inscripcion => ({
   creado: data.creado?.toDate ? data.creado.toDate() : null,
 });
 
+// Modo demo local (sin .env): la inscripción de prueba vive solo en esta pestaña.
+const CLAVE_DEMO = 'hj-demo-inscripcion';
+function leerInscripcionDemo(): Inscripcion | null {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(CLAVE_DEMO) ?? 'null');
+    return d && { ...d, creado: new Date(d.creado) };
+  } catch {
+    return null;
+  }
+}
+
 export async function miInscripcion(uid: string): Promise<Inscripcion | null> {
+  if (!firebaseConfigurado && import.meta.env.DEV) return leerInscripcionDemo();
   const snap = await getDoc(doc(db, 'inscripciones', idInscripcion(uid)));
   return snap.exists() ? aInscripcion(snap.id, snap.data()) : null;
 }
 
 export async function misInscripciones(uid: string): Promise<Inscripcion[]> {
   if (!firebaseConfigurado && import.meta.env.DEV) {
-    return [{
-      id: `${EVENTO_ID}_${uid}`,
-      eventoId: EVENTO_ID,
-      nombres: 'Luis Alberto',
-      apellidoPaterno: 'Huamán',
-      apellidoMaterno: 'Quispe',
-      edad: 18,
-      colegio: 'I.E. San José de Jauja',
-      celular: '964123456',
-      compartirAliados: true,
-      creado: new Date(),
-    }];
+    const demo = leerInscripcionDemo();
+    return demo ? [demo] : [];
   }
   const snap = await getDocs(query(collection(db, 'inscripciones'), where('uid', '==', uid)));
   return snap.docs.map((d) => aInscripcion(d.id, d.data()));
@@ -383,14 +403,17 @@ export async function inscribirme(
   u: User,
   p: Perfil,
   extra: { compartirAliados: boolean; autorizacionAdulto?: boolean },
-) {
-  await asegurarUsuarioInscrito(u, `${p.nombres} ${p.apellidoPaterno}`.trim());
-  const perfilExistente = await leerPerfil(u.uid);
-  const b = writeBatch(db);
-  if (!perfilExistente) {
-    b.set(doc(db, 'participantes', u.uid), docPerfil(u, p));
+): Promise<string | null> {
+  if (!firebaseConfigurado && import.meta.env.DEV) {
+    const codigo = codigoDemo();
+    sessionStorage.setItem(CLAVE_DEMO, JSON.stringify({
+      ...p, ...extra, id: idInscripcion(u.uid), eventoId: EVENTO_ID, codigo, creado: new Date(),
+    }));
+    return codigo;
   }
-  b.set(doc(db, 'inscripciones', idInscripcion(u.uid)), {
+  await asegurarUsuarioInscrito(u, `${p.nombres} ${p.apellidoPaterno}`.trim());
+  // Inscripción, perfil y contador de códigos van juntos: o se guarda todo o nada (src/lib/pase.ts).
+  return crearConCodigo(db, doc(db, 'inscripciones', idInscripcion(u.uid)), {
     ...p,
     compartirAliados: extra.compartirAliados,
     ...(extra.autorizacionAdulto ? { autorizacionAdulto: true } : {}),
@@ -399,8 +422,9 @@ export async function inscribirme(
     correo: normalizarCorreo(u.email ?? ''),
     eventoId: EVENTO_ID,
     creado: serverTimestamp(),
+  }, (tx) => {
+    tx.set(doc(db, 'participantes', u.uid), docPerfil(u, p));
   });
-  await b.commit();
 }
 
 // ---------- Solicitudes de Cambio (Inscritos y Aliados) ----------

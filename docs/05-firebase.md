@@ -31,7 +31,8 @@ Región: **`southamerica-west1` (Santiago)**.
 
 | Colección | Campos |
 | --- | --- |
-| `inscripciones` | `nombres`, `apellidoPaterno`, `apellidoMaterno`, `edad` (entero 1–120), `colegio`, `celular`, `consentimiento`, `compartirAliados` (opcional, sí/no), `autorizacionAdulto` (solo menores de 14), `creado` |
+| `inscripciones` | `nombres`, `apellidoPaterno`, `apellidoMaterno`, `edad` (entero 1–120), `colegio`, `celular` (Perú: 9 dígitos; otro país: `+` y código, p. ej. `+13055551234`), `consentimiento`, `compartirAliados` (opcional, sí/no), `autorizacionAdulto` (solo menores de 14), `uid`, `correo`, `eventoId`, `codigo` (pase de entrada), `creado`. Las que no tienen `uid` son anteriores a la cuenta obligatoria |
+| `contadores/inscripciones` | `n`, `ultimo`: numeración de los códigos de entrada (`src/lib/pase.ts`) |
 | `aliados` | `tipo` (`sponsor` \| `comunidad`), `organizacion`, `contacto`, `cargo`?, `correo`, `celular`, `mensaje`?, `consentimiento`, `creado` |
 
 `creado` lo pone el servidor (`serverTimestamp`).
@@ -41,7 +42,7 @@ Región: **`southamerica-west1` (Santiago)**.
 | Quién | Puede |
 | --- | --- |
 | Cualquier visitante | **Crear** postulaciones de aliados, solo con los campos permitidos, largos válidos y consentimiento |
-| Asistente con cuenta (Google) | **Inscribirse una vez** por evento (id `hj-2027_<uid>`), **leer solo su inscripción** y **leer y editar solo su perfil** (`participantes/<uid>`) |
+| Asistente con cuenta (Google, o correo verificado) | **Inscribirse una vez** por evento (id `hj-2027_<uid>`; sin cuenta no se puede), **leer solo su inscripción** y **leer y crear solo su perfil** (`participantes/<uid>`); después, los cambios los aprueba un Admin |
 | Cuenta del panel (`admin@hatun-joven.web.app`) | **Leer y borrar** registros; leer perfiles |
 | Nadie | Editar inscripciones, ni leer o escribir otras colecciones |
 
@@ -49,7 +50,7 @@ Si se agrega o cambia un campo en un formulario, **hay que actualizar las reglas
 
 ## Authentication
 
-- **Correo/contraseña:** solo para el panel. Única cuenta: `admin@hatun-joven.web.app` (identificador interno, no es un buzón).
+- **Correo/contraseña:** para el panel (`admin@hatun-joven.web.app`, identificador interno, no es un buzón) y para asistentes sin Google, que deben confirmar su correo antes de inscribirse.
 - **Google:** para los asistentes (página `/cuenta` e inscripción). Se activa en Authentication → Método de acceso → Google, con el correo de asistencia del equipo.
 - **Dominios autorizados** (Authentication → Configuración): deben estar `hatun-joven.web.app`, `hatun-joven.firebaseapp.com` y `localhost`; agregar el dominio propio cuando exista.
 - **No** desactivar «Habilitar la creación (registro)» en Acciones del usuario: con eso activado, ningún asistente nuevo podría entrar con Google.

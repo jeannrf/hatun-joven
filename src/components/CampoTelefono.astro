@@ -1,0 +1,38 @@
+---
+// Celular con selector de país: se ve «🇵🇪 +51» y al tocarlo se abre la lista nativa del dispositivo.
+// Windows no dibuja banderas: ahí se leen las letras del país («PE +51»).
+// La lógica está en src/lib/telefono.ts (conectarCel, ponerCel, leerCel).
+import { CODIGOS_PAIS } from '../content/aliados';
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<div class="tel" data-tel>
+  <span class="tel__pais">
+    <span class="tel__ver" data-tel-ver aria-hidden="true">🇵🇪 +51</span>
+    <select class="tel__select" id={`${id}-pais`} aria-label="País del celular" autocomplete="off">
+      {CODIGOS_PAIS.map((p) => <option value={p.codigo}>{p.bandera} {p.pais}</option>)}
+      <option value="">🌐 Otro país</option>
+    </select>
+  </span>
+  <input class="tel__num" id={id} name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" required maxlength="24" />
+</div>
+
+<style is:global>
+  .tel { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+  .tel__pais { position: relative; display: grid; }
+  .tel__ver {
+    display: flex; align-items: center; gap: 0.45rem; padding: 0 0.75rem; white-space: nowrap; color: var(--indigo);
+    background: #fffdf8; border: 2px solid rgb(42 27 180 / 0.42); border-radius: 0.6rem; font: 400 1.02rem/1.4 var(--texto);
+  }
+  .tel__ver::after { content: ''; width: 0.45rem; height: 0.45rem; margin-top: -0.25rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  /* La lista nativa va encima, invisible: conserva teclado, lector de pantalla y el selector del celular. */
+  .tel .tel__pais select.tel__select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+  .tel__pais:focus-within .tel__ver { border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+  .tel .tel__num {
+    width: 100%; min-width: 0; min-height: 2.9rem; padding: 0.7rem 0.85rem; font: 400 1rem/1.4 var(--texto); color: var(--indigo);
+    background: #fffdf8; border: 2px solid rgb(42 27 180 / 0.45); border-radius: 0.6rem;
+  }
+  .tel .tel__num::placeholder { color: rgb(42 27 180 / 0.58); }
+  .tel .tel__num:focus-visible { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgb(242 46 154 / 0.45); }
+  .modal form[data-form='inscripciones'] .tel__ver { background: var(--marfil); }
+</style>

@@ -6,6 +6,8 @@
 //   (sin acceso a ningún dato personal de inscritos) y solicitan cambios a su propia ficha.
 import { evento, encuentro, miCuenta, modales } from '../content/home';
 import KnitBand from './KnitBand.astro';
+import CampoTelefono from './CampoTelefono.astro';
+import IconoGoogle from './IconoGoogle.astro';
 import {
   VINCULOS_JAUJA,
   RANGOS_APORTE,
@@ -16,14 +18,12 @@ import {
   ESTADO_ALIADO_LABELS,
 } from '../content/aliados';
 
-const google = `<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>`;
-
 const camposInscrito = [
   { id: 'nombres', label: 'Nombres', ac: 'given-name', max: 80, full: true },
   { id: 'apellidoPaterno', label: 'Apellido paterno', ac: 'family-name', max: 60 },
   { id: 'apellidoMaterno', label: 'Apellido materno', ac: 'additional-name', max: 60 },
   { id: 'edad', label: 'Edad', tipo: 'number', modo: 'numeric' },
-  { id: 'celular', label: 'Celular (WhatsApp)', tipo: 'tel', modo: 'tel', ac: 'tel', ph: '9XX XXX XXX' },
+  { id: 'celular', label: 'Celular (WhatsApp)' }, // CampoTelefono.astro
   { id: 'colegio', label: 'Colegio o institución', ac: 'organization', max: 120, full: true },
 ];
 ---
@@ -47,7 +47,7 @@ const camposInscrito = [
       </div>
       <div class="cta__acceso">
 
-      <button class="btn btn--google cta__w100" type="button" data-google><Fragment set:html={google} /> Entrar con Google</button>
+      <button class="btn btn--google cta__w100" type="button" data-google><IconoGoogle /> Entrar con Google</button>
       <p class="cta__div"><span>o ingresa con tu correo</span></p>
 
       <form class="cta__login-form" data-login-correo novalidate>
@@ -134,8 +134,11 @@ const camposInscrito = [
               <div><dt>Inscrito el</dt><dd data-inscrito-el>—</dd></div>
             </dl>
           </div>
-          <div class="boleto__qr" role="img" aria-label={miCuenta.qr}>
-            <span>{miCuenta.qr}</span>
+          <div class="boleto__qr" data-pase data-fecha={evento.fechaLarga} data-ciudad={evento.ciudad}>
+            <canvas data-pase-qr width="220" height="220" role="img" aria-label={miCuenta.qr}></canvas>
+            <p class="boleto__codigo"><span>Tu código</span><strong class="d" data-pase-codigo>—</strong></p>
+            <p class="boleto__nota">{miCuenta.qrNota}</p>
+            <a class="boleto__bajar" data-pase-bajar href="#" download="pase-hatun-joven.png">Descargar pase</a>
           </div>
         </article>
 
@@ -157,9 +160,11 @@ const camposInscrito = [
           {camposInscrito.map((c) => (
             <div class:list={['campo', { 'campo--full': c.full }]}>
               <label for={`p-${c.id}`}>{c.label}</label>
-              <input id={`p-${c.id}`} name={c.id} type={c.tipo ?? 'text'} inputmode={c.modo} autocomplete={c.ac}
-                maxlength={c.max} min={c.tipo === 'number' ? 1 : undefined} max={c.tipo === 'number' ? 120 : undefined}
-                placeholder={c.ph} required />
+              {c.id === 'celular' ? <CampoTelefono id="p-celular" /> : (
+                <input id={`p-${c.id}`} name={c.id} type={c.tipo ?? 'text'} inputmode={c.modo} autocomplete={c.ac}
+                  maxlength={c.max} min={c.tipo === 'number' ? 1 : undefined} max={c.tipo === 'number' ? 120 : undefined}
+                  placeholder={c.ph} required />
+              )}
               <p class="campo__error" id={`p-${c.id}-e`} aria-live="polite"></p>
             </div>
           ))}
@@ -362,7 +367,8 @@ const camposInscrito = [
   } from '../lib/cuenta';
   import { ESTADO_ALIADO_LABELS, type EstadoAliado } from '../content/aliados';
   import { miCuenta } from '../content/home';
-  import { limpiarCel, validar, camposDe } from '../lib/validacion';
+  import { validar, camposDe } from '../lib/validacion';
+  import { conectarCel, leerCel, ponerCel } from '../lib/telefono';
 
   const raiz = document.querySelector<HTMLElement>('.cta')!;
   const $ = <T extends HTMLElement>(sel: string) => raiz.querySelector<T>(sel)!;
@@ -430,6 +436,16 @@ const camposInscrito = [
 
     $('[data-boleto]').hidden = !ins;
     $('[data-sin-inscripcion]').hidden = !!ins;
+    const bloque = $<HTMLElement>('[data-boleto] [data-pase]');
+    bloque.hidden = !ins?.codigo; // inscripciones anteriores a los códigos: sin pase
+    if (ins?.codigo) {
+      // Pase de entrada: el código (C12KM) y su QR (src/lib/pase.ts).
+      const codigo = ins.codigo;
+      const nombre = `${ins.nombres ?? ''} ${ins.apellidoPaterno ?? ''}`.trim();
+      import('../lib/pase')
+        .then(({ mostrarPase }) => mostrarPase(bloque, codigo, { nombre, fecha: bloque.dataset.fecha!, ciudad: bloque.dataset.ciudad! }))
+        .catch((e) => console.warn('No se pudo dibujar el pase', e));
+    }
     if (ins?.creado) {
       $('[data-inscrito-el]').textContent = ins.creado.toLocaleDateString('es-PE', {
         day: 'numeric',
@@ -443,7 +459,9 @@ const camposInscrito = [
     const fuente = perfil ?? ins ?? null;
     if (fuente) {
       for (const k of CAMPOS) {
-        (form.elements.namedItem(k) as HTMLInputElement).value = String(fuente[k] ?? '');
+        const campo = form.elements.namedItem(k) as HTMLInputElement;
+        if (k === 'celular') ponerCel(campo, String(fuente[k] ?? ''));
+        else campo.value = String(fuente[k] ?? '');
       }
     }
     $('[data-consentimiento]').hidden = Boolean(perfil?.consentimiento);
@@ -829,7 +847,13 @@ const camposInscrito = [
   const formInscrito = $<HTMLFormElement>('[data-perfil]');
   const estadoPerfil = $('[data-estado-perfil]');
 
-  camposDe(formInscrito).forEach((c) => {
+  const celularInscrito = formInscrito.elements.namedItem('celular') as HTMLInputElement;
+  conectarCel(celularInscrito, () => {
+    if (celularInscrito.value || celularInscrito.getAttribute('aria-invalid') === 'true') validar(celularInscrito);
+  });
+
+  // Todos, aunque la vista siga oculta (camposDe solo devuelve los visibles).
+  formInscrito.querySelectorAll<HTMLInputElement>('input').forEach((c) => {
     c.addEventListener('blur', () => { if (c.value || c.hasAttribute('aria-invalid')) validar(c); });
     c.addEventListener('input', () => { if (c.getAttribute('aria-invalid') === 'true') validar(c); });
   });
@@ -856,7 +880,7 @@ const camposInscrito = [
       apellidoMaterno: v('apellidoMaterno'),
       edad: Number(v('edad')),
       colegio: v('colegio'),
-      celular: limpiarCel(v('celular')),
+      celular: leerCel(celularInscrito),
     };
 
     const btn = $<HTMLButtonElement>('[data-btn-perfil]');
@@ -1065,7 +1089,13 @@ const camposInscrito = [
   .boleto__datos div { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; align-items: baseline; }
   .boleto__datos dt { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
   .boleto__datos dd { margin: 0; font-weight: 700; }
-  .boleto__qr { width: clamp(7.5rem, 14vw, 9.5rem); aspect-ratio: 1; display: grid; place-items: center; text-align: center; border: 3px dashed rgb(247 242 233 / 0.55); border-radius: 0.75rem; padding: 0.75rem; font-size: 0.85rem; line-height: 1.35; font-weight: 700; }
+  .boleto__qr { width: clamp(11rem, 18vw, 13.5rem); display: grid; gap: 0.45rem; justify-items: center; text-align: center; background: var(--marfil); color: var(--indigo); border-radius: 0.9rem; padding: 0.85rem; font-weight: 700; }
+  .boleto__qr canvas { width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 0.4rem; }
+  .boleto__codigo { display: grid; gap: 0.05rem; }
+  .boleto__codigo span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.8; }
+  .boleto__codigo strong { font-size: 1.35rem; color: var(--magenta); letter-spacing: 0.03em; }
+  .boleto__nota { font-size: 0.8rem; line-height: 1.3; font-weight: 400; }
+  .boleto__bajar { font-size: 0.85rem; color: var(--indigo); text-decoration-color: var(--magenta); }
 
   .cta__vacio { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 3px dashed rgb(42 27 180 / 0.3); border-radius: 1rem; }
 

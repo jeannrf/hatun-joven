@@ -122,28 +122,38 @@ export const FORMATOS_SPEAKER = [
   'Taller práctico',
 ] as const;
 
+// Perú primero; luego, los países con más peruanos o más cercanos.
 export const CODIGOS_PAIS = [
-  { codigo: '+51', pais: 'Perú (+51)' },
-  { codigo: '+1', pais: 'EE. UU. / Canadá (+1)' },
-  { codigo: '+34', pais: 'España (+34)' },
-  { codigo: '+54', pais: 'Argentina (+54)' },
-  { codigo: '+56', pais: 'Chile (+56)' },
-  { codigo: '+57', pais: 'Colombia (+57)' },
-  { codigo: '+52', pais: 'México (+52)' },
-  { codigo: '+593', pais: 'Ecuador (+593)' },
-  { codigo: '+591', pais: 'Bolivia (+591)' },
-  { codigo: '+55', pais: 'Brasil (+55)' },
-  { codigo: '+44', pais: 'Reino Unido (+44)' },
-  { codigo: '+49', pais: 'Alemania (+49)' },
-  { codigo: '+33', pais: 'Francia (+33)' },
-  { codigo: '+39', pais: 'Italia (+39)' },
+  { codigo: '+51', bandera: '🇵🇪', pais: 'Perú (+51)' },
+  { codigo: '+1', bandera: '🇺🇸', pais: 'EE. UU. / Canadá (+1)' },
+  { codigo: '+34', bandera: '🇪🇸', pais: 'España (+34)' },
+  { codigo: '+39', bandera: '🇮🇹', pais: 'Italia (+39)' },
+  { codigo: '+54', bandera: '🇦🇷', pais: 'Argentina (+54)' },
+  { codigo: '+56', bandera: '🇨🇱', pais: 'Chile (+56)' },
+  { codigo: '+57', bandera: '🇨🇴', pais: 'Colombia (+57)' },
+  { codigo: '+52', bandera: '🇲🇽', pais: 'México (+52)' },
+  { codigo: '+593', bandera: '🇪🇨', pais: 'Ecuador (+593)' },
+  { codigo: '+591', bandera: '🇧🇴', pais: 'Bolivia (+591)' },
+  { codigo: '+55', bandera: '🇧🇷', pais: 'Brasil (+55)' },
+  { codigo: '+58', bandera: '🇻🇪', pais: 'Venezuela (+58)' },
+  { codigo: '+598', bandera: '🇺🇾', pais: 'Uruguay (+598)' },
+  { codigo: '+595', bandera: '🇵🇾', pais: 'Paraguay (+595)' },
+  { codigo: '+507', bandera: '🇵🇦', pais: 'Panamá (+507)' },
+  { codigo: '+44', bandera: '🇬🇧', pais: 'Reino Unido (+44)' },
+  { codigo: '+49', bandera: '🇩🇪', pais: 'Alemania (+49)' },
+  { codigo: '+33', bandera: '🇫🇷', pais: 'Francia (+33)' },
+  { codigo: '+41', bandera: '🇨🇭', pais: 'Suiza (+41)' },
+  { codigo: '+32', bandera: '🇧🇪', pais: 'Bélgica (+32)' },
+  { codigo: '+31', bandera: '🇳🇱', pais: 'Países Bajos (+31)' },
+  { codigo: '+351', bandera: '🇵🇹', pais: 'Portugal (+351)' },
+  { codigo: '+46', bandera: '🇸🇪', pais: 'Suecia (+46)' },
+  { codigo: '+81', bandera: '🇯🇵', pais: 'Japón (+81)' },
+  { codigo: '+82', bandera: '🇰🇷', pais: 'Corea del Sur (+82)' },
+  { codigo: '+61', bandera: '🇦🇺', pais: 'Australia (+61)' },
 ] as const;
 
 export const AUTORIZACION_PUBLICACION_TEXTO =
   'Autorizo el uso de mi nombre, fotografía o logotipo institucional/comercial en la página web y piezas de difusión del evento en caso de ser aprobado.';
-
-export const NOTA_PARTICIPANTE_TEXTO =
-  'Ser participante te da acceso completo a los conversatorios, exposición de proyectos locales y espacios de networking en Jauja. Es ideal para jóvenes jaujinos (residentes o en el exterior) y público interesado en conectar, aprender y sumar ideas para el desarrollo de nuestra tierra.';
 
 export const MAX_ARCHIVO_BYTES = 5 * 1024 * 1024; // 5 MB
 

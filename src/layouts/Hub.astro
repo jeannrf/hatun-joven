@@ -112,6 +112,7 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
           ))}
         </nav>
         <div class="hb-side__pie">
+          <button class="hb-side__sitio hb-side__sync" type="button" id="hb-side-sync" data-solo-admin="si">↻ Sincronizar métricas</button>
           <a class="hb-side__sitio" href="/cuenta" target="_blank" rel="noopener">Portal Inscritos / Aliados ↗</a>
           <a class="hb-side__sitio" href="/" target="_blank" rel="noopener">Ver sitio público ↗</a>
         </div>
@@ -132,7 +133,7 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
 
           <div class="hb-usuario">
             <button
-              class="hb-btn hb-btn--s hb-btn--sm hb-top-accion"
+              class="hb-btn hb-btn--s hb-btn--sm hb-top-sync"
               type="button"
               id="hb-sincronizar-metricas"
               data-solo-admin="si"
@@ -142,14 +143,16 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
             </button>
 
             <a
-              class="hb-pill-btn hb-top-accion"
+              class="hb-pill-btn"
               href="/admin/solicitudes"
               id="hb-top-solicitudes"
               data-solo-admin="si"
               hidden
+              aria-label="Solicitudes de cambio pendientes"
               title="Solicitudes de cambio pendientes de aprobación"
             >
-              <span>Aprobaciones</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9z"/><path d="M15 5.5h3V21H6V5.5h3"/><path d="m9 14 2 2 4-4"/></svg>
+              <span class="hb-top-txt">Aprobaciones</span>
               <strong class="hb-badge-num" id="hb-top-sol-num">0</strong>
             </a>
 
@@ -162,7 +165,7 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
               title="Notificaciones de cambios publicados en la web"
             >
               <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span class="hb-notif-txt">Avisos</span>
+              <span class="hb-top-txt">Avisos</span>
               <strong class="hb-badge-num" id="hb-notif-num" hidden>0</strong>
             </button>
 
@@ -587,7 +590,25 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
       };
       menu.addEventListener('click', () => abrirMenu(!side.classList.contains('abierto')));
       velo.addEventListener('click', () => abrirMenu(false));
+      // En teléfono el botón de la cabecera está oculto: el del menú lo acciona.
+      $('#hb-side-sync').addEventListener('click', () => { abrirMenu(false); $('#hb-sincronizar-metricas').click(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrirMenu(false); });
+
+      // Tablas en teléfono: cada fila se muestra como tarjeta (hub.css) y cada celda lleva el nombre de su columna.
+      const ES_TITULO = /^(nombre|organización|concepto|entidad|campo|registro)/i;
+      const rotularTablas = () => document.querySelectorAll<HTMLTableElement>('table.hb-t').forEach((t) => {
+        const rotulos = [...(t.tHead?.rows[0]?.cells ?? [])].map((th) => th.textContent!.trim());
+        const titulo = rotulos.findIndex((r) => ES_TITULO.test(r));
+        for (const fila of t.tBodies[0]?.rows ?? []) {
+          if (fila.cells.length !== rotulos.length) continue; // fila de «no hay registros»
+          [...fila.cells].forEach((td, i) => {
+            td.dataset.col = rotulos[i];
+            td.toggleAttribute('data-titulo', i === titulo);
+          });
+        }
+      });
+      rotularTablas();
+      new MutationObserver(rotularTablas).observe($('#contenido'), { childList: true, subtree: true });
 
       // Paneles laterales (formularios)
       document.querySelectorAll<HTMLElement>('[data-abrir]').forEach((b) =>
