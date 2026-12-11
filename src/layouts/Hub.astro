@@ -24,9 +24,15 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
   </head>
   <body class="hb">
     <!-- Acceso multicapa (Administradores y Marketing) -->
+    <header class="hb-login-top">
+      <div class="wrap">
+        <a href="/" aria-label="Hatun Joven, ir al sitio">
+          <img src="/img/hatun-joven-wordmark-sm.webp" width="278" height="139" alt="" />
+        </a>
+      </div>
+    </header>
     <main class="hb-login" id="hb-login">
       <div class="hb-login__card">
-        <img src="/img/hatun-joven-wordmark-sm.webp" width="278" height="139" alt="Hatun Joven" class="hb-login__logo" />
         <h1 class="hb-login__t d">Event Hub</h1>
         <p class="hb-login__sub">Administración y Marketing · {hubEvento.nombre}</p>
 
@@ -63,13 +69,8 @@ const googleSvg = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="
             <div class="hb-login__links">
               <button type="button" class="hb-link-btn" id="hb-recuperar">Olvidé mi contraseña</button>
             </div>
-            <p class="hb-login__nota">¿Te habilitaron en el equipo? Entra con <strong>Google</strong> usando ese mismo correo.</p>
           </form>
         </div>
-
-        <p class="hb-login__pie-portal">
-          ¿Eres <strong>Inscrito</strong> o <strong>Aliado aprobado</strong>? <a href="/cuenta">Ingresa a tu portal aquí →</a>
-        </p>
 
         <!-- Solo aparece en desarrollo local si aún no existe archivo .env -->
         <div class="hb-login__bloqueo" id="hb-demo-local" hidden>
